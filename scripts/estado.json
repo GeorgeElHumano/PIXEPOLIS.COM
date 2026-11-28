@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 10,
+ "day": 11,
  "groups": [
   {
    "d": 0,
@@ -264,7 +264,7 @@
     },
     {
      "n": "@alexisfa_32",
-     "out": false
+     "out": true
     },
     {
      "n": "@no_yaa4",
@@ -331,7 +331,7 @@
      "out": false
     },
     {
-     "n": "@leandrosebastianaparicioreyes",
+     "n": "@sebasx4913",
      "out": false
     },
     {
@@ -513,7 +513,7 @@
     },
     {
      "n": "@siennaosona",
-     "out": false
+     "out": true
     },
     {
      "n": "@joacooo_garbero",
@@ -691,7 +691,7 @@
     },
     {
      "n": "@ns_67xdddd",
-     "out": false
+     "out": true
     },
     {
      "n": "@viovillagran",
@@ -719,7 +719,7 @@
     },
     {
      "n": "@keonfashion._",
-     "out": false
+     "out": true
     },
     {
      "n": "@jochuaxd_",
@@ -786,7 +786,7 @@
      "out": false
     },
     {
-     "n": "@m11_sh33",
+     "n": "@mishellepro67",
      "out": false
     },
     {
@@ -1561,7 +1561,7 @@
     },
     {
      "n": "@fanny_27nx",
-     "out": false
+     "out": true
     },
     {
      "n": "@_.tomi.42",
@@ -1661,7 +1661,7 @@
     },
     {
      "n": "@ecoderutina",
-     "out": false
+     "out": true
     },
     {
      "n": "@szcannaa",
@@ -1794,14 +1794,14 @@
     },
     {
      "n": "@mx_daniel_oficial",
-     "out": false
+     "out": true
     },
     {
      "n": "@ily.staar",
      "out": false
     },
     {
-     "n": "@diegote_medel",
+     "n": "@dieg0x_v1bes",
      "out": false
     },
     {
@@ -2235,7 +2235,7 @@
     },
     {
      "n": "@vzg_cam",
-     "out": false
+     "out": true
     },
     {
      "n": "@lluvs33qprivvv",
@@ -2267,7 +2267,7 @@
     },
     {
      "n": "@frajav.bjj",
-     "out": false
+     "out": true
     },
     {
      "n": "@soffuica",
@@ -2544,7 +2544,7 @@
     },
     {
      "n": "@luchygonzalezz_",
-     "out": false
+     "out": true
     },
     {
      "n": "@neonone02",
@@ -2552,7 +2552,7 @@
     },
     {
      "n": "@karimcit00",
-     "out": false
+     "out": true
     },
     {
      "n": "@jorgepalominoatahui",
@@ -2600,6 +2600,167 @@
     },
     {
      "n": "@nate22309",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 11,
+   "a": "olimpica",
+   "label": "alberca olímpica",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@alissonqwsss",
+     "out": false
+    },
+    {
+     "n": "@gabo_p.m32",
+     "out": false
+    },
+    {
+     "n": "@bxnajmiin",
+     "out": false
+    },
+    {
+     "n": "@sisoyestefi_",
+     "out": false
+    },
+    {
+     "n": "@dana_dsver",
+     "out": false
+    },
+    {
+     "n": "@acgh_03",
+     "out": false
+    },
+    {
+     "n": "@camilagrciann",
+     "out": false
+    },
+    {
+     "n": "@valen_marx",
+     "out": false
+    },
+    {
+     "n": "@malimiuzksiaiz",
+     "out": false
+    },
+    {
+     "n": "@ofweez",
+     "out": false
+    },
+    {
+     "n": "@jxzjuam_",
+     "out": false
+    },
+    {
+     "n": "@idk_urz",
+     "out": false
+    },
+    {
+     "n": "@brokenx._16",
+     "out": false
+    },
+    {
+     "n": "@_lu_myp_",
+     "out": false
+    },
+    {
+     "n": "@just.sophia600",
+     "out": false
+    },
+    {
+     "n": "@getsenroses",
+     "out": false
+    },
+    {
+     "n": "@nurei_18",
+     "out": false
+    },
+    {
+     "n": "@guada_.maldonado95",
+     "out": false
+    },
+    {
+     "n": "@mat982865",
+     "out": false
+    },
+    {
+     "n": "@_klyyni",
+     "out": false
+    },
+    {
+     "n": "@hernan_zaca11",
+     "out": false
+    },
+    {
+     "n": "@delficorresq",
+     "out": false
+    },
+    {
+     "n": "@manuel_mk.10",
+     "out": false
+    },
+    {
+     "n": "@_mxx.hnj",
+     "out": false
+    },
+    {
+     "n": "@phantom2603a",
+     "out": false
+    },
+    {
+     "n": "@cocardondin",
+     "out": false
+    },
+    {
+     "n": "@milo_.idz",
+     "out": false
+    },
+    {
+     "n": "@_sg._.jxss_",
+     "out": false
+    },
+    {
+     "n": "@vanx_joestar",
+     "out": false
+    },
+    {
+     "n": "@tonasskuhj",
+     "out": false
+    },
+    {
+     "n": "@gael_ledi",
+     "out": false
+    },
+    {
+     "n": "@aibimeliann",
+     "out": false
+    },
+    {
+     "n": "@imnot._dieg0",
+     "out": false
+    },
+    {
+     "n": "@badger.3104924",
+     "out": false
+    },
+    {
+     "n": "@draccoon____",
+     "out": false
+    },
+    {
+     "n": "@puntoyaparte292",
+     "out": false
+    },
+    {
+     "n": "@ruby_mendez_f",
+     "out": false
+    },
+    {
+     "n": "@saul1_05",
      "out": false
     }
    ]
@@ -2717,12 +2878,20 @@
    },
    "act": "boda",
    "sorteo": "@julianemma_fraga"
+  },
+  {
+   "day": 11,
+   "new": 38,
+   "unfollows": 11,
+   "winner": {
+    "user": "@alberto_jaziel_",
+    "text": "hacen una alberca olímpica para hacer competencias",
+    "likes": 23
+   },
+   "act": "olimpica",
+   "destacado": "@julianemma_fraga"
   }
  ],
- "sorteo": {
-  "day": 10,
-  "user": "@julianemma_fraga"
- },
  "sorteos": [
   {
    "day": 9,
@@ -2732,5 +2901,9 @@
    "day": 10,
    "user": "@julianemma_fraga"
   }
- ]
+ ],
+ "destacado": {
+  "user": "@julianemma_fraga",
+  "desde": 11
+ }
 }
