@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 11,
+ "day": 12,
  "groups": [
   {
    "d": 0,
@@ -1581,7 +1581,7 @@
     },
     {
      "n": "@0_h3r_0",
-     "out": false
+     "out": true
     },
     {
      "n": "@hey_maarcc",
@@ -2448,7 +2448,7 @@
     },
     {
      "n": "@_cxnito.707_",
-     "out": false
+     "out": true
     },
     {
      "n": "@frlss._dms",
@@ -2468,7 +2468,7 @@
     },
     {
      "n": "@realwowstar55",
-     "out": false
+     "out": true
     },
     {
      "n": "@ev._z0",
@@ -2764,6 +2764,263 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 12,
+   "a": "torre",
+   "label": "torre de Babel",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@ecoderutina",
+     "out": false
+    },
+    {
+     "n": "@b3rgadeabuela",
+     "out": false
+    },
+    {
+     "n": "@xenlanig",
+     "out": false
+    },
+    {
+     "n": "@kirby_porquesi17",
+     "out": false
+    },
+    {
+     "n": "@kaisernt_",
+     "out": false
+    },
+    {
+     "n": "@uzx_ujj",
+     "out": false
+    },
+    {
+     "n": "@joel_vl_c",
+     "out": false
+    },
+    {
+     "n": "@z1011.10",
+     "out": false
+    },
+    {
+     "n": "@teodoradelavicentapurisima",
+     "out": false
+    },
+    {
+     "n": "@_nayyrhee.zip",
+     "out": false
+    },
+    {
+     "n": "@axelzzz.4_",
+     "out": false
+    },
+    {
+     "n": "@america.malr",
+     "out": false
+    },
+    {
+     "n": "@alexan_ramosp_15",
+     "out": false
+    },
+    {
+     "n": "@ludmiluvv",
+     "out": false
+    },
+    {
+     "n": "@kryss_west",
+     "out": false
+    },
+    {
+     "n": "@focagalactica.123",
+     "out": false
+    },
+    {
+     "n": "@ali_oneeea",
+     "out": false
+    },
+    {
+     "n": "@sinai09",
+     "out": false
+    },
+    {
+     "n": "@y3r.v4_",
+     "out": false
+    },
+    {
+     "n": "@jaazmiinciitaaa",
+     "out": false
+    },
+    {
+     "n": "@eleanorcraig96",
+     "out": false
+    },
+    {
+     "n": "@bbunnime",
+     "out": false
+    },
+    {
+     "n": "@x_stando_x",
+     "out": false
+    },
+    {
+     "n": "@c._.k.x",
+     "out": false
+    },
+    {
+     "n": "@guiguii154",
+     "out": false
+    },
+    {
+     "n": "@keniasilvaortiz",
+     "out": false
+    },
+    {
+     "n": "@inna_zoe",
+     "out": false
+    },
+    {
+     "n": "@amy_gmzgro",
+     "out": false
+    },
+    {
+     "n": "@xxdxnthee_starsxx",
+     "out": false
+    },
+    {
+     "n": "@townir",
+     "out": false
+    },
+    {
+     "n": "@1_mr_iiy",
+     "out": false
+    },
+    {
+     "n": "@fer_meadow",
+     "out": false
+    },
+    {
+     "n": "@ale_.almd",
+     "out": false
+    },
+    {
+     "n": "@licobun",
+     "out": false
+    },
+    {
+     "n": "@mdrt.ee",
+     "out": false
+    },
+    {
+     "n": "@l0ozzerr._",
+     "out": false
+    },
+    {
+     "n": "@d1xg_0f",
+     "out": false
+    },
+    {
+     "n": "@dana_cast29",
+     "out": false
+    },
+    {
+     "n": "@_bvanee_",
+     "out": false
+    },
+    {
+     "n": "@andreaalexagonzalescruz",
+     "out": false
+    },
+    {
+     "n": "@laura.zamorano_oli",
+     "out": false
+    },
+    {
+     "n": "@francisco_.dm",
+     "out": false
+    },
+    {
+     "n": "@soy._mariii",
+     "out": false
+    },
+    {
+     "n": "@absolute.coreno",
+     "out": false
+    },
+    {
+     "n": "@belys_pedidos",
+     "out": false
+    },
+    {
+     "n": "@jehazieltg",
+     "out": false
+    },
+    {
+     "n": "@ma0x.d",
+     "out": false
+    },
+    {
+     "n": "@vamp3ur",
+     "out": false
+    },
+    {
+     "n": "@santi.ago1790",
+     "out": false
+    },
+    {
+     "n": "@cain.garci",
+     "out": false
+    },
+    {
+     "n": "@szavala._",
+     "out": false
+    },
+    {
+     "n": "@_snake_i121",
+     "out": false
+    },
+    {
+     "n": "@elianablgonzalez",
+     "out": false
+    },
+    {
+     "n": "@abdul_pan15.fy",
+     "out": false
+    },
+    {
+     "n": "@minprinsssdi",
+     "out": false
+    },
+    {
+     "n": "@valentina.sin.amor",
+     "out": false
+    },
+    {
+     "n": "@chiliwilli.og._.14",
+     "out": false
+    },
+    {
+     "n": "@nikomor4",
+     "out": false
+    },
+    {
+     "n": "@nain_1416",
+     "out": false
+    },
+    {
+     "n": "@666zymandias",
+     "out": false
+    },
+    {
+     "n": "@sof._is_.pinkiepie",
+     "out": false
+    },
+    {
+     "n": "@itzz_s4m1",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -2890,6 +3147,18 @@
    },
    "act": "olimpica",
    "destacado": "@julianemma_fraga"
+  },
+  {
+   "day": 12,
+   "new": 62,
+   "unfollows": 3,
+   "winner": {
+    "user": "@kirby_porquesi17",
+    "text": "hacen la torre de babel",
+    "likes": 23
+   },
+   "act": "torre",
+   "destacado": "@val_hui11"
   }
  ],
  "sorteos": [
@@ -2900,10 +3169,14 @@
   {
    "day": 10,
    "user": "@julianemma_fraga"
+  },
+  {
+   "day": 12,
+   "user": "@val_hui11"
   }
  ],
  "destacado": {
-  "user": "@julianemma_fraga",
-  "desde": 11
+  "user": "@val_hui11",
+  "desde": 12
  }
 }
