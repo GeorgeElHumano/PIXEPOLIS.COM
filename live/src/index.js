@@ -158,6 +158,7 @@ export default {
         // los regalitos sin abrir son sorpresa: solo los ve el dueño
         return json({ handle: p[1], visitas: filas.length, lista: filas.map(f => ({ de: f.de, s: f.sticker, g: f.regalo == null ? null : (yoH === p[1] || f.abierto || f.de === yoH) ? f.regalo : -1, abierto: !!f.abierto, t: f.t })) });
       }
+      if (p[0] === 'estado') return json({ abierto: env.ABIERTO === '1', invitados: String(env.PRUEBA || '').split(',').map(x => x.trim()).filter(Boolean).length });
       if (p[0] === 'ranking') return json({ top: (await db.prepare('SELECT k.handle, COUNT(*) likes, l.nombre FROM lote_likes k LEFT JOIN lotes l ON l.handle = k.handle GROUP BY k.handle ORDER BY likes DESC, k.handle LIMIT 10').all()).results });
       const h = await yo(); if (!h) return json({ error: 'sesion' }, 401);
       if (p[0] === 'lote' && req.method === 'PUT') {

@@ -57,7 +57,7 @@
   .btn.pk { background:var(--pink); color:#fff; }
   input[type=search], input[type=text], input[type=password] { width:100%; font:16px Inter, sans-serif; padding:10px 12px; border:3px solid var(--ink); border-radius:10px; }
   .empty { padding:18px; text-align:center; color:var(--mut); }
-  nav { position:fixed; left:0; right:0; bottom:0; z-index:5; background:#fff; border-top:3px solid var(--ink); display:grid; grid-template-columns:repeat(6,1fr); padding:6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:5; background:#fff; border-top:3px solid var(--ink); display:grid; grid-template-columns:repeat(7,1fr); padding:6px 4px calc(6px + env(safe-area-inset-bottom)); }
   nav a { text-align:center; text-decoration:none; color:var(--ink); font:700 10px Inter, sans-serif; padding:4px 0; border-radius:8px; position:relative; }
   nav a .ic { display:block; font-size:20px; line-height:1.2; }
   nav a.on { background:#FFF6C2; }
@@ -87,6 +87,7 @@
   <a href="#fundadores" data-v="fundadores"><span class="ic">👾</span>Fundadores</a>
   <a href="#ventas" data-v="ventas"><span class="ic">🪙</span>Ventas</a>
   <a href="#juegos" data-v="juegos"><span class="ic">🕹️</span>Juegos</a>
+  <a href="#ciudad" data-v="ciudad"><span class="ic">🏙️</span>Ciudad</a>
   <a href="#pedidos" data-v="pedidos"><span class="ic">📮</span>Pedidos<span class="bd" id="bdPed" hidden></span></a>
   <a href="#avisos" data-v="avisos"><span class="ic">🔔</span>Avisos</a>
 </nav>
@@ -182,7 +183,7 @@ const V = {
   },
   async juegos() {
     const r = await api('GET', 'juegos');
-    const NOM = { dash: 'Pixel Dash', salto: 'Salto de manzanas', carrera: 'Carrera voladora', buscar: 'Encontrá al pixelito', nado: 'Carrera de nado', torre: 'Apilar pisos (hostal / Torre de Babel)', ramo: 'Atrapá el ramo', conga: 'Línea de conga', penales: 'Penales', touch: 'Touchdown', baile: 'Copiá el baile', memoria6: 'Memoria · 6 pares', memoria8: 'Memoria · 8 pares', memoria12: 'Memoria · 12 pares' };
+    const NOM = { dash: 'Pixel Dash', salto: 'Salto de manzanas', carrera: 'Carrera voladora', buscar: 'Encontrá al pixelito', nado: 'Carrera de nado', torre: 'Apilar pisos (hostal / Torre de Babel)', ramo: 'Atrapá el ramo', conga: 'Línea de conga', penales: 'Penales', touch: 'Touchdown', snacks: 'Atrapá los snacks', baile: 'Copiá el baile', memoria6: 'Memoria · 6 pares', memoria8: 'Memoria · 8 pares', memoria12: 'Memoria · 12 pares' };
     const tot = r.juegos.reduce((a, j) => a + j.total, 0), hoy = r.juegos.reduce((a, j) => a + j.hoy, 0), sem = r.juegos.reduce((a, j) => a + j.semana, 0), max = Math.max(1, ...r.dias.map(d => d.partidas));
     const dia = d => { const [, m, x] = d.split('-'); return +x + '/' + +m; };
     return `<div class="kpis">
@@ -195,6 +196,29 @@ const V = {
       <p class="muted">Cuenta las partidas terminadas. Las que se abandonan a la mitad no suman.</p></div>
     <div class="card"><h2>ÚLTIMOS 14 DÍAS</h2><table><tr><th>Día</th><th>Partidas</th><th class="n">Personas</th></tr>${r.dias.slice().reverse().map(d => `<tr><td>${dia(d.day)}</td><td><span style="display:inline-block;height:10px;min-width:2px;width:${Math.round(d.partidas / max * 120)}px;background:var(--grn);border-radius:3px;vertical-align:middle"></span> <b>${n(d.partidas)}</b></td><td class="n">${n(d.personas)}</td></tr>`).join('')}</table></div>
     <div class="card"><h2>LOS QUE MÁS JUEGAN</h2>${r.top.length ? `<table>${r.top.map((t, i) => `<tr><td>${i + 1}. <b>${esc(t.handle)}</b></td><td class="n">${n(t.partidas)} ${t.partidas === 1 ? 'partida' : 'partidas'}</td></tr>`).join('')}</table>` : '<div class="empty">Todavía no hay partidas contadas.</div>'}</div>`;
+  },
+  async ciudad() {
+    const r = await api('GET', 'ciudad'); let est = null; try { est = await (await fetch('/live/estado', { cache: 'no-store' })).json(); } catch (e) {}
+    const dia = d => { const [, m, x] = d.split('-'); return +x + '/' + +m; }, max = Math.max(1, ...r.dias.map(d => d.visitas + d.likes));
+    const cuando = t => { const d = new Date(t); return d.toLocaleDateString('es', { day: 'numeric', month: 'numeric' }) + ' ' + d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); };
+    setTimeout(() => { const b = $('bResCiu'); if (b) b.onclick = async () => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Tocá otra vez para mandarlo ahora'; return; } b.disabled = true; try { const x = await api('POST', 'ciudad/resumen'); b.textContent = x.gente ? `Listo: ${x.gente} ${x.gente === 1 ? 'persona' : 'personas'} con novedades, llegó a ${x.sent} ${x.sent === 1 ? 'dispositivo' : 'dispositivos'}` : 'Nadie tiene novedades nuevas'; } catch (e) { b.textContent = 'No se pudo mandar'; } }; }, 0);
+    return `<div class="card"><h2>ESTADO</h2><p>${est ? (est.abierto ? '🟢 <b>Abierta para todos</b>' : `🔒 <b>Cerrada</b> · entrás vos y ${est.invitados} ${est.invitados === 1 ? 'invitado' : 'invitados'} a probar`) : '⚠️ El servidor en vivo no responde'} · <a href="/secretpixel/">Entrar a la ciudad</a></p></div>
+    <div class="kpis">
+      <div class="kpi b"><span>Lotes armados</span><b>${n(r.lotes)}</b><em>${n(r.sinCandado)} sin candado</em></div>
+      <div class="kpi y"><span>Visitas hoy</span><b>${n(r.visitasHoy)}</b><em>${n(r.visitasSem)} en 7 días · ${n(r.visitas)} en total</em></div>
+      <div class="kpi p"><span>❤️ hoy</span><b>${n(r.likesHoy)}</b><em>${n(r.likesSem)} en 7 días · ${n(r.likes)} en total</em></div>
+      <div class="kpi g"><span>Personas que visitaron</span><b>${n(r.visitantes)}</b><em>⭐ ${n(r.stickers)} · 🎁 ${n(r.regalos)} (${n(r.regalosAbiertos)} abiertos)</em></div>
+      <div class="kpi b"><span>Adornos comprados</span><b>${n(r.adornos)}</b><em>${n(r.adornosGente)} ${r.adornosGente === 1 ? 'persona' : 'personas'}</em></div>
+      <div class="kpi y"><span>Misiones cobradas</span><b>${n(r.misiones)}</b><em>${n(r.misionesGente)} ${r.misionesGente === 1 ? 'persona' : 'personas'}</em></div>
+    </div>
+    <div class="card"><h2>RESUMEN DIARIO</h2><p class="muted">Todos los días desde las ${r.resumen.hora} h, cada persona con novedades en su lote recibe una sola notificación (visitas, ❤️ y regalitos). ${n(r.resumen.conAvisos)} ${r.resumen.conAvisos === 1 ? 'persona tiene' : 'personas tienen'} los avisos activados.</p>
+      ${r.resumen.log.length ? `<table>${r.resumen.log.map(l => `<tr><td>${cuando(l.t)}</td><td>${esc(l.body)}</td><td class="n">${n(l.sent)} disp.</td></tr>`).join('')}</table>` : '<div class="empty">Todavía no salió ningún resumen.</div>'}
+      <p><button id="bResCiu" type="button">Mandar el resumen ahora</button></p></div>
+    <div class="card"><h2>ÚLTIMOS 14 DÍAS</h2><table><tr><th>Día</th><th>Visitas</th><th class="n">❤️</th></tr>${r.dias.slice().reverse().map(d => `<tr><td>${dia(d.day)}</td><td><span style="display:inline-block;height:10px;min-width:2px;width:${Math.round(d.visitas / max * 120)}px;background:var(--grn);border-radius:3px;vertical-align:middle"></span> <b>${n(d.visitas)}</b></td><td class="n">${n(d.likes)}</td></tr>`).join('')}</table></div>
+    <div class="card"><h2>LOTES CON MÁS ❤️</h2>${r.top.length ? `<table>${r.top.map((t, i) => `<tr><td>${i + 1}. <b>${esc(t.handle)}</b>${t.nombre ? ' · ' + esc(t.nombre) : ''}</td><td class="n">${n(t.likes)} ❤️</td></tr>`).join('')}</table>` : '<div class="empty">Todavía nadie dejó un ❤️.</div>'}</div>
+    <div class="card"><h2>LOS QUE MÁS VISITAN</h2>${r.topVisitantes.length ? `<table>${r.topVisitantes.map((t, i) => `<tr><td>${i + 1}. <b>${esc(t.handle)}</b></td><td class="n">${n(t.visitas)} ${t.visitas === 1 ? 'visita' : 'visitas'}</td></tr>`).join('')}</table>` : '<div class="empty">Todavía no hay visitas.</div>'}</div>
+    <div class="card"><h2>ADORNOS MÁS COMPRADOS</h2>${r.porAdorno.length ? `<table>${r.porAdorno.map(a => `<tr><td><b>${esc(a.id)}</b></td><td class="n">${n(a.n)}</td></tr>`).join('')}</table>` : '<div class="empty">Todavía nadie compró adornos.</div>'}</div>
+    <div class="card"><h2>ÚLTIMAS VISITAS</h2>${r.ultimas.length ? `<table>${r.ultimas.map(u => `<tr><td>${cuando(u.t)}</td><td><b>${esc(u.de)}</b> → ${esc(u.handle)}</td><td class="n">${u.sticker !== null ? '⭐' : ''}${u.regalo !== null ? (u.abierto ? '🎁✓' : '🎁') : ''}</td></tr>`).join('')}</table>` : '<div class="empty">Todavía no hay visitas.</div>'}</div>`;
   },
   async pedidos() {
     const r = await api('GET', 'pedidos');

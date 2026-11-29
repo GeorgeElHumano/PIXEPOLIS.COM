@@ -24,7 +24,7 @@
 //   IG_APP_SECRET    secreto de la app de Meta (firma de los avisos)
 //   IG_TOKEN         token de la cuenta @somoslospixelitos para responder mensajes
 
-import { ALERT_TYPES, alertSchema, alert, once, vapid, pyDay, pyDayStart, PX_TYPES, pxSchema, difundir } from '../../lib/alerts.js';
+import { ALERT_TYPES, alertSchema, alert, once, vapid, pyDay, pyDayStart, PX_TYPES, pxSchema, difundir, avisarA } from '../../lib/alerts.js';
 
 const LINK_HOURS = 24;
 const ADMIN = env => handleOf(env.ADMIN || 'georgeelhumano'); // cuenta de administrador (panel /admin/)
@@ -144,12 +144,39 @@ async function stats(db, D, env) {
   // total = seguidores de Instagram en vivo; sin conexión a Instagram, los pixelitos conocidos
   return { total: ig ?? enReel + nuevos, claimed, reclamos: results.length, day: D.day, enVivo: ig !== null };
 }
+/* Resumen diario de la ciudad: una sola notificación por persona y por día, a la tardecita (desde las 19 h de Paraguay),
+   solo a quien tuvo algo nuevo en su lote desde el resumen anterior (visitas, ❤️ o regalitos). Las tablas son las del servidor en vivo (misma base). */
+const HORA_RESUMEN = 19;
+function textoResumen(n) {
+  const p = []; if (n.visitas) p.push(n.visitas === 1 ? '1 vecino pasó por tu lote' : `${n.visitas} vecinos pasaron por tu lote`); if (n.likes) p.push(`${n.likes} ❤️`); if (n.regalos) p.push(n.regalos === 1 ? '1 regalito para abrir' : `${n.regalos} regalitos para abrir`);
+  return p.length ? { title: 'Novedades en tu lote 🏠', body: p.join(' · ') } : null;
+}
+async function resumenCiudad(db, forzar) {
+  try {
+    const hora = new Date(Date.now() - 3 * 3600e3).getUTCHours();
+    if (!forzar && hora < HORA_RESUMEN) return null;
+    await pxSchema(db);
+    const kv = await db.prepare("SELECT v FROM pushkv WHERE k='px:ciudadres:desde'").first();
+    if (!forzar && !(await once(db, 'px:ciudadres', 20 * 3600e3))) return null; // una vez por día aunque entren mil pedidos juntos
+    const desde = kv ? +kv.v || 0 : Date.now() - 864e5, ahora = Date.now();
+    await db.prepare("INSERT INTO pushkv(k,v,t) VALUES('px:ciudadres:desde',?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, t=excluded.t").bind(String(ahora), ahora).run();
+    const vis = (await db.prepare('SELECT handle, COUNT(*) n, SUM(regalo IS NOT NULL AND abierto=0) g FROM libro WHERE t>? GROUP BY handle').bind(desde).all()).results || [];
+    const lks = (await db.prepare('SELECT handle, COUNT(*) n FROM lote_likes WHERE t>? GROUP BY handle').bind(desde).all()).results || [];
+    const por = new Map(); for (const r of vis) por.set(r.handle, { visitas: r.n, regalos: r.g || 0, likes: 0 });
+    for (const r of lks) { const o = por.get(r.handle) || { visitas: 0, regalos: 0, likes: 0 }; o.likes = r.n; por.set(r.handle, o); }
+    let sent = 0, gente = 0;
+    for (const [h, n] of por) { const tx = textoResumen(n); if (!tx) continue; gente++; sent += await avisarA(db, h, 'ciudad', tx.title, tx.body, { url: '/secretpixel/' }); }
+    if (gente) await db.prepare('INSERT INTO difusion(tipo,title,body,url,t,sent,total) VALUES(?,?,?,?,?,?,?)').bind('ciudad', 'Resumen diario de la ciudad', `${gente} ${gente === 1 ? 'persona tuvo' : 'personas tuvieron'} novedades en su lote`, '/secretpixel/', ahora, sent, gente).run();
+    return { gente, sent };
+  } catch (e) { try { console.log('resumenCiudad', e && e.message); } catch {} return null; }
+}
 // Avisos de seguidores (cada 100 y las metas) y de Instagram desconectado
 async function metaCheck(db, st, env) {
   try {
     if (env.IG_TOKEN && IGERR) await alert(db, 'problema', 'Instagram no responde', 'No pudimos leer los seguidores: ' + IGERR.slice(0, 120), { key: 'igerr', every: 6 * 3600e3, url: '/admin/' });
     // Avisos a usuarios: salió el Reel nuevo (cuando la web pasa a un día nuevo) y "faltan X seguidores"
     await pxSchema(db);
+    await resumenCiudad(db);
     const kv = await db.prepare("SELECT v FROM pushkv WHERE k='px:reeldia'").first();
     if (!kv) await db.prepare("INSERT OR IGNORE INTO pushkv(k,v,t) VALUES('px:reeldia',?,?)").bind(String(st.day), Date.now()).run();
     else if (+st.day > +kv.v) {
@@ -693,6 +720,27 @@ export async function onRequest(ctx) {
         return json({ juegos: Object.keys(JUEGOS).map(k => ({ juego: k, total: 0, hoy: 0, semana: 0, personas: 0, ...(tot.find(t => t.juego === k) || {}) })), dias, top, personas: g.personas || 0, desde: g.desde || null, antes: { personas: antes.personas || 0, marcas: antes.marcas || 0, desde: antes.desde || null } });
       }
       if (sub === 'pedidos' && M === 'GET') return json({ pedidos: await all('SELECT * FROM pedidos ORDER BY (hecho IS NOT NULL), id DESC LIMIT 200') });
+      // La ciudad (Pixépolis Club): lo que pasa en los lotes. Lee las tablas del servidor en vivo; si todavía no existen, todo en cero.
+      if (sub === 'ciudad' && M === 'GET') {
+        const q = async (f, def) => { try { return await f(); } catch { return def; } };
+        const hoy0 = pyDayStart(pyDay()), d7 = now() - 7 * 864e5, d14 = pyDayStart(pyDay(now() - 13 * 864e5));
+        const lot = await q(() => one('SELECT COUNT(*) n, SUM(candado=0) abiertos FROM lotes'), {});
+        const lib = await q(() => one('SELECT COUNT(*) n, SUM(sticker IS NOT NULL) st, SUM(regalo IS NOT NULL) rg, SUM(regalo IS NOT NULL AND abierto=1) ab, SUM(t>=?1) hoy, SUM(t>=?2) sem, COUNT(DISTINCT de) gente FROM libro', hoy0, d7), {});
+        const lk = await q(() => one('SELECT COUNT(*) n, SUM(t>=?1) hoy, SUM(t>=?2) sem FROM lote_likes', hoy0, d7), {});
+        const inv = await q(() => one('SELECT SUM(n) n, COUNT(DISTINCT handle) gente FROM lote_inv'), {});
+        const mis = await q(() => one('SELECT SUM(cobrada) n, COUNT(DISTINCT handle) gente FROM misiones WHERE cobrada=1'), {});
+        const vd = await q(() => all('SELECT t FROM libro WHERE t>=?', d14), []), ld = await q(() => all('SELECT t FROM lote_likes WHERE t>=?', d14), []);
+        const dias = []; for (let i = 13; i >= 0; i--) { const day = pyDay(now() - i * 864e5); dias.push({ day, visitas: vd.filter(r => pyDay(r.t) === day).length, likes: ld.filter(r => pyDay(r.t) === day).length }); }
+        const top = await q(() => all('SELECT k.handle, COUNT(*) likes, l.nombre FROM lote_likes k LEFT JOIN lotes l ON l.handle=k.handle GROUP BY k.handle ORDER BY likes DESC LIMIT 10'), []);
+        const visitantes = await q(() => all('SELECT de handle, COUNT(*) visitas FROM libro GROUP BY de ORDER BY visitas DESC LIMIT 10'), []);
+        const ult = await q(() => all('SELECT handle, de, sticker, regalo, abierto, t FROM libro ORDER BY t DESC LIMIT 25'), []);
+        const adornos = await q(() => all('SELECT id, SUM(n) n FROM lote_inv GROUP BY id ORDER BY n DESC LIMIT 12'), []);
+        await pxSchema(db);
+        const subs = await one("SELECT COUNT(DISTINCT handle) n FROM pxsub WHERE handle IS NOT NULL");
+        const res = await all("SELECT title, body, t, sent, total FROM difusion WHERE tipo='ciudad' ORDER BY id DESC LIMIT 10");
+        return json({ lotes: lot.n || 0, sinCandado: lot.abiertos || 0, visitas: lib.n || 0, visitasHoy: lib.hoy || 0, visitasSem: lib.sem || 0, visitantes: lib.gente || 0, stickers: lib.st || 0, regalos: lib.rg || 0, regalosAbiertos: lib.ab || 0, likes: lk.n || 0, likesHoy: lk.hoy || 0, likesSem: lk.sem || 0, adornos: inv.n || 0, adornosGente: inv.gente || 0, misiones: mis.n || 0, misionesGente: mis.gente || 0, dias, top, topVisitantes: visitantes, ultimas: ult, porAdorno: adornos, resumen: { hora: HORA_RESUMEN, conAvisos: subs.n || 0, log: res } });
+      }
+      if (sub === 'ciudad/resumen' && M === 'POST') { const r = await resumenCiudad(db, true); return json(r || { gente: 0, sent: 0 }); }
       if (sub === 'pedidos/hecho' && M === 'POST') { const b = await req.json().catch(() => ({})); await db.prepare('UPDATE pedidos SET hecho=? WHERE id=?').bind(b.deshacer ? null : now(), +b.id || 0).run(); return json({ ok: true }); }
       if (sub === 'avisos' && M === 'GET') {
         const ep = url.searchParams.get('ep'), V = await vapid(db);
