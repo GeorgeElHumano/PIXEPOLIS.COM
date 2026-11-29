@@ -1456,6 +1456,12 @@ const JOY = { x: 0, y: 0, id: null };
   j.addEventListener('pointerdown', e => { e.preventDefault(); JOY.id = e.pointerId; j.setPointerCapture(e.pointerId); mv(e); });
   j.addEventListener('pointermove', e => { if (e.pointerId === JOY.id) mv(e); });
   j.addEventListener('pointerup', fin); j.addEventListener('pointercancel', fin);
+  // teclado (PC): WASD o flechas para caminar, barra espaciadora para el botón A
+  const TEC = new Set(), DIR = { w: [0, -1], arrowup: [0, -1], s: [0, 1], arrowdown: [0, 1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0] };
+  const tecJoy = () => { if (JOY.id !== null) return; let x = 0, y = 0; for (const t of TEC) { x += DIR[t][0]; y += DIR[t][1]; } const n = Math.hypot(x, y) || 1; JOY.x = x / n; JOY.y = y / n; k.style.transform = x || y ? `translate(${x / n * R}px, ${y / n * R}px)` : ''; };
+  const libre = e => !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '') && $('modal').hidden && $('juego').hidden && !$('joy').hidden;
+  addEventListener('keydown', e => { const t = e.key.toLowerCase(); if (e.ctrlKey || e.metaKey || e.altKey || !libre(e)) return; if (DIR[t]) { e.preventDefault(); TEC.add(t); tecJoy(); } else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) $('act').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); } });
+  addEventListener('keyup', e => { if (TEC.delete(e.key.toLowerCase())) tecJoy(); }); addEventListener('blur', () => { if (TEC.size) { TEC.clear(); tecJoy(); } });
   ['touchstart', 'touchmove'].forEach(n => j.addEventListener(n, e => e.preventDefault(), { passive: false })); }
 function cercano() { // qué se puede usar desde donde está parado
   if (!actual || !actual.j || !yoP) return null;
@@ -2468,9 +2474,9 @@ const TUT = [
   { t: 'Esta es Pixépolis: cada lote es de un vecino. Arrastrá para moverte y pellizcá para acercarte.', mapa: true, ini: () => ({ x: cam.x, y: cam.y, z: cam.z }), ok: s => Math.hypot(cam.x - s.x, cam.y - s.y) * cam.z > 50 || Math.abs(cam.z - s.z) > 0.04 },
   { t: 'Tocá 🕹️: te lleva directo a la sala de Arcade de la Plaza Central, donde están los juegos.', mapa: true, foco: 'bPlaza', ok: () => modo === 'isla' && actual && actual.tipo === 'plaza' && dentro },
   { t: 'Tocá 🏠 Mi lote para ir al tuyo.', mapa: true, foco: 'miIsla', ok: () => modo === 'isla' && actual && actual.j === yo },
-  { t: 'Mové a tu pixelito con el joystick, o tocá el lugar adonde querés ir.', foco: 'joy', ini: () => yoP && ({ x: yoP.x, y: yoP.y }), ok: s => yoP && Math.hypot(yoP.x - s.x, yoP.y - s.y) > 2.5 },
+  { t: 'Mové a tu pixelito con el joystick, o tocá el lugar adonde querés ir. En compu: teclas W A S D.', foco: 'joy', ini: () => yoP && ({ x: yoP.x, y: yoP.y }), ok: s => yoP && Math.hypot(yoP.x - s.x, yoP.y - s.y) > 2.5 },
   { t: 'Arrastrá con un dedo hacia un costado para girar la vista. Si no gira, probá para el otro lado.', ini: () => ({ a: ang }), ok: s => Math.abs(ang - s.a) > 0.25 },
-  { t: 'Acercate a la puerta de tu casa y tocá el botón A para entrar.', foco: 'act', casa: true, ok: () => dentro },
+  { t: 'Acercate a la puerta de tu casa y tocá el botón A para entrar. En compu: barra espaciadora.', foco: 'act', casa: true, ok: () => dentro },
   { t: 'Subí por la escalera: arriba está tu habitación, con el armario para cambiarte.', foco: 'act', casa: true, ok: () => dentro && piso === 1 },
   { t: 'Tocá 👕: es tu armario. Desde ahí cambiás el cuerpo y la ropa de tu pixelito cuando quieras.', foco: 'bRopa', ok: () => !$('modal').hidden && !!$('mbox').querySelector('[data-cv]') },
   { t: 'Cerrá el armario y tocá 🎁: hay un regalo por día y misiones que dan Pixel Coins.', foco: 'bReg', ok: () => !$('modal').hidden && $('mbox').textContent.includes('MISIONES') },
