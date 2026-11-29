@@ -507,9 +507,8 @@ const LOOK0 = { shirt: null, pants: null, hair: null, skin: null, style: 'corto'
 // regalo: los primeros META_REGALO en reclamar su pixelito reciben REGALO_COINS Pixel Coins
 const REGALO_COINS = 300, META_REGALO = 1000;
 // Metas por SEGUIDORES de @somoslospixelitos: qué pasa al llegar a cada número
-const METAS = [[1000, '1.000 seguidores', 'Hito especial: los pixelitos cambian de escenario en el Reel'],
-  [2500, '2.500 seguidores', 'Evento especial en los Reels'],
-  [5000, '5.000 seguidores', '¡Abre Pixépolis Club! Interactuá con otras personas y mostrá tu pixelito']];
+const METAS = [[1000, '1.000 seguidores', '¡Abre Pixépolis Club! La ciudad de los pixelitos: tu lote, la plaza con juegos y visitas a otras personas'],
+  [2500, '2.500 seguidores', 'Evento especial en los Reels']];
 const miles = n => String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); // 1.100, 2.500 (con punto, como en Paraguay)
 // Fundadores = los primeros 1.000 en reclamar (el servidor lo marca con regaloOk al reclamar)
 const esFundador = c => !!(c && c.look && c.look.regaloOk);

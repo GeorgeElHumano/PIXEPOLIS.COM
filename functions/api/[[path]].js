@@ -157,7 +157,7 @@ async function metaCheck(db, st, env) {
       if (up) await difundir(db, 'reel', `¡Salió el Reel del día ${st.day}! 🎬`, 'Mirá qué hicieron los pixelitos y quién ganó el sorteo.', { url: 'https://www.instagram.com/somoslospixelitos/' });
     }
     if (!st.enVivo) return;
-    const METAS_PX = [[1000, 'los pixelitos cambian de escenario'], [2500, 'evento especial en los Reels'], [5000, '¡abre Pixépolis Club!']];
+    const METAS_PX = [[1000, '¡abre Pixépolis Club!'], [2500, 'evento especial en los Reels']];
     const nx = METAS_PX.find(([n]) => st.total < n);
     if (nx) for (const th of [100, 50, 10]) {
       const falta = nx[0] - st.total;
@@ -165,7 +165,7 @@ async function metaCheck(db, st, env) {
     }
     const c = Math.floor(st.total / 100) * 100;
     if (c >= 100 && await once(db, 'meta:' + c, 3650 * 864e5)) {
-      const META = { 1000: '¡1.000 seguidores!', 2500: '¡2.500 seguidores! Toca el evento especial en los Reels.', 5000: '¡5.000 seguidores! Abre Pixépolis.' };
+      const META = { 1000: '¡1.000 seguidores! Toca abrir Pixépolis Club.', 2500: '¡2.500 seguidores! Toca el evento especial en los Reels.' };
       await alert(db, 'meta', META[c] ? 'Meta cumplida' : `${c.toLocaleString('es')} seguidores`, META[c] || `Llegamos a ${c.toLocaleString('es')} seguidores (${st.claimed} pixelitos reclamados).`, { url: '/admin/' });
     }
   } catch (e) {}
