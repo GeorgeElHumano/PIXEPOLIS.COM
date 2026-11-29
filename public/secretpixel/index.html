@@ -2349,6 +2349,7 @@ setTimeout(() => { const n = avisosNuevos(); if (n && !tut && $('modal').hidden)
 const HOME_LOOKS = Array.from({ length: 12 }, (_, i) => ({ s: OPC.s[(i * 3) % 8], h: OPC.h[(i * 5) % 6], k: OPC.k[(i * 2) % 5], pa: OPC.pa[i % 4] }));
 window.PX = { get me() { return { claim: { ord: yo.o, look: { regaloOk: !!yo.f } }, pixelito: { handle: yo.h } }; }, token: '', DEMO: true, $, esc: escH, drawHD, sky, islandBase, nameTag, curMe: () => ({ L: yo.L, acc: yo.acc, name: yo.h, founder: yo.f ? yo.o : 0 }), F, txt, INK, HOME_LOOKS,
   pixelitos: () => JUG.map(j => ({ handle: j.h, L: j.L, acc: j.acc })),
+  todos: () => JUG.map(j => ({ handle: j.h, L: j.L, acc: j.acc })), // los juegos usan a todos los vecinos
   demoInfo: () => ({ dia: new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), pixelitos: JUG.slice(0, 24).map(j => ({ handle: j.h, L: j.L, acc: j.acc })), mios: {}, top: {} }) };
 
 /* la Plaza Central se tiene que ver desde lejos: haces de luz, anillos de neón y un cartel que no se achica con el zoom */
@@ -2545,6 +2546,8 @@ for (const id of ['jg', 'jg2']) { const s = document.createElement('script'); s.
     const mem = ['memoria6', 'memoria8', 'memoria12'].map(k => (m[k] || {}).siempre).filter(v => v != null);
     $('jrMem').textContent = ok ? (mem.length ? `Mejor: ${tiempo(Math.min(...mem))}` : 'Récord: —') : '🔒';
   }
+  let todos = null; P_.todos = () => todos; // todos los reclamados, para los juegos que necesitan mucha gente
+  if (!P_.DEMO) fetch('/api/pixelitos').then(r => r.json()).then(d => { if (d && d.pixelitos) todos = d.pixelitos; }).catch(() => {});
   P_.pixelitos = () => (info && info.pixelitos) || []; // los juegos de juegos2.js usan a estos vecinos como rivales
   window.juegosRender = function () { pintarCard(); if (P_.me && P_.me.claim && !info) cargar(); };
 
@@ -2821,6 +2824,8 @@ for (const id of ['jg', 'jg2']) { const s = document.createElement('script'); s.
 
   /* ---------- base común ---------- */
   const yo = () => P_.curMe(true);
+  // todos los pixelitos reclamados si la página los tiene (P_.todos); si no, los pocos del desafío del día
+  const todosLos = () => { const t = P_.todos && P_.todos(); return ((t && t.length ? t : null) || (P_.pixelitos && P_.pixelitos()) || (P_.demoInfo && P_.demoInfo().pixelitos) || []).filter(p => p && p.L); };
   const SPR = new Map();
   function sprite(L, acc, z) { // pixelito entero, con margen arriba para gorros y peinados
     const k = (L && L._k) || JSON.stringify([L.s, L.pa, L.h, L.k, L.style, L.outfit, L.traje, acc, z]); let cv = SPR.get(k + z); if (cv) return cv;
@@ -2850,31 +2855,38 @@ for (const id of ['jg', 'jg2']) { const s = document.createElement('script'); s.
   /* =================== PIXEL DASH ===================
      La cabeza de tu pixelito avanza sola: tocá para saltar. El recorrido cambia cada día y es el mismo para todos. */
   function dash() {
-    const J = abrir('⚡ PIXEL DASH', 'dash', 300), { c, W, H } = J, m = yo(), cab = cabeza(m.L, m.acc, 30), SUELO = 232, TAM = 30, G = 2700, VY = -770;
-    let rnd, obs, hasta, x, y, vy, rot, enSuelo, estado, part, muerto, t0 = performance.now(), apretado = false, intentos = 0;
-    const vel = d => 250 + Math.min(120, d / 55);
-    function generar() { while (hasta < x + 900) { const v = vel(hasta), r = rnd(), sep = v * (0.62 + rnd() * 0.55); hasta += sep;
-        if (r < 0.34) { const n = 1 + Math.floor(rnd() * (hasta > 2500 ? 3 : 2)); for (let k = 0; k < n; k++) obs.push({ t: 'p', x: hasta + k * 26 }); hasta += n * 26; }
-        else if (r < 0.56) { const n = 1 + Math.floor(rnd() * 3); obs.push({ t: 'b', x: hasta, w: n * 30, h: 30 }); if (rnd() < 0.5) obs.push({ t: 'p', x: hasta + n * 30 + v * 0.42 }); hasta += n * 30 + v * 0.45; }
-        else if (r < 0.74) { const x2 = hasta + 40 + v * 0.38; obs.push({ t: 'b', x: hasta, w: 40, h: 30 }, { t: 'b', x: x2, w: 90, h: 30 }); for (let sx = hasta + 44; sx < x2 - 26; sx += 26) obs.push({ t: 'p', x: sx }); hasta = x2 + 90; }
-        else if (r < 0.88) { obs.push({ t: 'p', x: hasta }, { t: 'p', x: hasta + v * 0.5 }, { t: 'p', x: hasta + v * 1.0 }); hasta += v * 1.05; }
-        else { obs.push({ t: 'b', x: hasta, w: 120, h: 30 }, { t: 'p', x: hasta + 52, y: 30 }); hasta += 150; } } }
-    function empezar() { rnd = semilla('dash-' + diaPy()); obs = []; hasta = 520; x = 0; y = SUELO - TAM; vy = 0; rot = 0; enSuelo = true; part = []; muerto = 0; estado = intentos ? 'juega' : 'espera'; generar(); }
-    const saltar = () => { if (enSuelo && estado === 'juega') { vy = VY; enSuelo = false; nota(520, 0.07, 'square', 0.04); } };
+    const J = abrir('⚡ PIXEL DASH', 'dash', 300), { c, W, H } = J, m = yo(), cab = cabeza(m.L, m.acc, 30), SUELO = 232, TAM = 30, G = 2300, VY = -720, VY2 = -650;
+    let rnd, obs, hasta, x, y, vy, rot, enSuelo, estado, part, muerto, t0 = performance.now(), apretado = false, intentos = 0, saltos = 0, aire = 0, buf = -1;
+    const vel = d => 220 + Math.min(110, d / 70);
+    // El recorrido se arma con piezas que siempre se pueden pasar. Empieza con las fáciles y va sumando las que piden doble salto.
+    function generar() { while (hasta < x + 900) { const v = vel(hasta), d = hasta, r = rnd(); hasta += v * (0.8 + rnd() * 0.5);
+        const pinches = n => { for (let k = 0; k < n; k++) obs.push({ t: 'p', x: hasta + k * 26 }); hasta += n * 26; };
+        const q = Math.floor(r * (d < 1200 ? 2 : d < 2600 ? 4 : d < 4200 ? 6 : 7));
+        if (q === 0) pinches(1);
+        else if (q === 1) { const n = 1 + Math.floor(rnd() * 3); obs.push({ t: 'b', x: hasta, w: n * 30, h: 30 }); hasta += n * 30; }
+        else if (q === 2) pinches(2);
+        else if (q === 3) { obs.push({ t: 'b', x: hasta, w: 90, h: 30 }, { t: 'b', x: hasta + 90, w: 90, h: 60 }); hasta += 180; }
+        else if (q === 4) pinches(3);
+        else if (q === 5) { obs.push({ t: 'b', x: hasta, w: 60, h: 60 }); hasta += 60; }
+        else pinches(5); } }
+    function empezar() { rnd = semilla('dash2-' + diaPy()); obs = []; hasta = 520; x = 0; y = SUELO - TAM; vy = 0; rot = 0; enSuelo = true; saltos = 0; aire = 0; buf = -1; part = []; muerto = 0; estado = intentos ? 'juega' : 'espera'; generar(); }
+    const impulso = doble => { vy = doble ? VY2 : VY; enSuelo = false; saltos = doble ? 2 : 1; buf = -1; nota(doble ? 740 : 520, 0.07, 'square', 0.04); if (doble) for (let k = 0; k < 8; k++) part.push({ x: 80 + TAM / 2, y: y + TAM, vx: Math.cos(k * 0.785) * 110, vy: Math.sin(k * 0.785) * 60, v: 0.35, col: AMA }); };
+    // en el piso (o recién caído de un borde) salta; en el aire, un segundo toque es el doble salto; si ya lo gastó, el toque queda guardado un instante para cuando toque el piso
+    const saltar = () => { if (estado !== 'juega') return; if (enSuelo || (saltos === 0 && aire < 0.11)) impulso(false); else if (saltos < 2) impulso(true); else buf = performance.now(); };
     const toca = () => { audio(); if (estado === 'espera') { estado = 'juega'; saltar(); } else if (estado === 'fin') { if (performance.now() - muerto > 450) { intentos++; empezar(); } } else saltar(); };
     J.cv.onpointerdown = e => { e.preventDefault(); apretado = true; toca(); }; J.cv.onpointerup = J.cv.onpointercancel = J.cv.onpointerleave = () => { apretado = false; };
     const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) toca(); } }; addEventListener('keydown', tecla);
     function morir() { estado = 'fin'; muerto = performance.now(); pierde(); for (let k = 0; k < 22; k++) part.push({ x: 80 + TAM / 2, y: y + TAM / 2, vx: (Math.random() - 0.3) * 320, vy: -Math.random() * 380, v: 1, col: [ROSA, CIAN, AMA, '#FFFFFF'][k % 4] }); const mts = Math.floor(x / 30), r = record('dash', mts); fin = { mts, ...r }; pintaInfo(); }
-    let fin = null; const pintaInfo = () => { const r = recDe('dash'); J.info.textContent = `Tocá para saltar · Récord: ${r ? r + ' m' : '—'} · El recorrido cambia cada día`; };
+    let fin = null; const pintaInfo = () => { const r = recDe('dash'); J.info.textContent = `Tocá para saltar · en el aire, doble salto · Récord: ${r ? r + ' m' : '—'}`; };
     empezar(); pintaInfo();
     let ant = performance.now();
     (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
-      if (estado === 'juega') { const v = vel(x); x += v * dt; vy += G * dt; y += vy * dt; if (apretado) saltar();
+      if (estado === 'juega') { const v = vel(x); x += v * dt; vy += G * dt; y += vy * dt; if (!enSuelo) aire += dt;
         let piso = SUELO - TAM; const px0 = x + 80 + 4, px1 = x + 80 + TAM - 4;
         for (const o of obs) { if (o.x > px1 + 40 || o.x + (o.w || 26) < px0 - 40) continue;
-          if (o.t === 'b') { const arriba = SUELO - o.h; if (px1 > o.x && px0 < o.x + o.w) { if (y + TAM <= arriba + 14 && vy >= 0) piso = Math.min(piso, arriba - TAM); else if (y + TAM > arriba + 14) { morir(); break; } } }
-          else { const sy = SUELO - (o.y || 0); if (px1 > o.x + 7 && px0 < o.x + 19 && y + TAM > sy - 20 && y < sy) { morir(); break; } } }
-        if (estado === 'juega') { if (y >= piso) { if (!enSuelo && vy > 200) for (let k = 0; k < 4; k++) part.push({ x: 80 + TAM / 2, y: piso + TAM, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 90, v: 0.5, col: CIAN }); y = piso; vy = 0; enSuelo = true; rot = Math.round(rot / (Math.PI / 2)) * (Math.PI / 2); } else { enSuelo = false; rot += dt * 9.5; }
+          if (o.t === 'b') { const arriba = SUELO - o.h; if (px1 > o.x && px0 < o.x + o.w) { if (y + TAM <= arriba + 18 && vy >= 0) piso = Math.min(piso, arriba - TAM); else if (y + TAM > arriba + 18) { morir(); break; } } }
+          else { const sy = SUELO - (o.y || 0); if (px1 > o.x + 9 && px0 < o.x + 17 && y + TAM > sy - 16 && y < sy) { morir(); break; } } }
+        if (estado === 'juega') { if (y >= piso) { if (!enSuelo && vy > 200) for (let k = 0; k < 4; k++) part.push({ x: 80 + TAM / 2, y: piso + TAM, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 90, v: 0.5, col: CIAN }); y = piso; vy = 0; const cayo = !enSuelo; enSuelo = true; saltos = 0; aire = 0; rot = Math.round(rot / (Math.PI / 2)) * (Math.PI / 2); if (cayo && (apretado || (buf > 0 && now - buf < 170))) impulso(false); } else { enSuelo = false; rot += dt * 9.5; }
           if (Math.random() < 0.6) part.push({ x: 80, y: y + TAM - 4 - Math.random() * 10, vx: -v * 0.5, vy: (Math.random() - 0.5) * 30, v: 0.4, col: [ROSA, CIAN][part.length % 2] }); generar(); if (obs.length > 80) obs = obs.filter(o => o.x > x - 200); } }
       // dibujo
       const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0B1030'); g.addColorStop(1, '#3A1A5C'); c.fillStyle = g; c.fillRect(0, 0, W, H); estrellas(c, W, 150, t);
@@ -2886,7 +2898,7 @@ for (const id of ['jg', 'jg2']) { const s = document.createElement('script'); s.
       part = part.filter(p => (p.v -= dt) > 0); for (const p of part) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; c.globalAlpha = Math.min(1, p.v * 2.5); c.fillStyle = p.col; c.fillRect(p.x, p.y, 5, 5); } c.globalAlpha = 1;
       if (estado !== 'fin') { c.save(); c.translate(80 + TAM / 2, y + TAM / 2); c.rotate(rot); c.fillStyle = INK; c.fillRect(-TAM / 2 - 2, -TAM / 2 - 2, TAM + 4, TAM + 4); c.fillStyle = '#FFE9C8'; c.fillRect(-TAM / 2, -TAM / 2, TAM, TAM); c.drawImage(cab, -TAM / 2, -TAM / 2); c.restore(); }
       T(c, Math.floor(x / 30) + ' m', W - 12, 20, 12, '#FFFFFF', 'right');
-      if (estado === 'espera') { T(c, 'PIXEL DASH', W / 2, 96, 20, AMA); T(c, 'TOCÁ PARA SALTAR', W / 2, 132, 9, '#FFFFFF'); T(c, 'DEJÁ APRETADO PARA SEGUIR SALTANDO', W / 2, 152, 6, CIAN); }
+      if (estado === 'espera') { T(c, 'PIXEL DASH', W / 2, 96, 20, AMA); T(c, 'TOCÁ PARA SALTAR', W / 2, 132, 9, '#FFFFFF'); T(c, 'EN EL AIRE, OTRO TOQUE: DOBLE SALTO', W / 2, 152, 7, CIAN); T(c, 'DEJÁ APRETADO PARA SEGUIR SALTANDO', W / 2, 170, 6, '#FFFFFF'); }
       if (estado === 'fin' && now - muerto > 350) cartelFin(c, W, H, fin.mts + ' m', 'RÉCORD ' + (fin.rec || 0) + ' m', fin.mejor);
       requestAnimationFrame(loop); })(ant);
   }
@@ -2968,12 +2980,15 @@ for (const id of ['jg', 'jg2']) { const s = document.createElement('script'); s.
      La plaza se llena de vecinos reales: buscá al que te piden y tocalo. 45 segundos; cada acierto suma tiempo. */
   function buscar() {
     const J = abrir('🔎 ENCONTRÁ AL PIXELITO', 'buscar', 480), { c, W, H } = J;
-    let lista = ((P_.pixelitos && P_.pixelitos()) || (P_.demoInfo && P_.demoInfo().pixelitos) || []).filter(p => p && p.L);
+    let lista = todosLos();
     if (lista.length < 8) lista = lista.concat((P_.HOME_LOOKS || []).map((L, i) => ({ handle: '@pixelito' + (i + 1), L, acc: '' })));
     const propio = yo().name; lista = lista.filter(p => p.handle !== propio);
     let gente, meta, puntos, tiempo, estado, flash, fin = null, muerto = 0, t0 = performance.now(), ronda = 0;
     const TOP = 96;
-    function nuevaRonda() { ronda++; const n = Math.min(lista.length, 6 + puntos * 3, 44), pool = lista.slice().sort(() => Math.random() - 0.5).slice(0, n); meta = pool[Math.floor(Math.random() * pool.length)];
+    let usados = new Set();
+    function nuevaRonda() { ronda++; if (usados.size >= lista.length) usados = new Set();
+      const libres = lista.filter(p => !usados.has(p.handle)); meta = libres[Math.floor(Math.random() * libres.length)]; usados.add(meta.handle); // nadie se repite hasta que pasaron todos
+      const n = Math.min(lista.length, 6 + puntos * 3, 44), pool = [meta].concat(lista.filter(p => p !== meta).sort(() => Math.random() - 0.5).slice(0, n - 1)).sort(() => Math.random() - 0.5);
       gente = pool.map(p => ({ p, x: 24 + Math.random() * (W - 48), y: TOP + 74 + Math.random() * (H - TOP - 84), vx: (Math.random() - 0.5) * (puntos >= 3 ? 26 + puntos * 2 : 0), vy: (Math.random() - 0.5) * (puntos >= 3 ? 14 + puntos : 0), fase: Math.random() * 6, mal: 0 })); }
     function empezar() { puntos = 0; tiempo = 45; estado = 'espera'; flash = null; ronda = 0; nuevaRonda(); }
     const pintaInfo = () => { const r = recDe('buscar'); J.info.textContent = `Tocá al vecino que te piden · Récord: ${r ? r + ' encontrados' : '—'}`; };
@@ -3001,7 +3016,7 @@ for (const id of ['jg', 'jg2']) { const s = document.createElement('script'); s.
   /* =================== JUEGOS DE LOS DÍAS ===================
      Cada uno nace de lo que hicieron los pixelitos en un Reel. Un mismo juego sirve para varios días (ver POR_ACCION). */
   function vecinos(n, sem) {
-    let l = ((P_.pixelitos && P_.pixelitos()) || (P_.demoInfo && P_.demoInfo().pixelitos) || []).filter(p => p && p.L);
+    let l = todosLos();
     if (l.length < n + 2) l = l.concat((P_.HOME_LOOKS || []).map((L, i) => ({ handle: '@pixelito' + (i + 1), L, acc: '' })));
     const propio = yo().name, r = semilla(sem + diaPy());
     return l.filter(p => p.handle !== propio).map(p => [r(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, n);

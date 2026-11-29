@@ -415,6 +415,13 @@ export async function onRequest(ctx) {
     const av = (type, title, body, opt) => ctx.waitUntil(alert(db, type, title, body, opt));
 
     // Retrato de un pixelito reclamado (lo usa la rutina del Reel para el ganador del sorteo diario)
+    // Todos los pixelitos reclamados con su look (para los juegos: así no se repiten siempre los mismos)
+    if (path === 'pixelitos' && M === 'GET') {
+      const { results } = await db.prepare('SELECT handle, look FROM reclamos ORDER BY ord').all(), out = [];
+      for (const r of results) { const b = D.P.get(r.handle); if (b && b.out) continue; let L = {}; try { L = JSON.parse(r.look) || {}; } catch (e) {}
+        out.push({ handle: r.handle, L: { s: L.shirt || (b && b.shirt) || '#FF3D7F', pa: L.pants || (b && b.pants) || '#37474F', h: L.hair || (b && b.hair) || '#633806', k: L.skin || (b && b.skin) || '#FFD3A5', style: L.style, outfit: L.outfit, traje: L.ropa || {} }, acc: L.acc || '' }); }
+      return json({ pixelitos: out.slice(0, 2000) });
+    }
     if (path === 'retrato' && M === 'GET') {
       const h = handleOf(url.searchParams.get('h') || '');
       const c = HANDLE_RE.test(h) ? await db.prepare('SELECT ord, look FROM reclamos WHERE handle=?').bind(h).first() : null;

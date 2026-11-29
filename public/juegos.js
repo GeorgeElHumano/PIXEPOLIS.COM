@@ -42,6 +42,8 @@
     const mem = ['memoria6', 'memoria8', 'memoria12'].map(k => (m[k] || {}).siempre).filter(v => v != null);
     $('jrMem').textContent = ok ? (mem.length ? `Mejor: ${tiempo(Math.min(...mem))}` : 'Récord: —') : '🔒';
   }
+  let todos = null; P_.todos = () => todos; // todos los reclamados, para los juegos que necesitan mucha gente
+  if (!P_.DEMO) fetch('/api/pixelitos').then(r => r.json()).then(d => { if (d && d.pixelitos) todos = d.pixelitos; }).catch(() => {});
   P_.pixelitos = () => (info && info.pixelitos) || []; // los juegos de juegos2.js usan a estos vecinos como rivales
   window.juegosRender = function () { pintarCard(); if (P_.me && P_.me.claim && !info) cargar(); };
 
