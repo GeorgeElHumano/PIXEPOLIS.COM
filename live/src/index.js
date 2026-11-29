@@ -15,6 +15,7 @@
    GET  /misiones?t=TOKEN         regalo y misiones de hoy
    POST /misiones/evento {t,tipo} avisar "usé un objeto" / "puse un adorno"
    POST /misiones/cobrar {t,k}    cobrar una misión cumplida (tope: 15 Pixel Coins por día)
+   GET  /ciudad?t=TOKEN           todo para abrir la app: días, seguidores y cada pixelito reclamado con su lote
    GET  /avisos?t=TOKEN           novedades de tu lote desde la última vez que miraste (visitas, stickers, regalitos, ❤️)
    POST /avisos/visto {t}         marcar las novedades como vistas */
 import { AF, AD, EMOS, STICKERS, REGALITOS, MAX_EN_LOTE, MAX_EN_PLAZA, PTS, nivelDe, TOPE_DIA, MIS, diaPy, esHandle, nombreOk, decoOk, terrOk } from './reglas.js';
@@ -42,6 +43,28 @@ async function quien(env, token, dev) {
 }
 // puntos de un lote: salen del libro de visitas (regalitos solo si se abrieron) y de los ❤️; nadie se los puede poner solo
 async function puntos(db, h) { const l = await db.prepare('SELECT COUNT(*) v, SUM(sticker IS NOT NULL) s, SUM(regalo IS NOT NULL AND abierto = 1) g FROM libro WHERE handle=?').bind(h).first(), k = await db.prepare('SELECT COUNT(*) n FROM lote_likes WHERE handle=?').bind(h).first(); return (l.v || 0) * PTS.visita + (l.s || 0) * PTS.sticker + (l.g || 0) * PTS.regalo + (k.n || 0) * PTS.like; }
+/* ---------- la ciudad entera en una sola respuesta: días, seguidores y cada pixelito reclamado con su lote ---------- */
+let CIU = null, CIU_T = 0;
+async function ciudad(env, db) {
+  if (CIU && Date.now() - CIU_T < 30000) return CIU; // se rearma como mucho cada 30 s
+  const sitio = env.SITIO || 'https://pixepolis.com'; let data = { islas: [], p: [] }, total = 0;
+  try { data = await (await fetch(sitio + '/data.json')).json(); } catch (e) {}
+  try { total = (await (await fetch(sitio + '/api/ig-estado')).json()).seguidores || 0; } catch (e) {}
+  const baseDe = new Map((data.p || []).map(r => [r[1], r])); // [n.º, @, día, acción, remera, pelo, piel, pantalón, se fue]
+  const rec = (await db.prepare('SELECT handle, ord, look FROM reclamos ORDER BY ord').all()).results;
+  const lotes = new Map((await db.prepare('SELECT handle, nombre, afuera, adentro, candado FROM lotes').all()).results.map(l => [l.handle, l]));
+  const lib = new Map((await db.prepare('SELECT handle, COUNT(*) v, SUM(sticker IS NOT NULL) s, SUM(regalo IS NOT NULL AND abierto = 1) g FROM libro GROUP BY handle').all()).results.map(r => [r.handle, r]));
+  const lik = new Map((await db.prepare('SELECT handle, COUNT(*) n FROM lote_likes GROUP BY handle').all()).results.map(r => [r.handle, r.n]));
+  const jug = [];
+  for (const r of rec) {
+    const b = baseDe.get(r.handle); if (b && b[8]) continue; // dejó de seguir: su pixelito está apagado
+    let L = {}; try { L = JSON.parse(r.look) || {}; } catch (e) {}
+    const l = lotes.get(r.handle), q = lib.get(r.handle) || {}, likes = lik.get(r.handle) || 0, pts = (q.v || 0) * PTS.visita + (q.s || 0) * PTS.sticker + (q.g || 0) * PTS.regalo + likes * PTS.like;
+    let lote = null; if (l) { try { lote = { nombre: l.nombre, afuera: JSON.parse(l.afuera), adentro: JSON.parse(l.adentro), candado: !!l.candado }; } catch (e) {} }
+    jug.push({ h: r.handle, o: r.ord, f: !!L.regaloOk, L: { s: L.shirt || (b && b[4]) || '#FF3D7F', pa: L.pants || (b && b[7]) || '#37474F', h: L.hair || (b && b[5]) || '#633806', k: L.skin || (b && b[6]) || '#FFD3A5', style: L.style, outfit: L.outfit, traje: L.ropa || {} }, acc: L.acc || '', isla: L.isla == null ? null : L.isla, likes, pts, lote });
+  }
+  CIU_T = Date.now(); return CIU = { islas: data.islas || [], total, dest: (data.islas || []).filter(i => i.dest).map(i => ({ day: i.day, user: i.dest })), jug };
+}
 const reclamado = async (db, h) => !!(await db.prepare('SELECT 1 FROM reclamos WHERE handle=?').bind(h).first());
 
 /* ---------- misiones ---------- */
@@ -106,6 +129,12 @@ export default {
         if (p[1] !== 'plaza' && h !== p[1]) { await avance(db, h, 'visita', p[1]); await db.prepare('INSERT OR IGNORE INTO libro(handle, de, dia, t) VALUES(?,?,?,?)').bind(p[1], h, diaPy(), Date.now()).run(); } // la visita queda anotada en el libro
         const r = new Request(req.url, req); r.headers.set('x-px-handle', h); r.headers.set('x-px-lote', p[1]);
         return env.LOTE.get(env.LOTE.idFromName(p[1])).fetch(r);
+      }
+      if (p[0] === 'ciudad' && req.method === 'GET') { // lo que la app pide al abrir. También es la puerta: sin permiso no hay ciudad
+        const h = await yo(); if (!h) return json({ error: 'cerrado' }, 401);
+        if (!(await reclamado(db, h))) return json({ error: 'reclamo' }, 403);
+        const mios = (await db.prepare('SELECT handle FROM lote_likes WHERE de=?').bind(h).all()).results.map(r => r.handle);
+        return json({ yo: h, misLikes: mios, ...(await ciudad(env, db)) });
       }
       if (p[0] === 'lote' && req.method === 'GET' && esHandle(p[1])) {
         const l = await db.prepare('SELECT nombre, afuera, adentro, arriba, candado, terr FROM lotes WHERE handle=?').bind(p[1]).first(), n = await db.prepare('SELECT COUNT(*) n FROM lote_likes WHERE handle=?').bind(p[1]).first();
