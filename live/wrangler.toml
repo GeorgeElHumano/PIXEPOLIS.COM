@@ -13,7 +13,7 @@ routes = [
 [vars]
 ABIERTO = "0"
 ADMIN = "@georgeelhumano"
-PRUEBA = ""
+PRUEBA = "@caballerogrossling"
 
 # La misma base D1 del sitio (pixepolis-db).
 [[d1_databases]]

@@ -16,15 +16,17 @@
    POST /misiones/evento {t,tipo} avisar "usé un objeto" / "puse un adorno"
    POST /misiones/cobrar {t,k}    cobrar una misión cumplida (tope: 15 Pixel Coins por día)
    GET  /ciudad?t=TOKEN           todo para abrir la app: días, seguidores y cada pixelito reclamado con su lote
+   POST /adorno          {t,id}   comprar un adorno de pago con Pixel Coins
    GET  /avisos?t=TOKEN           novedades de tu lote desde la última vez que miraste (visitas, stickers, regalitos, ❤️)
    POST /avisos/visto {t}         marcar las novedades como vistas */
-import { AF, AD, EMOS, STICKERS, REGALITOS, MAX_EN_LOTE, MAX_EN_PLAZA, PTS, nivelDe, TOPE_DIA, MIS, diaPy, esHandle, nombreOk, decoOk, terrOk } from './reglas.js';
+import { AF, AD, EMOS, STICKERS, REGALITOS, MAX_EN_LOTE, MAX_EN_PLAZA, PTS, nivelDe, TOPE_DIA, MIS, diaPy, esHandle, nombreOk, decoOk, terrOk, precioDe } from './reglas.js';
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS lotes(handle TEXT PRIMARY KEY, nombre TEXT, afuera TEXT, adentro TEXT, arriba TEXT, candado INTEGER NOT NULL DEFAULT 1, terr TEXT, upd INTEGER)`,
   `CREATE TABLE IF NOT EXISTS lote_likes(handle TEXT NOT NULL, de TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(handle, de))`,
   `CREATE TABLE IF NOT EXISTS libro(handle TEXT NOT NULL, de TEXT NOT NULL, dia TEXT NOT NULL, sticker INTEGER, regalo INTEGER, abierto INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL, PRIMARY KEY(handle, de, dia))`,
   `CREATE TABLE IF NOT EXISTS misiones(handle TEXT NOT NULL, dia TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, cobrada INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(handle, dia, k))`,
+  `CREATE TABLE IF NOT EXISTS lote_inv(handle TEXT NOT NULL, id TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(handle, id))`, // adornos comprados
   `CREATE TABLE IF NOT EXISTS avisos_visto(handle TEXT PRIMARY KEY, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS mision_refs(handle TEXT NOT NULL, dia TEXT NOT NULL, k TEXT NOT NULL, ref TEXT NOT NULL, PRIMARY KEY(handle, dia, k, ref))`,
 ];
@@ -64,6 +66,13 @@ async function ciudad(env, db) {
     jug.push({ h: r.handle, o: r.ord, f: !!L.regaloOk, L: { s: L.shirt || (b && b[4]) || '#FF3D7F', pa: L.pants || (b && b[7]) || '#37474F', h: L.hair || (b && b[5]) || '#633806', k: L.skin || (b && b[6]) || '#FFD3A5', style: L.style, outfit: L.outfit, traje: L.ropa || {} }, acc: L.acc || '', isla: L.isla == null ? null : L.isla, likes, pts, lote });
   }
   CIU_T = Date.now(); return CIU = { islas: data.islas || [], total, dest: (data.islas || []).filter(i => i.dest).map(i => ({ day: i.day, user: i.dest })), jug };
+}
+const invDe = async (db, h) => Object.fromEntries((await db.prepare('SELECT id, n FROM lote_inv WHERE handle=?').bind(h).all()).results.map(r => [r.id, r.n]));
+// lo que es solo tuyo: Pixel Coins, ropa comprada y adornos comprados
+async function cuentaDe(db, h) {
+  const b = await db.prepare('SELECT coins FROM billetera WHERE handle=?').bind(h).first(), a = (await db.prepare('SELECT pieza FROM armario WHERE handle=?').bind(h).all()).results.map(r => r.pieza);
+  let regalo = ''; try { regalo = JSON.parse((await db.prepare('SELECT look FROM reclamos WHERE handle=?').bind(h).first()).look).regalo || ''; } catch (e) {}
+  return { coins: b ? b.coins : 0, armario: a, regalo, inv: await invDe(db, h) };
 }
 const reclamado = async (db, h) => !!(await db.prepare('SELECT 1 FROM reclamos WHERE handle=?').bind(h).first());
 
@@ -134,7 +143,7 @@ export default {
         const h = await yo(); if (!h) return json({ error: 'cerrado' }, 401);
         if (!(await reclamado(db, h))) return json({ error: 'reclamo' }, 403);
         const mios = (await db.prepare('SELECT handle FROM lote_likes WHERE de=?').bind(h).all()).results.map(r => r.handle);
-        return json({ yo: h, misLikes: mios, ...(await ciudad(env, db)) });
+        return json({ yo: h, misLikes: mios, cuenta: await cuentaDe(db, h), ...(await ciudad(env, db)) });
       }
       if (p[0] === 'lote' && req.method === 'GET' && esHandle(p[1])) {
         const l = await db.prepare('SELECT nombre, afuera, adentro, arriba, candado, terr FROM lotes WHERE handle=?').bind(p[1]).first(), n = await db.prepare('SELECT COUNT(*) n FROM lote_likes WHERE handle=?').bind(p[1]).first();
@@ -150,11 +159,25 @@ export default {
       const h = await yo(); if (!h) return json({ error: 'sesion' }, 401);
       if (p[0] === 'lote' && req.method === 'PUT') {
         if (!(await reclamado(db, h))) return json({ error: 'reclamo' }, 403);
-        const nivel = nivelDe(await puntos(db, h)), nombre = nombreOk(body.nombre), afuera = decoOk(body.afuera, AF, false, nivel), adentro = decoOk(body.adentro, AD, true), arriba = decoOk(body.arriba || [], AD, true), candado = body.candado === false ? 0 : 1, terr = body.terr == null ? null : terrOk(body.terr);
+        const nivel = nivelDe(await puntos(db, h)), nombre = nombreOk(body.nombre), afuera = decoOk(body.afuera, AF, false, nivel, true), adentro = decoOk(body.adentro, AD, true, 1, true), arriba = decoOk(body.arriba || [], AD, true, 1, true), candado = body.candado === false ? 0 : 1, terr = body.terr == null ? null : terrOk(body.terr);
         if (!nombre) return json({ error: 'nombre' }, 400); if (!afuera || !adentro || !arriba) return json({ error: 'adornos' }, 400); if (body.terr != null && !terr) return json({ error: 'terreno' }, 400);
         if ((adentro.length || arriba.length) && !afuera.some(o => o.id === 'casa')) return json({ error: 'casa' }, 400);
+        { // los adornos de pago: no se pueden poner más de los que se compraron
+          const uso = {}; for (const o of [...afuera, ...adentro, ...arriba]) if (precioDe(o.id)) uso[o.id] = (uso[o.id] || 0) + 1;
+          if (Object.keys(uso).length) { const inv = await invDe(db, h); if (Object.entries(uso).some(([id, n]) => n > (inv[id] || 0))) return json({ error: 'adornos' }, 400); } }
         await db.prepare('INSERT INTO lotes(handle, nombre, afuera, adentro, terr, upd, arriba, candado) VALUES(?1,?2,?3,?4,?5,?6,?7,?8) ON CONFLICT(handle) DO UPDATE SET nombre=?2, afuera=?3, adentro=?4, terr=?5, upd=?6, arriba=?7, candado=?8').bind(h, nombre, JSON.stringify(afuera), JSON.stringify(adentro), terr ? JSON.stringify(terr) : null, Date.now(), JSON.stringify(arriba), candado).run();
         return json({ ok: true, nombre });
+      }
+      if (p[0] === 'adorno' && req.method === 'POST') { // comprar un adorno con Pixel Coins: queda en tu baúl para siempre
+        const precio = precioDe(body.id); if (!precio) return json({ error: 'adorno' }, 400);
+        if (!(await reclamado(db, h))) return json({ error: 'reclamo' }, 403);
+        const t = Date.now(), r = await db.prepare('UPDATE billetera SET coins = coins - ?1, upd = ?2 WHERE handle = ?3 AND coins >= ?1').bind(precio, t, h).run();
+        if (!r.meta.changes) return json({ error: 'coins' }, 402);
+        await db.batch([
+          db.prepare('INSERT INTO lote_inv(handle, id, n) VALUES(?,?,1) ON CONFLICT(handle, id) DO UPDATE SET n = n + 1').bind(h, body.id),
+          db.prepare('INSERT INTO movimientos(handle, tipo, coins, detalle, t) VALUES(?,?,?,?,?)').bind(h, 'adorno', -precio, body.id, t),
+        ]);
+        return json({ ok: true, precio, ...(await cuentaDe(db, h)) });
       }
       if (p[0] === 'like' && req.method === 'POST') {
         if (!esHandle(body.h) || body.h === h || !(await reclamado(db, body.h))) return json({ error: 'lote' }, 400);

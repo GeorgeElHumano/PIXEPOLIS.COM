@@ -219,14 +219,14 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 <div id="zoom"><button id="zMas" aria-label="Acercar">＋</button><button id="zMenos" aria-label="Alejar">－</button></div>
 <div id="tut" hidden role="status" aria-live="polite"><p id="tutN"></p><p id="tutT"></p><div class="tutB"><button id="tutS">Saltar</button><button id="tutO" class="y">Siguiente</button></div></div>
 <div id="hint">Arrastrá para moverte · pellizcá para zoom · tocá un lote</div>
-<div class="proto">PRUEBA</div>
+
 <div id="toast" role="status"></div>
 <div id="modal" hidden><div id="mbox"></div></div>
 <script>
 (async () => {
 let __C; try { let t = ''; try { t = localStorage.getItem('pxSesion') || ''; } catch (e) {} const r = await fetch('/live/ciudad?t=' + encodeURIComponent(t), { cache: 'no-store' }); __C = await r.json(); if (!r.ok || __C.error || !__C.jug || !__C.jug.some(j => j.h === __C.yo)) throw __C; }
 catch (e) { location.replace('/secretpixel/entrar.html#' + ((e && e.error) || 'red')); return; }
-window.PX_YO = __C.yo; window.PX_VIVO = true; window.PX_LIKES = __C.misLikes || [];
+window.PX_YO = __C.yo; window.PX_VIVO = true; window.PX_LIKES = __C.misLikes || []; window.PX_CUENTA = __C.cuenta || { coins: 0, armario: [], regalo: '', inv: {} };
 const DATA = { islas: __C.islas, total: __C.total, dest: __C.dest || [] };
 const JUG = __C.jug;
 const INK = '#14121F';
@@ -756,7 +756,12 @@ JUG.forEach(j => {
 });
 const misLikes = new Set(VIVO ? (window.PX_LIKES || []) : store.get('likes', []));
 if (VIVO) JUG.forEach(j => { if (misLikes.has(j.h)) j.likes = Math.max(0, j.likes - 1); }); // el número del servidor ya incluye el mío: acá se suma aparte
-let coins = store.get('coins', 300), inv = store.get('inv', {});
+const CUENTA = window.PX_CUENTA || { coins: 0, armario: [], regalo: '', inv: {} };
+let coins = VIVO ? CUENTA.coins : store.get('coins', 300), inv = VIVO ? {} : store.get('inv', {});
+if (VIVO) { // el baúl = lo comprado menos lo que ya está puesto en mi lote
+  const puesto = {}; for (const o of [...yo.afuera, ...yo.adentro, ...yo.arriba]) puesto[o.id] = (puesto[o.id] || 0) + 1;
+  for (const [id, n] of Object.entries(CUENTA.inv || {})) if (n - (puesto[id] || 0) > 0) inv[id] = n - (puesto[id] || 0); }
+let _conf = null;
 
 /* ---------- mapa: días al centro, @ alrededor (Fundadores primero) ---------- */
 function panal(n) { const out = [[0, 0]], d = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]; for (let k = 1; out.length < n; k++) { let q = -k, r = k; for (let s = 0; s < 6; s++) for (let j = 0; j < k; j++) { out.push([q, r]); q += d[s][0]; r += d[s][1]; } } return out.slice(0, n); }
@@ -1128,7 +1133,7 @@ let _gT = 0; // en vivo, la escalera no se manda: la pone sola la casa
 function guardarMia() {
   if (VIVO) { clearTimeout(_gT); _gT = setTimeout(async () => { const limpio = l => l.filter(o => o.id !== 'escalera').map(o => { const { _bb, _al, ...q } = o; return q; }), r = await vivo('lote', 'PUT', { nombre: yo.nombre, afuera: limpio(yo.afuera), adentro: limpio(yo.adentro), arriba: limpio(yo.arriba), candado: yo.candado !== false }); if (r.error) toast(r.error === 'adornos' ? 'Hay un adorno que todavía no se puede guardar' : r.error === 'nombre' ? 'Ese nombre no se puede usar' : 'No se pudo guardar tu lote. Probá de nuevo.', 3000); }, 900); return; }
   store.set('deco', { afuera: yo.afuera, adentro: yo.adentro, arriba: yo.arriba }); store.set('coins', coins); store.set('inv', inv); }
-if (VIVO) vivo('lote/' + encodeURIComponent(yo.h)).then(r => { if (r && Array.isArray(r.arriba) && r.arriba.length) yo.arriba = r.arriba; }); // la habitación solo la recibe su dueño
+if (VIVO) vivo('lote/' + encodeURIComponent(yo.h)).then(r => { if (r && Array.isArray(r.arriba) && r.arriba.length) { yo.arriba = r.arriba.concat(yo.arriba.filter(o => o.id === 'escalera')); for (const o of r.arriba) if (inv[o.id] && CUENTA.inv[o.id]) { inv[o.id]--; if (!inv[o.id]) delete inv[o.id]; } } }); // la habitación solo la recibe su dueño
 function editarEn(x, y) {
   const deco = decoActual(), G = grilla();
   if (!sel) return toast('Primero elegí un objeto abajo 👇');
@@ -1145,7 +1150,11 @@ function editarEn(x, y) {
   if (!cabe(deco, sel, x, y, G)) return toast(dentro && lug === 'p' ? 'Eso va en la pared (la fila de arriba)' : dentro && y === 0 ? 'Eso va en el piso' : w * h > 1 ? `${n} ocupa ${w}×${h} casillas: no entra ahí` : 'Ese lugar está ocupado');
   if (!dentro && aguaEn(sel, x, y)) return toast('No se puede poner sobre el agua 💧');
   if (inv[sel]) inv[sel]--;
-  else if (p && VIVO) return toast('Los adornos de pago llegan pronto. Por ahora usá los gratis.', 2800);
+  else if (p && VIVO) { // se compra con Pixel Coins de verdad: pide confirmar tocando dos veces el mismo lugar
+    if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para ${n}`);
+    const cl = sel + ':' + x + ',' + y + ':' + (dentro ? piso : 'a'); if (_conf !== cl) { _conf = cl; return toast(`${n} cuesta 🪙 ${p}. Tocá otra vez el mismo lugar para comprarlo.`, 3400); }
+    _conf = null; const cual = sel; vivo('adorno', 'POST', { id: cual }).then(r => { if (r.error) return toast(r.error === 'coins' ? 'No te alcanzan las Pixel Coins' : 'No se pudo comprar. Probá de nuevo.'); coins = r.coins; $('coins').textContent = coins; inv[cual] = (inv[cual] || 0) + 1; toast(`Compraste ${n} por 🪙 ${p}`); if (sel === cual) editarEn(x, y); else paleta(); });
+    return; }
   else if (p) { if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para ${n}`); coins -= p; toast(`Compraste ${n} por 🪙 ${p}`); }
   const nuevo = { id: sel, x, y }; deco.push(nuevo); mision('deco'); guardarMia(); paleta(); if (sel === 'bandera') elegirPais(nuevo);
 }
@@ -2054,18 +2063,24 @@ let M = store.get('mis', null);
 function misHoy() { if (!M || M.d !== hoy()) { M = { d: hoy(), n: { reg: 1 }, v: [], l: [], cob: {} }; store.set('mis', M); } return M; }
 const cobrado = () => MIS.reduce((s, [k, , , p]) => s + (misHoy().cob[k] ? p : 0), 0);
 const pendientes = () => MIS.filter(([k, , meta]) => !misHoy().cob[k] && (M.n[k] || 0) >= meta).length;
+let _misT = 0;
+async function misSync() { if (!VIVO) return; const r = await vivo('misiones'); if (r.error || !r.lista) return; const m = misHoy(); r.lista.forEach(q => { m.n[q.k] = q.n; if (q.cobrada) m.cob[q.k] = 1; else delete m.cob[q.k]; }); store.set('mis', m); pintarRegalo(); }
 function pintarRegalo() { const n = pendientes(); $('bReg').classList.toggle('av', n > 0); $('bReg').setAttribute('aria-label', n ? `Regalos y misiones: ${n} para cobrar` : 'Regalos y misiones'); }
 function mision(tipo, x) {
   const m = misHoy(), def = MIS.find(q => q[0] === tipo); if (!def || m.cob[tipo]) return; const antes = m.n[tipo] || 0;
   if (tipo === 'visita') { if (m.v.includes(x)) return; m.v.push(x); m.n.visita = m.v.length; }
   else if (tipo === 'like') { if (m.l.includes(x)) return; m.l.push(x); m.n.like = m.l.length; }
   else m.n[tipo] = antes + 1;
+  if (VIVO && (tipo === 'usar' || tipo === 'deco')) vivo('misiones/evento', 'POST', { tipo });
   store.set('mis', m); if (antes < def[2] && m.n[tipo] >= def[2]) { toast('✅ Misión lista: tocá 🎁 para cobrar ' + def[3] + ' Pixel Coins', 2600); nota(784, 0.1); setTimeout(() => nota(1047, 0.14), 110); } pintarRegalo();
 }
 function regalos() {
+  if (VIVO && Date.now() - _misT > 4000) { _misT = Date.now(); misSync().then(() => { const h2 = $('mbox').querySelector('h2'); if (!$('modal').hidden && h2 && /MISIONES/.test(h2.textContent)) $('bReg').onclick(); }); }
   const m = misHoy(), tot = cobrado();
   modal(`<h2>REGALO Y MISIONES</h2><p class="mut">Cada día podés ganar hasta <b>${TOPE_DIA} Pixel Coins</b>. Hoy llevás <b>${tot} / ${TOPE_DIA}</b> 🪙</p><ul class="mis">${MIS.map(([k, n, meta, p]) => { const v = Math.min(meta, m.n[k] || 0), ok = v >= meta; return `<li><span>${n}<small>${m.cob[k] ? 'Cobrada' : k === 'reg' ? 'Una vez por día' : v + ' de ' + meta}</small></span>${m.cob[k] ? '<b>✅</b>' : `<button data-m="${k}" ${ok ? 'class="y"' : 'disabled'}>🪙 ${p}</button>`}</li>`; }).join('')}</ul><p class="mut">Mañana vuelven a empezar. Tenés 🪙 ${coins}.</p><button class="big" data-x>Cerrar</button>`);
-  $('mbox').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const [k, , meta, p] = MIS.find(q => q[0] === b.dataset.m); if (m.cob[k] || (m.n[k] || 0) < meta || cobrado() + p > TOPE_DIA) return; m.cob[k] = 1; coins += p; store.set('mis', m); store.set('coins', coins); $('coins').textContent = coins; nota(880, 0.1); setTimeout(() => nota(1175, 0.16), 100); pintarRegalo(); regalos(); });
+  $('mbox').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const [k, , meta, p] = MIS.find(q => q[0] === b.dataset.m); if (m.cob[k] || (m.n[k] || 0) < meta || cobrado() + p > TOPE_DIA) return;
+    if (VIVO) { b.disabled = true; vivo('misiones/cobrar', 'POST', { k }).then(r => { if (r.error) { toast(r.error === 'tope' ? 'Ya llegaste al tope de hoy' : r.error === 'falta' ? 'Todavía no está cumplida' : 'No se pudo cobrar. Probá de nuevo.'); return misSync(); } m.cob[k] = 1; if (typeof r.coins === 'number') coins = r.coins; else coins += p; store.set('mis', m); $('coins').textContent = coins; nota(880, 0.1); setTimeout(() => nota(1175, 0.16), 100); pintarRegalo(); $('bReg').onclick(); }); return; }
+    m.cob[k] = 1; coins += p; store.set('mis', m); store.set('coins', coins); $('coins').textContent = coins; nota(880, 0.1); setTimeout(() => nota(1175, 0.16), 100); pintarRegalo(); regalos(); });
 }
 $('bReg').onclick = () => { regalos(); const b = document.createElement('button'); b.textContent = '❓ Ver el tutorial de nuevo'; b.onclick = () => { $('modal').hidden = true; tutIniciar(); }; $('mbox').appendChild(b); }; pintarRegalo();
 
@@ -2117,7 +2132,8 @@ function NetWS(url) {
       for (const v of this.otros) { const dx = v.tx - v.x, dy = v.ty - v.y, d = Math.hypot(dx, dy), sp = dt * 0.004; v.anda = d > sp; if (v.anda) { v.x += dx / d * sp; v.y += dy / d * sp; if (Math.abs(dx) > 0.05) v.dx = dx; } else { v.x = v.tx; v.y = v.ty; } } } };
 }
 if (VIVO) Object.assign(NET, NetWS((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/live'));
-function alAbrirLote() { if (actual && actual.j === yo && !dentro) setTimeout(subioNivel, 1200);
+function alAbrirLote() { if (VIVO && actual && actual.tipo === 'jug' && !dentro) libroSync(actual.j);
+  if (actual && actual.j === yo && !dentro) setTimeout(subioNivel, 1200);
   if (!actual || (actual.tipo !== 'jug' && actual.tipo !== 'plaza')) { NET.salir(); return; } if (dentro) return; if (NET.lote !== actual) NET.entrar(actual); if (actual.tipo === 'jug' && actual.j !== yo) mision('visita', actual.j.h); }
 function extras3D(P, t, now, cosas, K) { // los otros pixelitos del lote
   regalosEnLote(P, t, cosas); pantallaReel(P, t, cosas); postes3D(P, t, cosas);
@@ -2187,9 +2203,12 @@ const OPC = {
   acc: [['', 'Nada'], ['gorra', 'Gorra'], ['lentes', 'Lentes'], ['mono', 'Moño'], ['auris', 'Auris']],
 };
 const PIEZA_COINS = 100, TRAJE_COINS = 300;
-{ const g = store.get('look', null); if (g) { Object.assign(yo.L, g.L); yo.acc = g.acc; } }
-let ropa = new Set(store.get('ropa', PZ.map(([k]) => (yo.L.traje || {})[k] ? yo.L.traje[k] + '-' + k : '').filter(Boolean)));
-function vestir() { const { s, pa, h, k, style, outfit, traje } = yo.L; store.set('look', { L: { s, pa, h, k, style, outfit, traje }, acc: yo.acc }); if (yo.L._spr) for (const q in yo.L._spr) delete yo.L._spr[q]; yo._mini = null; }
+if (!VIVO) { const g = store.get('look', null); if (g) { Object.assign(yo.L, g.L); yo.acc = g.acc; } }
+let ropa = new Set(VIVO ? CUENTA.armario.concat(CUENTA.regalo ? PZ.map(([k]) => CUENTA.regalo + '-' + k) : []) : store.get('ropa', PZ.map(([k]) => (yo.L.traje || {})[k] ? yo.L.traje[k] + '-' + k : '').filter(Boolean)));
+let _vT = 0;
+function vestir() { const { s, pa, h, k, style, outfit, traje } = yo.L;
+  if (VIVO) { clearTimeout(_vT); _vT = setTimeout(() => fetch('/api/reclamar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: TOK(), look: { shirt: s, pants: pa, hair: h, skin: k, style, outfit, acc: yo.acc, ropa: traje || {}, isla: yo.isla == null ? null : yo.isla } }) }).then(r => r.json()).then(r => { if (r.error) toast('No se pudo guardar tu pixelito: ' + r.error, 3200); }).catch(() => toast('No se pudo guardar tu pixelito. Revisá tu conexión.')), 900); }
+  else store.set('look', { L: { s, pa, h, k, style, outfit, traje }, acc: yo.acc }); if (yo.L._spr) for (const q in yo.L._spr) delete yo.L._spr[q]; yo._mini = null; }
 let pesta = 'cuerpo';
 function armarioMio(vista) {
   const L = yo.L, T = L.traje = L.traje || {}, tiene = (tr, k) => ropa.has(tr + '-' + k);
@@ -2199,8 +2218,9 @@ function armarioMio(vista) {
   const chips = (k, n, val) => `<h3>${n}</h3><div class="chips iz">${OPC[k].map(([v, t]) => `<button data-o="${k}:${v}" class="${(val || '') === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   if (vista && vista !== 'tienda') { // un traje: comprar por pieza o completo, y ponérselo
     const tr = vista, faltan = PZ.filter(([k]) => !tiene(tr, k)), total = faltan.length === 4 ? TRAJE_COINS : faltan.length * PIEZA_COINS;
-    const comprar = (ks, precio, btn) => { if (VIVO) return toast('La tienda de ropa de la ciudad se conecta en el próximo paso. Por ahora comprá en pixepolis.com', 3200); if (coins < precio) return toast(`Te faltan ${precio - coins} Pixel Coins`); if (btn.dataset.ok !== '1') { btn.dataset.ok = '1'; btn.textContent = `¿Confirmar 🪙 ${precio}?`; return; } coins -= precio; store.set('coins', coins); $('coins').textContent = coins; ks.forEach(k => { ropa.add(tr + '-' + k); T[k] = tr; }); store.set('ropa', [...ropa]); vestir(); nota(880, 0.1); setTimeout(() => nota(1175, 0.16), 100); toast('¡Comprado y puesto! 🎉'); armarioMio(tr); };
-    modal(`<h2></h2>${mini(tr, 120, 200)}<ul class="arm ropa">${PZ.map(([k, n]) => `<li><span>${n}</span>${tiene(tr, k) ? `<button data-w="${k}" class="${T[k] === tr ? 'on' : ''}">${T[k] === tr ? '✅ Puesta' : 'Ponerme'}</button>` : `<button data-b="${k}" class="y">🪙 ${PIEZA_COINS}</button>`}</li>`).join('')}</ul>${faltan.length > 1 ? `<button class="big y" id="aTodo">Comprar ${faltan.length === 4 ? 'el traje completo' : 'las ' + faltan.length + ' que faltan'} · 🪙 ${total}</button>` : ''}<p class="mut">Tenés 🪙 ${coins}. Acá se paga con coins de prueba: publicado usa tus Pixel Coins y tu ropa de pixepolis.com.</p><button class="big" id="aVolver">⬅️ Tienda</button><button data-x>Cerrar</button>`);
+    const comprar = (ks, precio, btn) => { if (coins < precio) return toast(`Te faltan ${precio - coins} Pixel Coins`); if (btn.dataset.ok !== '1') { btn.dataset.ok = '1'; btn.textContent = `¿Confirmar 🪙 ${precio}?`; return; }
+      if (VIVO) { btn.disabled = true; fetch('/api/comprar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: TOK(), traje: tr, piezas: ks.join('') }) }).then(r => r.json()).then(r => { if (r.error) { toast(r.error, 3200); return armarioMio(tr); } coins = r.coins; $('coins').textContent = coins; ropa = new Set((r.armario || []).concat(CUENTA.regalo ? PZ.map(([k]) => CUENTA.regalo + '-' + k) : [])); ks.forEach(k => { T[k] = tr; }); vestir(); nota(880, 0.1); setTimeout(() => nota(1175, 0.16), 100); toast('¡Comprado y puesto! 🎉'); armarioMio(tr); }).catch(() => { toast('No se pudo comprar. Revisá tu conexión.'); armarioMio(tr); }); return; } coins -= precio; store.set('coins', coins); $('coins').textContent = coins; ks.forEach(k => { ropa.add(tr + '-' + k); T[k] = tr; }); store.set('ropa', [...ropa]); vestir(); nota(880, 0.1); setTimeout(() => nota(1175, 0.16), 100); toast('¡Comprado y puesto! 🎉'); armarioMio(tr); };
+    modal(`<h2></h2>${mini(tr, 120, 200)}<ul class="arm ropa">${PZ.map(([k, n]) => `<li><span>${n}</span>${tiene(tr, k) ? `<button data-w="${k}" class="${T[k] === tr ? 'on' : ''}">${T[k] === tr ? '✅ Puesta' : 'Ponerme'}</button>` : `<button data-b="${k}" class="y">🪙 ${PIEZA_COINS}</button>`}</li>`).join('')}</ul>${faltan.length > 1 ? `<button class="big y" id="aTodo">Comprar ${faltan.length === 4 ? 'el traje completo' : 'las ' + faltan.length + ' que faltan'} · 🪙 ${total}</button>` : ''}<p class="mut">Tenés 🪙 ${coins}${VIVO ? ' Pixel Coins.' : '. Acá se paga con coins de prueba: publicado usa tus Pixel Coins y tu ropa de pixepolis.com.'}</p><button class="big" id="aVolver">⬅️ Tienda</button><button data-x>Cerrar</button>`);
     $('mbox').querySelector('h2').textContent = 'TRAJE ' + TR[tr].n.toUpperCase();
     $('mbox').querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const k = b.dataset.w; T[k] = T[k] === tr ? '' : tr; vestir(); nota(600, 0.06); armarioMio(tr); });
     $('mbox').querySelectorAll('[data-b]').forEach(b => b.onclick = () => comprar([b.dataset.b], PIEZA_COINS, b));
@@ -2235,24 +2255,31 @@ const STK = ['👋', '❤️', '😍', '🔥', '👏', '🌟', '😂', '🚀'], 
 let LB = store.get('libro', { d: '', f: {}, r: {}, ab: [] });
 function libroHoy() { if (LB.d !== hoy()) { LB = { d: hoy(), f: {}, r: {}, ab: [] }; store.set('libro', LB); } return LB; }
 function visitasDe(j) { // simuladas: mismas para todos durante el día
-  if (VIVO) return []; // en vivo no se inventan visitas: el libro real se conecta en el paso siguiente
+  if (VIVO) return (j._visD === hoy() && j._vis) || []; // en vivo salen del servidor (libroSync)
   if (j._vis && j._visD === hoy()) return j._vis; const r = rng('vis' + j.h + hoy()), n = j === yo ? 4 + Math.floor(r() * 3) : Math.floor(r() * 6), pool = JUG.filter(q => q !== j && q !== yo), out = [];
   for (let k = 0; k < n; k++) { const q = pool[Math.floor(r() * pool.length)]; if (out.some(v => v.q === q)) continue; out.push({ q, hace: 1 + Math.floor(r() * 9) + k, s: r() < 0.7 ? Math.floor(r() * STK.length) : -1, g: j === yo && r() < 0.3 ? Math.floor(r() * REG.length) : -1 }); }
   j._visD = hoy(); return j._vis = out.sort((a, b) => a.hace - b.hace);
 }
+async function libroSync(j) { // trae el libro real de un lote y lo deja donde lo leen el libro, los avisos y las cajitas de regalo
+  if (!VIVO || !j) return; const r = await vivo('libro/' + encodeURIComponent(j.h)); if (r.error || !r.lista) return; const ah = Date.now(), m = libroHoy();
+  j._vis = r.lista.filter(f => f.de !== yo.h).map(f => ({ q: JUG.find(q => q.h === f.de), s: f.s == null ? -1 : f.s, g: f.g == null ? -1 : f.g, ab: !!f.abierto, hace: Math.max(0, Math.round((ah - f.t) / 3600e3)) })).filter(v => v.q); j._visD = hoy();
+  if (j === yo) m.ab = j._vis.filter(v => v.ab).map(v => v.q.h);
+  else { const mia = r.lista.find(f => f.de === yo.h); if (mia && mia.s != null) m.f[j.h] = mia.s; if (mia && mia.g != null && mia.g >= 0) m.r[j.h] = mia.g; }
+  store.set('libro', m); pintarLibro(); }
 const regalosMios = () => visitasDe(yo).filter(v => v.g >= 0 && !libroHoy().ab.includes(v.q.h));
 function pintarLibro() { const b = $('bLibro'); if (!b || !actual || !actual.j) return; const n = actual.j === yo ? regalosMios().length : 0; b.classList.toggle('av', n > 0); b.setAttribute('aria-label', n ? `Libro de visitas: ${n} regalitos sin abrir` : 'Libro de visitas'); }
 function libro(j) {
+  if (VIVO && !(Date.now() - (j._sinc || 0) < 4000)) { j._sinc = Date.now(); libroSync(j).then(() => { const h2 = $('mbox').querySelector('h2'); if (!$('modal').hidden && h2 && /LIBRO/.test(h2.textContent)) libro(j); }); }
   const m = libroHoy(), mio = j === yo, vis = visitasDe(j), fila = (h, s, g, cuando, extra) => `<li><span><b>${escH(h)}</b><small>${cuando}</small></span><span class="stk">${s >= 0 ? STK[s] : ''}${g >= 0 ? REG[g][0] : ''}${extra || ''}</span></li>`;
-  let filas = vis.map(v => fila(v.q.h, v.s, mio && m.ab.includes(v.q.h) ? v.g : mio ? -1 : v.g, `hace ${v.hace} h`, mio && v.g >= 0 && !m.ab.includes(v.q.h) ? `<button class="y" data-ab="${escH(v.q.h)}">🎁 Abrir</button>` : '')).join('');
+  let filas = vis.map(v => fila(v.q.h, v.s, mio && m.ab.includes(v.q.h) ? v.g : mio ? -1 : v.g, v.hace ? `hace ${v.hace} h` : 'hace un rato', mio && v.g >= 0 && !m.ab.includes(v.q.h) ? `<button class="y" data-ab="${escH(v.q.h)}">🎁 Abrir</button>` : '')).join('');
   if (!mio && (m.f[j.h] !== undefined || m.r[j.h] !== undefined)) filas = fila(yo.h + ' (vos)', m.f[j.h] ?? -1, m.r[j.h] ?? -1, 'recién') + filas;
   const firmar = mio ? '' : m.f[j.h] !== undefined ? '<p class="mut">Ya firmaste hoy. Mañana podés dejar otro sticker.</p>' : `<h3>Dejá tu sticker</h3><div class="stks">${STK.map((s, k) => `<button data-s="${k}" aria-label="Sticker ${s}">${s}</button>`).join('')}</div>`;
   const regalar = mio ? '' : m.r[j.h] !== undefined ? '<p class="mut">Ya le dejaste un regalito hoy 🎁</p>' : `<h3>Dejale un regalito</h3><div class="chips iz">${REG.map(([e, n], k) => `<button data-g="${k}">${e} ${n}</button>`).join('')}</div>`;
   modal(`<h2></h2><p class="mut">${mio ? `Hoy pasaron <b>${vis.length}</b> vecinos por tu lote.` : `Hoy pasaron <b>${vis.length + 1}</b> vecinos, contándote a vos.`}</p>${firmar}${regalar}<ul class="arm libro">${filas || '<li><span>Todavía nadie firmó hoy. ¡Sé el primero!</span></li>'}</ul><button class="big" data-x>Cerrar</button>`);
   $('mbox').querySelector('h2').textContent = mio ? 'MI LIBRO DE VISITAS' : 'LIBRO DE ' + j.h.toUpperCase();
-  $('mbox').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { m.f[j.h] = +b.dataset.s; store.set('libro', m); nota(700, 0.08); if (yoP) burbuja(STK[m.f[j.h]], yoP.x, yoP.y); toast('Firmaste el libro de ' + j.h + ' ' + STK[m.f[j.h]]); libro(j); });
-  $('mbox').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { m.r[j.h] = +b.dataset.g; store.set('libro', m); nota(784, 0.1); setTimeout(() => nota(988, 0.12), 100); toast(`Le dejaste ${REG[m.r[j.h]][0]} a ${j.h}. Lo va a ver cuando entre.`, 2600); libro(j); });
-  $('mbox').querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { const v = vis.find(q => q.q.h === b.dataset.ab); m.ab.push(v.q.h); store.set('libro', m); nota(880, 0.1); setTimeout(() => nota(1175, 0.16), 100); if (yoP) { burbuja(REG[v.g][0], yoP.x, yoP.y); emitir('heart', yoP.x + 0.5, yoP.y + 0.5, 1.4, 6); } toast(`${v.q.h} te dejó ${REG[v.g][0]} ${REG[v.g][1]}`, 2400); pintarLibro(); libro(j); });
+  $('mbox').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { m.f[j.h] = +b.dataset.s; store.set('libro', m); if (VIVO) vivo('libro', 'POST', { h: j.h, s: m.f[j.h] }).then(r => { if (r.error && r.error !== 'ya') toast('No se pudo firmar. Probá de nuevo.'); }); nota(700, 0.08); if (yoP) burbuja(STK[m.f[j.h]], yoP.x, yoP.y); toast('Firmaste el libro de ' + j.h + ' ' + STK[m.f[j.h]]); libro(j); });
+  $('mbox').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { m.r[j.h] = +b.dataset.g; store.set('libro', m); if (VIVO) vivo('regalo', 'POST', { h: j.h, g: m.r[j.h] }).then(r => { if (r.error && r.error !== 'ya') toast('No se pudo dejar el regalito. Probá de nuevo.'); }); nota(784, 0.1); setTimeout(() => nota(988, 0.12), 100); toast(`Le dejaste ${REG[m.r[j.h]][0]} a ${j.h}. Lo va a ver cuando entre.`, 2600); libro(j); });
+  $('mbox').querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { const v = vis.find(q => q.q.h === b.dataset.ab); m.ab.push(v.q.h); store.set('libro', m); if (VIVO) vivo('regalo/abrir', 'POST', { de: v.q.h }); nota(880, 0.1); setTimeout(() => nota(1175, 0.16), 100); if (yoP) { burbuja(REG[v.g][0], yoP.x, yoP.y); emitir('heart', yoP.x + 0.5, yoP.y + 0.5, 1.4, 6); } toast(`${v.q.h} te dejó ${REG[v.g][0]} ${REG[v.g][1]}`, 2400); pintarLibro(); libro(j); });
 }
 /* los regalitos se ven en el lote: cajitas al lado de la entrada (las mías sin abrir, y la que dejé en un lote ajeno) */
 function regalosEnLote(P, t, cosas) {
@@ -2329,31 +2356,36 @@ $('bPlaza').onclick = irArcade;
 $('bRopa').onclick = () => armarioMio();
 /* ---------- avisos: novedades de tu lote (🔔). En el prototipo salen de las visitas simuladas; publicado, de GET /avisos ---------- */
 let AV = store.get('avisos', { d: '', visto: 0, res: 1, reg: 1 });
+let AVV = null; // en vivo: lo que devuelve GET /live/avisos
+async function avisosSync() { if (!VIVO) return; const r = await vivo('avisos'); if (r.error || !r.lista) return; AVV = r; pintarAvisos(); }
 function avisosHoy() { // visitas, stickers, regalitos y ❤️ de hoy, lo más nuevo arriba
+  if (VIVO) { const ah = Date.now(); return (AVV ? AVV.lista : []).map(a => ({ tipo: a.tipo, q: JUG.find(q => q.h === a.de), s: a.s == null ? 0 : a.s, g: a.g, hace: Math.max(0, Math.round((ah - a.t) / 3600e3)) })).filter(a => a.q); }
   const r = rng('avl' + hoy()), out = [];
   visitasDe(yo).forEach(v => { out.push({ tipo: v.g >= 0 ? 'regalo' : v.s >= 0 ? 'sticker' : 'visita', q: v.q, s: v.s, g: v.g, hace: v.hace }); if (r() < 0.55) out.push({ tipo: 'like', q: v.q, hace: Math.max(1, v.hace - 1) }); });
   return out.sort((a, b) => a.hace - b.hace);
 }
-const avisosNuevos = () => Math.max(0, avisosHoy().length - (AV.d === hoy() ? AV.visto : 0));
+const avisosNuevos = () => VIVO ? (AVV && !AVV._visto ? avisosHoy().length : 0) : Math.max(0, avisosHoy().length - (AV.d === hoy() ? AV.visto : 0));
 function resumenAviso(l) { const v = new Set(l.filter(a => a.tipo !== 'like').map(a => a.q.h)).size, k = l.filter(a => a.tipo === 'like').length, g = l.filter(a => a.tipo === 'regalo').length, p = []; if (v) p.push(v === 1 ? '1 vecino pasó por tu lote' : v + ' vecinos pasaron por tu lote'); if (k) p.push(k + ' ❤️'); if (g) p.push(g === 1 ? '1 regalito para abrir' : g + ' regalitos para abrir'); return p.join(' · '); }
 function pintarAvisos() { const n = avisosNuevos(), b = $('bAvi'); b.classList.toggle('av', n > 0); b.dataset.n = n > 9 ? '9+' : n; b.setAttribute('aria-label', n ? `Avisos: ${n} novedades en tu lote` : 'Avisos de tu lote'); }
 function avisos() {
   const l = avisosHoy(), nuevos = avisosNuevos(), txt = { visita: 'pasó por tu lote', sticker: 'firmó tu libro', regalo: 'te dejó un regalito', like: 'le dio ❤️ a tu lote' };
-  const filas = l.map((a, k) => `<li${k < nuevos ? ' class="nv"' : ''}><span><b>${escH(a.q.h)}</b><small>${txt[a.tipo]} · hace ${a.hace} h</small></span><span class="stk">${a.tipo === 'like' ? '❤️' : a.tipo === 'regalo' ? '🎁' : a.tipo === 'sticker' ? STK[a.s] : '👋'}</span></li>`).join('');
+  const filas = l.map((a, k) => `<li${k < nuevos ? ' class="nv"' : ''}><span><b>${escH(a.q.h)}</b><small>${txt[a.tipo]} · ${a.hace ? 'hace ' + a.hace + ' h' : 'hace un rato'}</small></span><span class="stk">${a.tipo === 'like' ? '❤️' : a.tipo === 'regalo' ? '🎁' : a.tipo === 'sticker' ? STK[a.s] : '👋'}</span></li>`).join('');
   const sw = (k, t, d) => `<button class="sw" data-sw="${k}" role="switch" aria-checked="${AV[k] ? 'true' : 'false'}"><span><b>${t}</b><small>${d}</small></span><em>${AV[k] ? 'Sí' : 'No'}</em></button>`;
-  modal(`<h2>AVISOS</h2><p class="mut">${l.length ? 'Hoy: ' + resumenAviso(l) + '.' : 'Todavía no pasó nadie hoy. Visitá a otros vecinos: muchos devuelven la visita.'}</p><ul class="arm libro avis">${filas}</ul><div class="chips iz"><button class="y" data-lib>📖 Abrir mi libro</button><button data-ir>🏠 Ir a mi lote</button></div>
+  modal(`<h2>AVISOS</h2><p class="mut">${l.length ? (VIVO ? 'Novedades: ' : 'Hoy: ') + resumenAviso(l) + '.' : 'Todavía no pasó nadie hoy. Visitá a otros vecinos: muchos devuelven la visita.'}</p><ul class="arm libro avis">${filas}</ul><div class="chips iz"><button class="y" data-lib>📖 Abrir mi libro</button><button data-ir>🏠 Ir a mi lote</button></div>
     <h3>Avisos al teléfono</h3><div class="lista">${sw('res', 'Resumen del día', 'Una sola notificación por día, nunca una por cada visita')}${sw('reg', 'Regalitos', 'Cuando te dejan un regalito para abrir')}</div>
-    <p class="mut">Así te va a llegar: <b>Novedades en tu lote 🏠</b> · ${l.length ? resumenAviso(l) : '3 vecinos pasaron por tu lote · 2 ❤️'}. En el prototipo no se manda nada.</p><button class="big" data-x>Cerrar</button>`);
+    <p class="mut">Así te va a llegar: <b>Novedades en tu lote 🏠</b> · ${l.length ? resumenAviso(l) : '3 vecinos pasaron por tu lote · 2 ❤️'}. ${VIVO ? 'Los avisos al teléfono se activan después de la apertura' : 'En el prototipo no se manda nada'}.</p><button class="big" data-x>Cerrar</button>`);
   $('mbox').querySelector('[data-lib]').onclick = () => libro(yo);
   $('mbox').querySelector('[data-ir]').onclick = () => irLote(ISLAS.find(i => i.j === yo));
   $('mbox').querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { AV[b.dataset.sw] = AV[b.dataset.sw] ? 0 : 1; store.set('avisos', AV); nota(660, 0.06); avisos(); });
+  if (VIVO && AVV && !AVV._visto && l.length) { AVV._visto = true; vivo('avisos/visto', 'POST', {}); }
   AV.d = hoy(); AV.visto = l.length; store.set('avisos', AV); pintarAvisos();
 }
 $('bAvi').onclick = avisos; pintarAvisos();
+if (VIVO) { avisosSync(); misSync(); libroSync(yo); setInterval(avisosSync, 60000); }
 setTimeout(() => { const n = avisosNuevos(); if (n && !tut && $('modal').hidden) toast(`🔔 ${n} ${n === 1 ? 'novedad' : 'novedades'} en tu lote`, 2800); }, 2600);
 /* puente para juegos.js: lo mismo que le da index.html en el sitio. DEMO = no llama al servidor (los récords quedan en la sesión). */
 const HOME_LOOKS = Array.from({ length: 12 }, (_, i) => ({ s: OPC.s[(i * 3) % 8], h: OPC.h[(i * 5) % 6], k: OPC.k[(i * 2) % 5], pa: OPC.pa[i % 4] }));
-window.PX = { get me() { return { claim: { ord: yo.o, look: { regaloOk: !!yo.f } }, pixelito: { handle: yo.h } }; }, token: '', DEMO: true, $, esc: escH, drawHD, sky, islandBase, nameTag, curMe: () => ({ L: yo.L, acc: yo.acc, name: yo.h, founder: yo.f ? yo.o : 0 }), F, txt, INK, HOME_LOOKS,
+window.PX = { get me() { return { claim: { ord: yo.o, look: { regaloOk: !!yo.f } }, pixelito: { handle: yo.h } }; }, get token() { return VIVO ? TOK() : ''; }, DEMO: !VIVO, guardarJuego(juego, valor) { if (!VIVO) return; fetch('/api/juegos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: TOK(), juego, valor: Math.max(0, Math.round(+valor || 0)) }) }).catch(() => {}); }, $, esc: escH, drawHD, sky, islandBase, nameTag, curMe: () => ({ L: yo.L, acc: yo.acc, name: yo.h, founder: yo.f ? yo.o : 0 }), F, txt, INK, HOME_LOOKS,
   pixelitos: () => JUG.map(j => ({ handle: j.h, L: j.L, acc: j.acc })),
   todos: () => JUG.map(j => ({ handle: j.h, L: j.L, acc: j.acc })), // los juegos usan a todos los vecinos
   demoInfo: () => ({ dia: new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), pixelitos: JUG.slice(0, 24).map(j => ({ handle: j.h, L: j.L, acc: j.acc })), mios: {}, top: {} }) };
@@ -2446,7 +2478,7 @@ function nivelInfo(j) {
   const v = nivelDe(j), mio = j === yo, pct = v.sig ? Math.round((v.p - v.base) / (v.sig - v.base) * 100) : 100;
   modal(`<h2></h2><p class="mut" id="nvSub"></p><div style="height:22px;border:3px solid var(--ink);border-radius:8px;overflow:hidden;background:#eee" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div style="height:100%;width:${pct}%;background:${v.col === '#FFFFFF' ? '#35E0FF' : v.col}"></div></div><p class="mut">${v.sig ? `<b>${v.p}</b> de ${v.sig} puntos para el nivel ${v.n + 1}` : `<b>${v.p}</b> puntos · nivel máximo`}</p>
     <ul class="arm libro">${NIVELES.map(([p, n, col, que], k) => `<li style="${k + 1 > v.n ? 'opacity:.55' : ''}"><span><b>${k + 1 <= v.n ? '✅' : '🔒'} Nivel ${k + 1} · ${n}</b><small>${que}${p ? ' · ' + p + ' puntos' : ''}</small></span><span class="stk"><i style="display:inline-block;width:22px;height:22px;border:3px solid var(--ink);border-radius:6px;background:${col}"></i></span></li>`).join('')}</ul>
-    <p class="mut">Los puntos te los dan los demás: visita +${PTS.visita}, sticker +${PTS.sticker}, regalito abierto +${PTS.regalo}, ❤️ +${PTS.like}. No dan Pixel Coins.</p>${mio ? '<button id="nvDemo">Solo en el prototipo: sumar 25 puntos</button>' : ''}<button class="big" data-x>Cerrar</button>`);
+    <p class="mut">Los puntos te los dan los demás: visita +${PTS.visita}, sticker +${PTS.sticker}, regalito abierto +${PTS.regalo}, ❤️ +${PTS.like}. No dan Pixel Coins.</p>${mio && !VIVO ? '<button id="nvDemo">Solo en el prototipo: sumar 25 puntos</button>' : mio ? '' : ''}<button class="big" data-x>Cerrar</button>`);
   $('mbox').querySelector('h2').textContent = `🏅 NIVEL ${v.n} · ${v.nombre.toUpperCase()}`; $('nvSub').textContent = mio ? 'El nivel de tu lote' : 'El nivel del lote de ' + j.h;
   if ($('nvDemo')) $('nvDemo').onclick = () => { NV.extra = (NV.extra || 0) + 25; store.set('nivel', NV); yo._mini = null; subioNivel(); botonera(); nivelInfo(yo); };
 }

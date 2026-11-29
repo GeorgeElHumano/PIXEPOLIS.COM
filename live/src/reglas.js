@@ -35,12 +35,12 @@ export function nombreOk(raw) { // el mismo filtro de la app
 
 // Un lote que llega del teléfono: se revisa objeto por objeto. Por ahora solo se guardan adornos gratis;
 // los de pago entran cuando la tienda de adornos cobre en el servidor (igual que la ropa).
-export function decoOk(lista, G, dentro, nivel = 1) {
+export function decoOk(lista, G, dentro, nivel = 1, pagos = false) { // pagos: deja pasar adornos comprados (quien llama revisa que los tenga)
   if (!Array.isArray(lista) || lista.length > 160) return null;
   const out = [], piso = new Set(), suelo = new Set();
   for (const o of lista) {
     const c = o && CAT[o.id]; if (!c) return null; const [precio, w, d, lug] = c;
-    if (NIVREQ[o.id] ? nivel < NIVREQ[o.id] : (precio !== 0 && o.id !== 'casa')) return null; // lo de nivel se gana, no se compra
+    if (NIVREQ[o.id] ? nivel < NIVREQ[o.id] : (precio !== 0 && o.id !== 'casa' && !(pagos && precio > 0))) return null; // lo de nivel se gana, no se compra
     if (!Number.isInteger(o.x) || !Number.isInteger(o.y)) return null; // la casa viene de regalo con el lote
     if (dentro ? !(lug.includes('c') || lug === 'p') : !lug.includes('a')) return null;
     if (o.x < 0 || o.y < 0 || o.x + w > G.cols || o.y + d > G.rows) return null;
@@ -60,3 +60,6 @@ export function terrOk(T) {
   if (!T.h.every(v => Number.isInteger(v) && v >= 0 && v <= 4) || !T.m.every(v => v === 'g' || v === 's' || v === 'w')) return null;
   return { h: T.h, m: T.m };
 }
+
+// precio de un adorno que se compra con Pixel Coins (0 = no se vende: es gratis, de nivel o especial)
+export const precioDe = id => (CAT[id] && CAT[id][0] > 0 && !NIVREQ[id] && id !== 'casa') ? CAT[id][0] : 0;
