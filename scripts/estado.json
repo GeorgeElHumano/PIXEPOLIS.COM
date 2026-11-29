@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 12,
+ "day": 13,
  "groups": [
   {
    "d": 0,
@@ -276,7 +276,7 @@
     },
     {
      "n": "@issadez",
-     "out": false
+     "out": true
     },
     {
      "n": "@spdrheart",
@@ -437,7 +437,7 @@
     },
     {
      "n": "@iancarcamo7",
-     "out": false
+     "out": true
     },
     {
      "n": "@vsanti123",
@@ -488,7 +488,7 @@
      "out": false
     },
     {
-     "n": "@___applepi__",
+     "n": "@applepi_57",
      "out": false
     },
     {
@@ -1413,7 +1413,7 @@
     },
     {
      "n": "@07____lmx",
-     "out": false
+     "out": true
     },
     {
      "n": "@millaldeo_",
@@ -2017,7 +2017,7 @@
      "out": false
     },
     {
-     "n": "@lu_gonzalez20_12",
+     "n": "@lu_gonzalez20_",
      "out": false
     },
     {
@@ -2101,7 +2101,7 @@
      "out": false
     },
     {
-     "n": "@makisoul_03",
+     "n": "@explodedheads3",
      "out": false
     },
     {
@@ -2576,7 +2576,7 @@
     },
     {
      "n": "@alexitamonitaa._",
-     "out": false
+     "out": true
     },
     {
      "n": "@hollow_2012",
@@ -2681,7 +2681,7 @@
     },
     {
      "n": "@guada_.maldonado95",
-     "out": false
+     "out": true
     },
     {
      "n": "@mat982865",
@@ -2850,7 +2850,7 @@
     },
     {
      "n": "@jaazmiinciitaaa",
-     "out": false
+     "out": true
     },
     {
      "n": "@eleanorcraig96",
@@ -2906,7 +2906,7 @@
     },
     {
      "n": "@licobun",
-     "out": false
+     "out": true
     },
     {
      "n": "@mdrt.ee",
@@ -3018,6 +3018,263 @@
     },
     {
      "n": "@itzz_s4m1",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 13,
+   "a": "tienda",
+   "label": "tiendita 24 horas",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@ayling_.12312",
+     "out": false
+    },
+    {
+     "n": "@johanndlgomez",
+     "out": false
+    },
+    {
+     "n": "@hiroseonichan",
+     "out": false
+    },
+    {
+     "n": "@its_dannnxx",
+     "out": false
+    },
+    {
+     "n": "@jeyden_fn",
+     "out": false
+    },
+    {
+     "n": "@marilili_b_m",
+     "out": false
+    },
+    {
+     "n": "@johaly_107",
+     "out": false
+    },
+    {
+     "n": "@i00ksnminn_",
+     "out": false
+    },
+    {
+     "n": "@luubffs._",
+     "out": false
+    },
+    {
+     "n": "@nellwm_",
+     "out": false
+    },
+    {
+     "n": "@z4rl3th_18",
+     "out": false
+    },
+    {
+     "n": "@abrilu_113_",
+     "out": false
+    },
+    {
+     "n": "@n4t4_01",
+     "out": false
+    },
+    {
+     "n": "@zereno.moreno.08",
+     "out": false
+    },
+    {
+     "n": "@anizz.zm",
+     "out": false
+    },
+    {
+     "n": "@loa.lobo_",
+     "out": false
+    },
+    {
+     "n": "@luisulin__2011",
+     "out": false
+    },
+    {
+     "n": "@willumpzx",
+     "out": false
+    },
+    {
+     "n": "@ianfranchini",
+     "out": false
+    },
+    {
+     "n": "@xxzxgr33ndayx",
+     "out": false
+    },
+    {
+     "n": "@valy_1210",
+     "out": false
+    },
+    {
+     "n": "@moniborowskiti",
+     "out": false
+    },
+    {
+     "n": "@idk.annicornio_kawaii",
+     "out": false
+    },
+    {
+     "n": "@guat0naa.candyy",
+     "out": false
+    },
+    {
+     "n": "@nos3_55",
+     "out": false
+    },
+    {
+     "n": "@jeonmiku_7w7",
+     "out": false
+    },
+    {
+     "n": "@regieee_2508",
+     "out": false
+    },
+    {
+     "n": "@danielvega71960",
+     "out": false
+    },
+    {
+     "n": "@navichgr",
+     "out": false
+    },
+    {
+     "n": "@1m_jefferson",
+     "out": false
+    },
+    {
+     "n": "@mauro_.81",
+     "out": false
+    },
+    {
+     "n": "@vall_garc1",
+     "out": false
+    },
+    {
+     "n": "@4yan.k0ji",
+     "out": false
+    },
+    {
+     "n": "@arichuchip",
+     "out": false
+    },
+    {
+     "n": "@0_ach.11",
+     "out": false
+    },
+    {
+     "n": "@ezee.59",
+     "out": false
+    },
+    {
+     "n": "@yogurdesss",
+     "out": false
+    },
+    {
+     "n": "@pcda_g59",
+     "out": false
+    },
+    {
+     "n": "@tullumeprivv_",
+     "out": false
+    },
+    {
+     "n": "@emilianofuentes51",
+     "out": false
+    },
+    {
+     "n": "@tung_tungsahurexe",
+     "out": false
+    },
+    {
+     "n": "@_alex._.aan_",
+     "out": false
+    },
+    {
+     "n": "@_rott1ng.los3r_",
+     "out": false
+    },
+    {
+     "n": "@johan777402",
+     "out": false
+    },
+    {
+     "n": "@tachisilliii",
+     "out": false
+    },
+    {
+     "n": "@3_44_94_",
+     "out": false
+    },
+    {
+     "n": "@meine_liebe.1225",
+     "out": false
+    },
+    {
+     "n": "@mee_9364",
+     "out": false
+    },
+    {
+     "n": "@bombyx.mori.whisper",
+     "out": false
+    },
+    {
+     "n": "@thiago.nlx",
+     "out": false
+    },
+    {
+     "n": "@danbaena.00",
+     "out": false
+    },
+    {
+     "n": "@p0rrit0s_",
+     "out": false
+    },
+    {
+     "n": "@apriil_964",
+     "out": false
+    },
+    {
+     "n": "@lolnose.kk",
+     "out": false
+    },
+    {
+     "n": "@del_angel_alexander88",
+     "out": false
+    },
+    {
+     "n": "@giansitosp",
+     "out": false
+    },
+    {
+     "n": "@_chinelasgc_2",
+     "out": false
+    },
+    {
+     "n": "@crab.8283014",
+     "out": false
+    },
+    {
+     "n": "@dreamy_grl.111",
+     "out": false
+    },
+    {
+     "n": "@_._lilith_303",
+     "out": false
+    },
+    {
+     "n": "@mendezz.rosario",
+     "out": false
+    },
+    {
+     "n": "@jaluuli.u",
      "out": false
     }
    ]
@@ -3159,6 +3416,18 @@
    },
    "act": "torre",
    "destacado": "@val_hui11"
+  },
+  {
+   "day": 13,
+   "new": 62,
+   "unfollows": 7,
+   "winner": {
+    "user": "@vanx_joestar",
+    "text": "abren una tiendita 24 horas",
+    "likes": 41
+   },
+   "act": "tienda",
+   "destacado": "@hernan_zaca11"
   }
  ],
  "sorteos": [
@@ -3173,10 +3442,14 @@
   {
    "day": 12,
    "user": "@val_hui11"
+  },
+  {
+   "day": 13,
+   "user": "@hernan_zaca11"
   }
  ],
  "destacado": {
-  "user": "@val_hui11",
-  "desde": 12
+  "user": "@hernan_zaca11",
+  "desde": 13
  }
 }
