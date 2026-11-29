@@ -1681,13 +1681,21 @@ const NOCHE0 = 0;
 /* ================= ISLAS DE LOS DÍAS (temáticas, en 3D) Y ARCHIPIÉLAGO ================= */
 const GL = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111',
   H: '101101111101101', O: '111101101101111', S: '111100111001111', T: '111010010010010', A: '010101111101101', L: '100100100100111', F: '111100110100100', E: '111100110100111', I: '111010010010111', Z: '111001010100111', D: '110101101101110' };
+// abecedario completo: así cualquier día nuevo puede tener su cartel sin tocar nada
+(() => { const N = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101011001', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111', '!': '010010010000010' }; for (const k in N) if (!GL[k]) GL[k] = N[k]; })();
+const sinTilde = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+// de qué "familia" es un día: si la acción ya tiene escena se usa esa; si es nueva, se adivina por las palabras del nombre
+const ESCENAS = ['piscina', 'olimpica', 'hostal', 'boda', 'conga', 'parque', 'futbol', 'quince', 'americano', 'pareja', 'torre', 'tienda'];
+const FAMILIAS = [[/ALBERCA|OLIMPI|NATACI|NADO/, 'olimpica'], [/PILETA|PISCINA|PLAYA|RIO|LAGO/, 'piscina'], [/BODA|CASAMIENTO/, 'boda'], [/CONGA|TREN/, 'conga'], [/PLAZA|PARQUE|PICNIC/, 'parque'], [/AMERICANO|RUGBY/, 'americano'], [/FUTBOL|MUNDIAL|TORNEO|PENAL/, 'futbol'], [/QUINCE|CUMPLE/, 'quince'], [/PAREJA|AMOR|NOVI|CITA/, 'pareja'], [/TORRE|EDIFICIO|RASCACIELO/, 'torre'], [/HOSTAL|HOTEL|CONSTRU|OBRA/, 'hostal'], [/TIENDA|KIOSCO|SUPER|MERCADO|DESPENSA|SHOPPING/, 'tienda'], [/FIESTA|BAILE|DISCO|CONCIERTO|RECITAL/, 'conga']];
+function familiaDia(is) { if (ESCENAS.includes(is.act)) return is.act; const t = sinTilde(is.act + ' ' + is.label); const f = FAMILIAS.find(([re]) => re.test(t)); return f ? f[1] : ''; }
+function textoCartel(label) { const pal = sinTilde(label).replace(/[^A-Z0-9! ]/g, '').split(' ').filter(w => w.length > 2 || /\d/.test(w)); let t = ''; for (const w of pal) { if ((t + ' ' + w).trim().length > 13) break; t = (t + ' ' + w).trim(); } return t || sinTilde(label).slice(0, 13) || 'PIXELITOS'; }
 function letras(str, x0, y, zTop, p, col) { const out = []; [...str].forEach((ch, ci) => { const g = GL[ch]; if (!g) return; for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (g[r * 3 + q] === '1') out.push([x0 + (ci * 4 + q) * p, y, zTop - (r + 1) * p, p, 0.3, p, col]); }); return out; }
 const CONF3 = ['#FF3D7F', '#FFE14D', '#27AE60', '#2F80ED', '#9B51E0', '#FF9F1C', '#00C2A8'];
 // objetos especiales de los días (no están en la tienda: precio -1)
 Object.assign(OBJ, {
   piso: ['Piso', -1, 1, 1, '', 'as'], hostal: ['Hostal', -1, 6, 4, '', 'a'], arcoboda: ['Arco de flores', -1, 3, 1, '', 'a'], guirnalda: ['Guirnalda', -1, 4, 1, '', 'a'], fuente: ['Fuente', -1, 2, 2, 'fx', 'a'],
   tobogan: ['Tobogán', -1, 2, 1, 'fx', 'a'], tribuna: ['Tribuna', -1, 3, 1, 'sentar', 'a'], pelota: ['Pelota', -1, 1, 1, 'gol', 'a'], ovalo: ['Pelota', -1, 1, 1, 'gol', 'a'], torta: ['Torta', -1, 1, 1, 'fx', 'a'],
-  globos: ['Globos', -1, 1, 1, 'fx', 'a'], postes: ['Postes', -1, 1, 2, '', 'a'], casita: ['Casita', -1, 2, 2, '', 'a'], corazon: ['Corazón', -1, 1, 1, 'mimar', 'a'], cartel15: ['Cartel', -1, 3, 1, '', 'a'] });
+  globos: ['Globos', -1, 1, 1, 'fx', 'a'], postes: ['Postes', -1, 1, 2, '', 'a'], casita: ['Casita', -1, 2, 2, '', 'a'], corazon: ['Corazón', -1, 1, 1, 'mimar', 'a'], cartel15: ['Cartel', -1, 3, 1, '', 'a'], cartelDia: ['Cartel del día', -1, 5, 1, '', 'a'], tienda24: ['Tiendita 24 horas', -1, 4, 3, '', 'a'] });
 SEAT3.tribuna = [24, 8, 7];
 Object.assign(OBJ3, {
   hostal: (t) => { const o = [[4, 6, 0, 88, 50, 54, '#F2D3A0'], [4, 56, 18, 88, 0.3, 1, '#D9B47A'], [4, 56, 36, 88, 0.3, 1, '#D9B47A'], [41, 56, 0, 14, 0.5, 16, '#6D4C41'], [1, 3, 54, 94, 56, 5, '#C0392B'], [8, 9, 59, 80, 44, 4, '#A93226'], [24, 54, 60, 48, 2.5, 12, '#FF3D7F']];
@@ -1706,15 +1714,19 @@ Object.assign(OBJ3, {
   postes: () => [[7, 15, 0, 2, 2, 10, '#FFC300'], [7, 5, 10, 2, 22, 1.5, '#FFC300'], [7, 5, 11.5, 2, 2, 11, '#FFC300'], [7, 25, 11.5, 2, 2, 11, '#FFC300']],
   casita: (t, s, o) => [[3, 5, 0, 26, 22, 14, o.col || '#FFF3E0'], [13, 27, 0, 6, 0.5, 9, '#8D5524'], [5, 27, 5, 5, 0.4, 5, '#81D4FA'], [22, 27, 5, 5, 0.4, 5, '#81D4FA'], [1, 3, 14, 30, 26, 3, '#D84315'], [5, 7, 17, 22, 18, 3, '#E64A19'], [10, 11, 20, 12, 10, 2.5, '#F4511E']],
   corazon: (t) => { const z0 = 16 + Math.sin(t / 10) * 2, o = []; BMP.heart.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === '#') o.push([1 + i * 2, 7, z0 + (5 - j) * 2, 2, 2, 2, '#FF3D7F']); }); o.fijo = true; return o; },
+  cartelDia: (t, s, o) => { const tx = o.txt || 'PIXELITOS', p = Math.min(1.7, 70 / (tx.length * 4)); return [[3, 7, 0, 2, 2, 24, '#8D6E63'], [75, 7, 0, 2, 2, 24, '#8D6E63'], [2, 6.5, 13, 76, 3, 15, o.col || '#2F80ED'], [2, 6.3, 12, 76, 3.4, 1, '#FFE14D'], [2, 6.3, 28, 76, 3.4, 1, '#FFE14D']].concat(letras(tx, 40 - tx.length * 4 * p / 2 + p / 2, 9.5, 20.5 + p * 2.5, p, '#FFFFFF')); },
+  tienda24: (t) => { const on = Math.floor(t / 14) % 2, o = [[3, 6, 0, 58, 34, 20, '#FFF3E0'], [1, 4, 20, 62, 38, 3, '#37474F'], [22, 40, 0, 12, 0.5, 13, '#4FC3F7'], [23, 40.3, 0, 0.6, 0.4, 13, '#ECEFF1'], [6, 40, 6, 13, 0.4, 9, '#81D4FA'], [37, 40, 6, 20, 0.4, 9, '#81D4FA'], [12, 39.5, 23, 40, 3, 12, on ? '#FF3D7F' : '#C2185B'], [8, 44, 0, 8, 6, 7, '#EF5350'], [9, 45, 7, 6, 4, 2, '#FFE14D'], [46, 44, 0, 8, 6, 5, '#8D6E63'], [47, 45, 5, 2.5, 2.5, 2.5, '#FF9F1C'], [50, 45, 5, 2.5, 2.5, 2.5, '#27AE60']]; for (let q = 0; q < 8; q++) o.push([3 + q * 7.3, 40, 16, 7.3, 6, 2, q % 2 ? '#FFFFFF' : '#FF3D7F']); return o.concat(letras('24 HS', 20.5, 42.6, 33.5, 1.3, '#FFFFFF')); },
   cartel15: () => [[3, 7, 0, 2, 2, 22, '#8D6E63'], [43, 7, 0, 2, 2, 22, '#8D6E63'], [2, 6.5, 14, 44, 3, 13, '#FF3D7F']].concat(letras('FELIZ 15', 5.5, 9.5, 23.5, 1.2, '#FFFFFF')),
 });
 
+// la torre y el auto se dibujan más abajo (app3d_d), pero las islas de los días se arman acá: se anotan antes
+Object.assign(OBJ, { torre: ['Torre', -1, 6, 6, '', 'a'], auto: ['Auto', -1, 2, 1, '', 'a'] });
 function diaJ(is) { // arma la isla 3D de un día del Reel según su acción
   const C = AF.cols, Rw = AF.rows, h = new Array(NT).fill(0), m = new Array(NT).fill('g'), af = [], r = rng('dia' + is.day);
   const put = (id, x, y, ex) => af.push({ id, x, y, ...ex }), piso = (x, y, col, ex) => put('piso', x, y, { col, ...ex });
   for (let x = 0; x < C; x++) for (let y = 0; y < Rw; y++) if (x === 0 || y === 0 || x === C - 1 || y >= Rw - 2) m[ti(x, y)] = 's';
   const j = { h: 'DÍA ' + is.day, reel: true, dia: is, nombre: is.label, afuera: af, adentro: [], likes: 0, f: false, o: 0, L: yo.L, acc: '', marip: 2 };
-  const a = is.act;
+  const a = familiaDia(is);
   if (a === 'piscina') { [[6, 4], [9, 4], [6, 6], [9, 6]].forEach(([x, y]) => put('pileta', x, y)); [[4, 5], [13, 6], [5, 9], [12, 9]].forEach(([x, y]) => put('sombrilla', x, y)); put('hamaca', 2, 2); put('hamaca', 14, 10); [[1, 1], [16, 1], [15, 4], [2, 8]].forEach(([x, y]) => put('palmera', x, y)); [[4, 3], [13, 3], [8, 10], [10, 10], [3, 11]].forEach(([x, y]) => put('flores', x, y)); put('terere', 14, 8); j.marip = 9; j.agua = [[7, 5], [10, 6], [8, 6]]; }
   else if (a === 'hostal') { put('hostal', 6, 1); for (let y = 5; y < 11; y++) put('camino', 8, y); put('camino', 9, 5); [[2, 2], [14, 2], [15, 6], [2, 7], [4, 10], [13, 10]].forEach(([x, y]) => put('arbol', x, y)); put('banco', 6, 7); put('banco', 11, 7); put('farol', 7, 9); put('farol', 10, 9); put('bandera', 12, 5, { pais: 'PX' }); put('arbusto', 5, 5); put('arbusto', 12, 6); }
   else if (a === 'boda') { put('arcoboda', 8, 3); for (let y = 4; y < 12; y++) piso(9, y, '#C62828'); for (const y of [6, 8, 10]) for (const x of [6, 7, 11, 12]) put('banco', x, y); for (let y = 5; y < 12; y += 2) { put('flores', 8, y); put('flores', 10, y); } put('torta', 13, 3); put('globos', 5, 3); put('globos', 14, 5); [[2, 2], [15, 2], [2, 9], [15, 9]].forEach(([x, y]) => put('arbol', x, y)); }
@@ -1724,7 +1736,13 @@ function diaJ(is) { // arma la isla 3D de un día del Reel según su acción
   else if (a === 'quince') { for (let x = 6; x < 12; x++) for (let y = 5; y < 10; y++) piso(x, y, '', { anim: 1 }); put('cartel15', 8, 2); put('torta', 4, 5); [[5, 3], [12, 3], [13, 8], [4, 9], [3, 6]].forEach(([x, y]) => put('globos', x, y)); put('mesa', 13, 5); put('silla', 14, 5); put('mesa', 3, 8); put('guirnalda', 2, 1); put('guirnalda', 12, 1); put('farol', 5, 10); put('farol', 12, 10); }
   else if (a === 'americano') { m.fill('s'); for (let x = 3; x < 15; x++) for (let y = 3; y < 10; y++) piso(x, y, x === 3 ? '#1E66D0' : x === 14 ? '#D0312D' : x % 2 ? '#5DB544' : '#69C24F', x > 3 && x < 14 && x % 2 === 0 ? { raya: 'v' } : {}); put('postes', 2, 5); put('postes', 15, 5); put('ovalo', 9, 6); put('tribuna', 5, 1); put('tribuna', 10, 1); put('sombrilla', 2, 10); put('palmera', 1, 1); put('palmera', 16, 1); put('palmera', 16, 11); }
   else if (a === 'pareja') { put('casita', 6, 3, { col: '#FFE0EC' }); put('casita', 9, 3, { col: '#E0F0FF' }); put('corazon', 8, 5); for (let x = 6; x < 12; x++) for (let y = 7; y < 10; y++) piso(x, y, '', { anim: 1 }); put('guirnalda', 3, 1); put('guirnalda', 11, 1); put('torta', 12, 6); put('globos', 4, 5); put('globos', 13, 4); put('globos', 5, 9); put('mesa', 13, 8); [[2, 3], [15, 3], [2, 10], [15, 10]].forEach(([x, y]) => put('flores', x, y)); put('palmera', 1, 1); put('palmera', 16, 1); }
-  else { for (let k = 0; k < 10; k++) put(['arbol', 'flores', 'arbusto'][k % 3], 2 + Math.floor(r() * 14), 1 + Math.floor(r() * 10)); }
+  else if (a === 'olimpica') { [[5, 3], [8, 3], [5, 5], [8, 5], [5, 7], [8, 7]].forEach(([x, y]) => put('pileta', x, y)); put('tribuna', 14, 3); put('tribuna', 14, 5); put('tribuna', 14, 7); put('tribuna', 1, 4); put('tribuna', 1, 6); put('cartelDia', 6, 1, { txt: 'OLIMPICA', col: '#1E66D0' }); ['PY', 'AR', 'BR', 'UY'].forEach((pais, k) => put('bandera', 3 + k * 4, 10, { pais })); put('farol', 4, 9); put('farol', 12, 9); put('sombrilla', 16, 8); put('terere', 2, 9); j.marip = 3; j.agua = [[6, 4], [9, 4], [6, 6], [9, 6], [6, 8], [9, 8]]; }
+  else if (a === 'torre') { m.fill('s'); put('torre', 6, 2, { v: 2 }); for (let x = 2; x < 16; x++) put('camino', x, 9); for (let y = 8; y < 11; y++) if (y !== 9) put('camino', 9, y); put('cartelDia', 1, 10, { txt: 'BABEL', col: '#9B51E0' }); [[3, 8], [14, 8], [7, 10], [12, 10]].forEach(([x, y]) => put('farol', x, y)); [[2, 3], [14, 3], [2, 6], [14, 6]].forEach(([x, y]) => put('arbol', x, y)); put('banco', 4, 8); put('banco', 13, 8); put('globos', 3, 5); put('globos', 15, 5); j.marip = 2; }
+  else if (a === 'tienda') { put('tienda24', 7, 2); for (let x = 2; x < 16; x++) put('camino', x, 6); for (let y = 7; y < 11; y++) put('camino', 9, y); put('auto', 3, 7); put('auto', 13, 7); [[5, 5], [12, 5], [7, 9], [11, 9]].forEach(([x, y]) => put('farol', x, y)); put('banco', 5, 8); put('banco', 12, 9); put('mesa', 13, 3); put('silla', 14, 3); put('terere', 12, 3); [[2, 2], [15, 2], [2, 10], [15, 10]].forEach(([x, y]) => put('arbol', x, y)); [[4, 3], [3, 9], [14, 10]].forEach(([x, y]) => put('flores', x, y)); j.marip = 2; }
+  else { // día nuevo que todavía no tiene escena propia: plaza de fiesta con el cartel de su nombre (se arma sola)
+    put('cartelDia', 6, 2, { txt: textoCartel(is.label), col: CONF3[is.day % CONF3.length] }); for (let x = 6; x < 12; x++) for (let y = 5; y < 9; y++) piso(x, y, '', { anim: 1 });
+    put('guirnalda', 2, 1); put('guirnalda', 12, 1); [[4, 4], [13, 4], [3, 8], [14, 8]].forEach(([x, y]) => put('globos', x, y)); put('torta', 13, 6); put('banco', 4, 6); put('banco', 7, 10); put('banco', 10, 10); put('farol', 5, 9); put('farol', 12, 9);
+    for (let k = 0; k < 7; k++) { const x = 1 + Math.floor(r() * 16), y = 1 + Math.floor(r() * 10); if (!ocupada(af, x, y) && !(x > 4 && x < 13 && y > 1 && y < 10)) put(['arbol', 'flores', 'arbusto', 'palmera'][k % 4], x, y); } j.marip = 4; }
   j.terr = { h, m };
   // los pixelitos reclamados de ese día pasean por la isla
   const libres = []; for (let y = 1; y < Rw - 1; y++) for (let x = 1; x < C - 1; x++) if (!ocupada(af, x, y)) libres.push([x, y]);
@@ -2492,7 +2510,7 @@ function reelHoy() {
 }
 function botonesReel(i) { // abajo, al visitar un día
   const is = i.is, gj = jugDe(is.user), d = destDe(is.day), dj = d && jugDe(d);
-  const jd = window.juegos2 && window.juegos2.deAccion ? window.juegos2.deAccion(is.act) : null;
+  const jd = window.juegos2 && window.juegos2.deAccion ? window.juegos2.deAccion(is.act, is.label) : null;
   $('bottom').innerHTML = `${jd ? `<button id="bJD" class="y" aria-label="Jugar: ${escH(jd.n)}">${jd.e} Jugar</button>` : ''}<button id="bInfo"></button>${gj ? '<button id="bGan" aria-label="Visitar a quien ganó">🏆</button>' : ''}${dj ? '<button id="bDes" aria-label="Visitar al destacado del día">⭐</button>' : ''}<button id="bHist" aria-label="Reel de hoy y días anteriores">🎬</button>`;
   { const lim = jd ? 13 : 26; $('bInfo').textContent = '💬 “' + (is.text.length > lim ? is.text.slice(0, lim - 2) + '…' : is.text) + '”'; }
   if (jd) $('bJD').onclick = () => { if (jd.k === 'baile') return jugar('baile'); $('modal').hidden = true; window.juegos2.abrir(jd.k, jd.variante); }; $('bInfo').onclick = () => toast(`${is.user}: “${is.text}” · ${is.likes} ❤️`, 3500);
@@ -3221,34 +3239,44 @@ for (const id of ['jg', 'jg2']) { const s = document.createElement('script'); s.
   }
 
   /* ---------- ATRAPÁ EL RAMO: mové a tu pixelito con el dedo. Atrapá los ramos y esquivá los zapatos. ---------- */
-  function ramo() {
-    const J = abrir('💐 ATRAPÁ EL RAMO', 'ramo', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), nov = vecinos(1, 'ramo')[0], sNov = nov ? sprite(nov.L, nov.acc, 2) : spr, SUELO = 452;
+  function ramo(variante) {
+    const SN = variante === 'snacks', KEY = SN ? 'snacks' : 'ramo';
+    const J = abrir(SN ? '🍦 ATRAPÁ LOS SNACKS' : '💐 ATRAPÁ EL RAMO', 'ramo', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), nov = vecinos(1, 'ramo')[0], sNov = nov ? sprite(nov.L, nov.acc, 2) : spr, SUELO = 452;
     J.jugando = () => estado === 'juega';
     let px, obj, vidas, puntos, sig, estado, muerto = 0, fin = null, flash, tJ, t0 = performance.now();
     function empezar() { px = W / 2; obj = []; vidas = 3; puntos = 0; sig = 0.6; tJ = 0; flash = null; fin = null; estado = 'espera'; }
-    const pintaInfo = () => { const r = recDe('ramo'); J.info.textContent = `Arrastrá para moverte · Récord: ${r ? r + ' ramos' : '—'}`; };
+    const pintaInfo = () => { const r = recDe(KEY); J.info.textContent = `Arrastrá para moverte · Récord: ${r ? r + (SN ? ' snacks' : ' ramos') : '—'}`; };
     const mover = e => { px = Math.max(20, Math.min(W - 20, J.pos(e)[0])); };
     J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') estado = 'juega'; mover(e); };
     J.cv.onpointermove = e => { if (estado === 'juega' && (e.buttons || e.pointerType === 'touch')) mover(e); };
-    const perder = now => { vidas--; pierde(); flash = { col: 'rgba(255,61,127,.3)', v: 0.25 }; if (vidas <= 0) { estado = 'fin'; muerto = now; const r = record('ramo', puntos); fin = { puntos, ...r }; pintaInfo(); if (r.mejor) sube(); } };
+    const perder = now => { vidas--; pierde(); flash = { col: 'rgba(255,61,127,.3)', v: 0.25 }; if (vidas <= 0) { estado = 'fin'; muerto = now; const r = record(KEY, puntos); fin = { puntos, ...r }; pintaInfo(); if (r.mejor) sube(); } };
     function dibRamo(x, y, g) { c.save(); c.translate(x, y); c.rotate(g); c.fillStyle = '#2E9E4F'; c.fillRect(-2, 2, 4, 14); c.fillStyle = INK; c.fillRect(-12, -12, 24, 16); c.fillStyle = '#FF5C93'; c.fillRect(-10, -10, 8, 8); c.fillStyle = '#FFFFFF'; c.fillRect(-2, -12, 8, 8); c.fillStyle = '#FFE14D'; c.fillRect(4, -8, 6, 8); c.fillStyle = '#FF9EC0'; c.fillRect(-6, -4, 8, 6); c.fillStyle = '#FFFFFF'; c.fillRect(-5, 6, 10, 3); c.restore(); }
+    function dibSnack(x, y, g, k) { c.save(); c.translate(x, y); c.rotate(g * 0.5); c.fillStyle = INK;
+      if (k === 0) { c.fillRect(-10, -14, 20, 30); c.fillStyle = '#D7A35B'; c.fillRect(-5, 0, 10, 14); c.fillStyle = '#FF8AB8'; c.fillRect(-8, -12, 16, 12); c.fillStyle = '#FFFFFF'; c.fillRect(-4, -12, 6, 4); }
+      else if (k === 1) { c.fillRect(-9, -14, 18, 28); c.fillStyle = '#2F80ED'; c.fillRect(-7, -12, 14, 24); c.fillStyle = '#FFFFFF'; c.fillRect(-7, -4, 14, 6); c.fillStyle = '#B0BEC5'; c.fillRect(-5, -14, 10, 3); }
+      else { c.fillRect(-11, -14, 22, 28); c.fillStyle = '#FFC300'; c.fillRect(-9, -12, 18, 24); c.fillStyle = '#E53935'; c.fillRect(-9, -3, 18, 6); c.fillStyle = '#E0A100'; c.fillRect(-9, -12, 18, 3); }
+      c.restore(); }
+    function dibBasura(x, y, g) { c.save(); c.translate(x, y); c.rotate(g); c.fillStyle = INK; c.fillRect(-12, -12, 24, 26); c.fillStyle = '#37474F'; c.fillRect(-10, -8, 20, 20); c.fillStyle = '#546E7A'; c.fillRect(-4, -12, 8, 6); c.fillStyle = '#263238'; c.fillRect(-6, 0, 12, 2); c.restore(); }
     function dibZapato(x, y, g) { c.save(); c.translate(x, y); c.rotate(g); c.fillStyle = INK; c.fillRect(-13, -8, 16, 18); c.fillRect(-13, 2, 28, 10); c.fillStyle = '#7A4A2A'; c.fillRect(-11, -6, 12, 14); c.fillRect(-11, 4, 24, 5); c.fillStyle = '#3A2414'; c.fillRect(-11, 9, 24, 2); c.restore(); }
     empezar(); pintaInfo(); let ant = performance.now();
     (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0, nx = W / 2 + Math.sin(t / 900) * 120;
       if (estado === 'juega') { if (J.teclas.has('ArrowLeft')) px = Math.max(20, px - 330 * dt); if (J.teclas.has('ArrowRight')) px = Math.min(W - 20, px + 330 * dt); tJ += dt; sig -= dt; if (sig <= 0) { sig = Math.max(0.42, 1.05 - puntos * 0.018); const zap = puntos >= 4 && Math.random() < 0.24; obj.push({ x: nx, y: 96, vx: (Math.random() - 0.5) * 150, vy: Math.min(400, 150 + puntos * 5), g: 0, zap }); nota(700, 0.04, 'triangle', 0.03); }
         for (const o of obj) { o.x += o.vx * dt; o.y += o.vy * dt; o.g += dt * 4; if (o.x < 14 || o.x > W - 14) o.vx *= -1; if (!o.fuera && o.y > SUELO - 70 && o.y < SUELO - 22 && Math.abs(o.x - px) < 27) { o.fuera = true; if (o.zap) perder(now); else { puntos++; nota(660 + (puntos % 5) * 80, 0.09); flash = { col: 'rgba(0,230,118,.22)', v: 0.12 }; } } else if (!o.fuera && o.y > SUELO) { o.fuera = true; if (!o.zap && estado === 'juega') perder(now); } }
         obj = obj.filter(o => !o.fuera); }
-      c.fillStyle = '#FFD7E6'; c.fillRect(0, 0, W, H); for (let xx = 0; xx < W; xx += 36) { c.fillStyle = (xx / 36) % 2 ? '#FFC4DA' : '#FFE3EE'; c.fillRect(xx, 40, 36, 300); }
+      if (SN) { c.fillStyle = '#ECEFF1'; c.fillRect(0, 0, W, H); c.fillStyle = '#1E88E5'; c.fillRect(0, 40, W, 34); T(c, 'TIENDITA 24H', W / 2, 57, 12, '#FFFFFF'); for (let xx = 0; xx < W; xx += 24) { c.fillStyle = (xx / 24) % 2 ? '#FFFFFF' : '#27AE60'; c.fillRect(xx, 74, 24, 12); }
+        for (let r = 0; r < 3; r++) { c.fillStyle = '#90A4AE'; c.fillRect(0, 214 + r * 42, W, 4); for (let xx = 8; xx < W - 8; xx += 16) { c.fillStyle = ['#E53935', '#FFC300', '#27AE60', '#FF8AB8', '#2F80ED', '#9B51E0'][(xx / 16 + r * 2) % 6 | 0]; c.fillRect(xx, 196 + r * 42, 10, 18); } }
+        c.drawImage(sNov, Math.round(nx - 16), 88); c.fillStyle = '#E53935'; c.fillRect(Math.round(nx - 14), 118, 28, 8); }
+      else { c.fillStyle = '#FFD7E6'; c.fillRect(0, 0, W, H); for (let xx = 0; xx < W; xx += 36) { c.fillStyle = (xx / 36) % 2 ? '#FFC4DA' : '#FFE3EE'; c.fillRect(xx, 40, 36, 300); }
       for (let i = 0; i < 12; i++) { c.fillStyle = [ROSA, AMA, CIAN, VERDE][i % 4]; const bx = i * 32 + 4, by = 46 + Math.sin(i * 0.6) * 4; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + 22, by); c.lineTo(bx + 11, by + 20); c.fill(); }
       c.fillStyle = INK; c.fillRect(0, 168, W, 6); c.fillStyle = '#FFFFFF'; c.fillRect(0, 150, W, 18); for (let xx = 6; xx < W; xx += 18) { c.fillStyle = '#E9D4F5'; c.fillRect(xx, 152, 6, 14); }
-      c.drawImage(sNov, Math.round(nx - 16), 74); c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(Math.round(nx - 15), 80, 30, 6); c.fillRect(Math.round(nx - 17), 86, 6, 26); c.fillRect(Math.round(nx + 11), 86, 6, 26);
-      for (let yy = 340; yy < H; yy += 28) for (let xx = 0; xx < W; xx += 28) { c.fillStyle = ((xx + yy) / 28) % 2 ? '#F4E9D8' : '#E3D2B8'; c.fillRect(xx, yy, 28, 28); } c.fillStyle = INK; c.fillRect(0, 338, W, 3);
-      for (const o of obj) (o.zap ? dibZapato : dibRamo)(o.x, o.y, o.g);
+      c.drawImage(sNov, Math.round(nx - 16), 74); c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(Math.round(nx - 15), 80, 30, 6); c.fillRect(Math.round(nx - 17), 86, 6, 26); c.fillRect(Math.round(nx + 11), 86, 6, 26); }
+      for (let yy = 340; yy < H; yy += 28) for (let xx = 0; xx < W; xx += 28) { c.fillStyle = SN ? (((xx + yy) / 28) % 2 ? '#FFFFFF' : '#CFD8DC') : ((xx + yy) / 28) % 2 ? '#F4E9D8' : '#E3D2B8'; c.fillRect(xx, yy, 28, 28); } c.fillStyle = INK; c.fillRect(0, 338, W, 3);
+      for (const o of obj) SN ? (o.zap ? dibBasura(o.x, o.y, o.g) : dibSnack(o.x, o.y, o.g, o.k == null ? (o.k = Math.floor(Math.random() * 3)) : o.k)) : (o.zap ? dibZapato : dibRamo)(o.x, o.y, o.g);
       c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(px - 14, SUELO - 3, 28, 6); c.drawImage(spr, Math.round(px - 16), SUELO - 76); c.fillStyle = INK; c.fillRect(px - 20, SUELO - 62, 4, 12); c.fillRect(px + 16, SUELO - 62, 4, 12);
-      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, '💐 ' + puntos, 12, 19, 12, '#FFFFFF', 'left'); T(c, '♥'.repeat(Math.max(0, vidas)), W - 12, 19, 14, ROSA, 'right');
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, (SN ? '🍦 ' : '💐 ') + puntos, 12, 19, 12, '#FFFFFF', 'left'); T(c, '♥'.repeat(Math.max(0, vidas)), W - 12, 19, 14, ROSA, 'right');
       if (flash && (flash.v -= dt) > 0) { c.fillStyle = flash.col; c.fillRect(0, 40, W, H); }
-      if (estado === 'espera') { velo(c, W, H); T(c, 'ATRAPÁ', W / 2, 170, 22, AMA); T(c, 'EL RAMO', W / 2, 204, 22, AMA); T(c, 'ARRASTRÁ PARA MOVERTE', W / 2, 250, 8, '#FFFFFF'); T(c, 'ATRAPÁ LOS RAMOS', W / 2, 270, 8, '#FFFFFF'); T(c, 'Y ESQUIVÁ LOS ZAPATOS', W / 2, 290, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 330, 9, CIAN); }
-      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.puntos + ' RAMOS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      if (estado === 'espera') { velo(c, W, H); T(c, 'ATRAPÁ', W / 2, 170, 22, AMA); T(c, SN ? 'LOS SNACKS' : 'EL RAMO', W / 2, 204, 22, AMA); T(c, 'ARRASTRÁ PARA MOVERTE', W / 2, 250, 8, '#FFFFFF'); T(c, SN ? 'ATRAPÁ HELADOS, LATAS Y PAPITAS' : 'ATRAPÁ LOS RAMOS', W / 2, 270, 8, '#FFFFFF'); T(c, SN ? 'Y ESQUIVÁ LAS BOLSAS DE BASURA' : 'Y ESQUIVÁ LOS ZAPATOS', W / 2, 290, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 330, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.puntos + (SN ? ' SNACKS' : ' RAMOS'), 'RÉCORD ' + (fin.rec || 0), fin.mejor);
       requestAnimationFrame(loop); })(ant);
   }
 
@@ -3346,12 +3374,14 @@ for (const id of ['jg', 'jg2']) { const s = document.createElement('script'); s.
   }
 
   const LISTA = { dash: ['⚡', 'Pixel Dash', dash, v => v + ' m'], salto: ['🏙️', 'Salto de manzanas', salto, v => v + ' techos'], carrera: ['🚀', 'Carrera voladora', carrera, v => v + ' m'], buscar: ['🔎', 'Encontrá al pixelito', buscar, v => v + ' encontrados'],
-    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
+    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
   // qué juego le toca a cada acción de los Reels: [juego, variante]. 'baile' es Copiá el baile, que vive en juegos.js
-  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'] };
+  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'] };
+  // cada isla tiene SU juego temático (pedido de George, 29/11/2026): la rutina diaria arma uno nuevo para cada acción nueva, no se reusan los del Arcade
+  const juegoDe = act => POR_ACCION[act] || null;
   window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; LISTA[k][2](variante); return true; },
     // juego del día según la acción del Reel: { k, variante, e, n } o null si ese día todavía no tiene
-    deAccion(act) { const a = POR_ACCION[act]; if (!a) return null; if (a[0] === 'baile') return { k: 'baile', e: '🕺', n: 'Copiá el baile' }; return { k: a[0], variante: a[1], e: LISTA[a[0]][0], n: a[1] === 'hostal' ? 'Construí el hostal' : a[0] === 'torre' ? 'Torre de Babel' : LISTA[a[0]][1] }; } };
+    deAccion(act) { const a = juegoDe(act); if (!a) return null; if (a[0] === 'baile') return { k: 'baile', e: '🕺', n: 'Copiá el baile' }; return { k: a[0], variante: a[1], e: LISTA[a[0]][0], n: a[1] === 'hostal' ? 'Construí el hostal' : a[0] === 'torre' ? 'Torre de Babel' : LISTA[a[0]][1] }; } };
 })();
 
 </script>

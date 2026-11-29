@@ -1561,7 +1561,7 @@ function juegos2Card() {
   const J = window.juegos2; if (!J) return; J.alTerminar = juegos2Card;
   // un botón por cada día que tiene juego: se arma solo con las islas, así los días nuevos aparecen sin tocar nada
   const dias = (me && me.islas) || homeIslas || [];
-  $('jDias').innerHTML = dias.map(i => { const jd = J.deAccion && J.deAccion(i.act); return jd ? `<button type="button" class="jbtn" ${jd.k === 'baile' ? 'data-jb="1"' : `data-j2="${jd.k}"`} ${jd.variante ? `data-var="${jd.variante}"` : ''}><i>${jd.e}</i><b>${esc(jd.n.toUpperCase())}</b><em>Día ${i.day} · ${esc(i.label || '')}</em><small></small></button>` : ''; }).join('');
+  $('jDias').innerHTML = dias.map(i => { const jd = J.deAccion && J.deAccion(i.act, i.label); return jd ? `<button type="button" class="jbtn" ${jd.k === 'baile' ? 'data-jb="1"' : `data-j2="${jd.k}"`} ${jd.variante ? `data-var="${jd.variante}"` : ''}><i>${jd.e}</i><b>${esc(jd.n.toUpperCase())}</b><em>Día ${i.day} · ${esc(i.label || '')}</em><small></small></button>` : ''; }).join('');
   document.querySelectorAll('#jDias [data-jb]').forEach(b => { b.querySelector('small').textContent = ''; b.onclick = () => document.querySelector('#juegosCard [data-juego="baile"]').click(); });
   document.querySelectorAll('#juegosCard [data-j2]').forEach(b => {
     const ok = !!(me && me.claim); b.querySelector('small').textContent = ok ? 'Récord: ' + J.record(b.dataset.j2) : '🔒';
