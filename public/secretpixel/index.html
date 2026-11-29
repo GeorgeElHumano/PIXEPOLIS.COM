@@ -748,10 +748,10 @@ const MIA0 = { afuera: [{ id: 'casa', x: 2, y: 1 }, { id: 'camino', x: 4, y: 5 }
 JUG.forEach(j => {
   const r = rng('isla' + j.h);
   const gratis = o => o.id === 'casa' || (OBJ[o.id] && OBJ[o.id][1] === 0); // en vivo todavía no se venden adornos: el lote inicial usa solo los gratis
-  if (VIVO && j === yo) { const l = j.lote; j.nombre = (l && l.nombre) || 'Sector Neón'; j.afuera = l ? l.afuera : MIA0.afuera.filter(gratis); j.adentro = l ? l.adentro : MIA0.adentro.filter(gratis); j.arriba = MIA0.arriba.filter(gratis); j.candado = l ? l.candado : true; }
-  else if (VIVO && j.lote) { const l = j.lote; j.nombre = l.nombre || 'Lote'; j.afuera = l.afuera; j.adentro = l.adentro; j.candado = l.candado; j.arriba = [{ id: 'cama', x: 8, y: 2 }]; }
-  else if (j === yo) { j.nombre = store.get('nombre', 'Sector Neón'); const d = store.get('deco', MIA0); j.afuera = d.afuera; j.adentro = d.adentro; j.arriba = d.arriba || []; j.candado = store.get('candado', true); }
-  else { j.nombre = NOMBRES[Math.floor(r() * NOMBRES.length)]; j.afuera = relleno('af' + j.h, 'a', AF, 12 + Math.floor(r() * 12), r() < 2); j.adentro = relleno('ad' + j.h, 'c', AD, 12 + Math.floor(r() * 12)).filter(o => o.id !== 'cama'); j.arriba = [{ id: 'cama', x: 4 + Math.floor(r() * 10), y: 2 }].concat(relleno('ar' + j.h, 'c', AD, 7 + Math.floor(r() * 6)).filter(o => o.id !== 'cama' && !(o.y <= 3 && o.x >= 3 && o.x <= 15))); j.candado = r() < 0.7; }
+  if (VIVO && j.lote) { const l = j.lote; j.nombre = l.nombre || 'Lote'; j.afuera = l.afuera; j.adentro = l.adentro; j.candado = l.candado !== false; j.arriba = j === yo ? MIA0.arriba.filter(gratis) : []; } // la habitación llega aparte: solo al dueño, o a la visita si no tiene candado
+  else if (!VIVO && j === yo) { j.nombre = store.get('nombre', 'Sector Neón'); const d = store.get('deco', MIA0); j.afuera = d.afuera; j.adentro = d.adentro; j.arriba = d.arriba || []; j.candado = store.get('candado', true); }
+  else { j.nombre = NOMBRES[Math.floor(r() * NOMBRES.length)]; j.afuera = relleno('af' + j.h, 'a', AF, 12 + Math.floor(r() * 12), r() < 2); j.adentro = relleno('ad' + j.h, 'c', AD, 12 + Math.floor(r() * 12)).filter(o => o.id !== 'cama'); j.arriba = [{ id: 'cama', x: 4 + Math.floor(r() * 10), y: 2 }].concat(relleno('ar' + j.h, 'c', AD, 7 + Math.floor(r() * 6)).filter(o => o.id !== 'cama' && !(o.y <= 3 && o.x >= 3 && o.x <= 15))); j.candado = r() < 0.7;
+    if (VIVO) { for (const k of ['afuera', 'adentro', 'arriba']) j[k] = j[k].filter(gratis); j.candado = true; } } // sin lote guardado: el de arranque, igual para el dueño y para quien lo visita, solo con adornos gratis
   if (!VIVO) j.likes = Math.floor(r() * 40); else j.likes = j.likes || 0;
 });
 const misLikes = new Set(VIVO ? (window.PX_LIKES || []) : store.get('likes', []));
@@ -2134,6 +2134,8 @@ function NetWS(url) {
 }
 if (VIVO) Object.assign(NET, NetWS((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/live'));
 function alAbrirLote() { if (VIVO && actual && actual.tipo === 'jug' && !dentro) libroSync(actual.j);
+  if (VIVO && actual && actual.tipo === 'jug' && actual.j !== yo && !dentro) { const j = actual.j; // al visitar: si sacó el candado, llega su habitación con sus muebles
+    vivo('lote/' + encodeURIComponent(j.h)).then(r => { if (!r || r.error) return; j.candado = r.candado !== false; if (Array.isArray(r.arriba)) { j.arriba = r.arriba; arreglarPiso(j, 'arriba'); } if (actual && actual.j === j && !dentro) botonera(); }); }
   if (actual && actual.j === yo && !dentro) setTimeout(subioNivel, 1200);
   if (!actual || (actual.tipo !== 'jug' && actual.tipo !== 'plaza' && !(VIVO && actual.tipo === 'reel'))) { NET.salir(); return; } if (dentro) return; if (NET.lote !== actual) NET.entrar(actual); if (actual.tipo === 'jug' && actual.j !== yo) mision('visita', actual.j.h); }
 function extras3D(P, t, now, cosas, K) { // los otros pixelitos del lote
@@ -2155,9 +2157,11 @@ OBJ3.escalera = (t, s, o) => { const can = !piso && actual && actual.j && actual
     : [[0, 2, 0, 8, 12, 5, col], [8, 2, 0, 8, 12, 10, col], [16, 2, 0, 8, 12, 15, col], [24, 2, 0, 8, 12, 20, col], [0, 13.6, 4, 8, 0.4, 1, CIAN], [8, 13.6, 9, 8, 0.4, 1, CIAN], [16, 13.6, 14, 8, 0.4, 1, CIAN], [24, 13.6, 19, 8, 0.4, 1, CIAN]];
   return can ? b.concat([[1.5, 14, 6, 5, 0.8, 4.5, '#FFC300'], [2.5, 14, 10.5, 3, 0.8, 2.5, '#90A4AE'], [3.4, 14.8, 7.5, 1.2, 0.3, 1.6, INK]]) : b; };
 const ESC = { id: 'escalera', x: 17, y: 1 };
-JUG.forEach(j => { for (const k of ['adentro', 'arriba']) { j[k] = (j[k] || []).filter(o => o.id !== 'escalera' && o.id !== 'ropero' && OBJ[o.id] && !(o.y >= 1 && o.y <= 2 && o.x + OBJ[o.id][2] > 16 && o.x < 20 && !OBJ[o.id][5].includes('s') && OBJ[o.id][5] !== 'p')).concat((j[k] || []).filter(o => o.id === 'ropero')); j[k].push({ ...ESC }); } });
+// deja un piso listo para usar: saca lo que taparía la escalera y la vuelve a poner en su lugar
+const arreglarPiso = (j, k) => { j[k] = (j[k] || []).filter(o => o.id !== 'escalera' && o.id !== 'ropero' && OBJ[o.id] && !(o.y >= 1 && o.y <= 2 && o.x + OBJ[o.id][2] > 16 && o.x < 20 && !OBJ[o.id][5].includes('s') && OBJ[o.id][5] !== 'p')).concat((j[k] || []).filter(o => o.id === 'ropero')); j[k].push({ ...ESC }); };
+JUG.forEach(j => { arreglarPiso(j, 'adentro'); arreglarPiso(j, 'arriba'); });
 function cambiarPiso(n) { $('fade').classList.add('on'); nota(n ? 660 : 440, 0.08); setTimeout(() => { piso = n; abrirIsla(); yoP.x = yoP.tx = 16; yoP.y = yoP.ty = 2; $('fade').classList.remove('on'); toast(n ? (esMia() ? 'Tu habitación 🛏️' : 'Habitación de ' + actual.j.h) : 'Planta baja', 1600); }, 250); }
-function candado() { yo.candado = !yo.candado; store.set('candado', yo.candado); botonera(); nota(yo.candado ? 300 : 620, 0.1); toast(yo.candado ? '🔒 Habitación cerrada: solo entrás vos' : '🔓 Habitación abierta: tus visitas pueden subir', 2400); }
+function candado() { yo.candado = !yo.candado; store.set('candado', yo.candado); if (VIVO) guardarMia(); botonera(); nota(yo.candado ? 300 : 620, 0.1); toast(yo.candado ? '🔒 Habitación cerrada: solo entrás vos' : '🔓 Habitación abierta: tus visitas pueden subir', 2400); }
 
 /* ---------- el domo: la ciudad flota en el espacio bajo una cúpula de vidrio ---------- */
 let ESP = null;
