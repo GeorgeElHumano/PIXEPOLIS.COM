@@ -131,11 +131,13 @@ export default {
     const body = req.method === 'GET' ? {} : await req.json().catch(() => ({}));
     const yo = async () => { const h = await quien(env, body.t || u.searchParams.get('t'), body.dev || u.searchParams.get('dev')); return h && pasa(h) ? h : null; };
     try {
-      if (p[0] === 'ws' && (esHandle(p[1]) || p[1] === 'plaza')) { // 'plaza' = la Plaza Central, la sala de todos
+      const esDia = /^dia-\d{1,4}$/.test(p[1] || ''); // 'dia-N' = el lote de un día de los Reels
+      if (p[0] === 'ws' && (esHandle(p[1]) || p[1] === 'plaza' || esDia)) { // 'plaza' = la Plaza Central, la sala de todos
         if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket' }, 426);
         const h = await yo(); if (!h) return json({ error: 'sesion' }, 401);
-        if (p[1] !== 'plaza' && !(await reclamado(db, p[1]))) return json({ error: 'lote' }, 404);
-        if (p[1] !== 'plaza' && h !== p[1]) { await avance(db, h, 'visita', p[1]); await db.prepare('INSERT OR IGNORE INTO libro(handle, de, dia, t) VALUES(?,?,?,?)').bind(p[1], h, diaPy(), Date.now()).run(); } // la visita queda anotada en el libro
+        const publico = p[1] === 'plaza' || esDia;
+        if (!publico && !(await reclamado(db, p[1]))) return json({ error: 'lote' }, 404);
+        if (!publico && h !== p[1]) { await avance(db, h, 'visita', p[1]); await db.prepare('INSERT OR IGNORE INTO libro(handle, de, dia, t) VALUES(?,?,?,?)').bind(p[1], h, diaPy(), Date.now()).run(); } // la visita queda anotada en el libro
         const r = new Request(req.url, req); r.headers.set('x-px-handle', h); r.headers.set('x-px-lote', p[1]);
         return env.LOTE.get(env.LOTE.idFromName(p[1])).fetch(r);
       }
@@ -225,13 +227,13 @@ export class Lote {
   async fetch(req) {
     const h = req.headers.get('x-px-handle'), gente = this.todos();
     for (const [ws, a] of gente) if (a.h === h) { ws.serializeAttachment(null); try { ws.close(4001, 'otra pestaña'); } catch (e) {} } // un pixelito por persona
-    if (gente.filter(([, a]) => a.h !== h).length >= (req.headers.get('x-px-lote') === 'plaza' ? MAX_EN_PLAZA : MAX_EN_LOTE)) return json({ error: 'lleno' }, 429);
+    if (gente.filter(([, a]) => a.h !== h).length >= (/^(plaza|dia-)/.test(req.headers.get('x-px-lote') || '') ? MAX_EN_PLAZA : MAX_EN_LOTE)) return json({ error: 'lleno' }, 429);
     const [cliente, servidor] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(servidor);
-    const yo = { h, x: Math.floor(AF.cols / 2), y: AF.rows - 1, t: 0, n: 0, sal: 0 };
+    const yo = { h, x: Math.floor(AF.cols / 2), y: AF.rows - 1, z: 0, t: 0, n: 0, sal: 0 }; // z: 0 afuera, 1 planta baja, 2 habitación
     servidor.serializeAttachment(yo);
-    servidor.send(JSON.stringify({ t: 'hola', yo: h, otros: this.todos().filter(([ws]) => ws !== servidor).map(([, a]) => [a.h, a.x, a.y]) }));
-    this.avisar({ t: 'in', h, x: yo.x, y: yo.y }, servidor);
+    servidor.send(JSON.stringify({ t: 'hola', yo: h, otros: this.todos().filter(([ws]) => ws !== servidor).map(([, a]) => [a.h, a.x, a.y, a.z || 0]) }));
+    this.avisar({ t: 'in', h, x: yo.x, y: yo.y, z: 0 }, servidor);
     return new Response(null, { status: 101, webSocket: cliente });
   }
   async webSocketMessage(ws, raw) {
@@ -239,8 +241,9 @@ export class Lote {
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     const now = Date.now(); if (now - a.t > 1000) { a.t = now; a.n = 0; } if (++a.n > 12) return; // como mucho 12 mensajes por segundo
     if (m.t === 'm' && Number.isFinite(m.x) && Number.isFinite(m.y)) {
-      a.x = Math.round(Math.max(0, Math.min(AF.cols - 1, m.x)) * 10) / 10; a.y = Math.round(Math.max(0, Math.min(AF.rows - 1, m.y)) * 10) / 10;
-      ws.serializeAttachment(a); this.avisar({ t: 'm', h: a.h, x: a.x, y: a.y }, ws);
+      a.x = Math.round(Math.max(0, Math.min(40, m.x)) * 10) / 10; a.y = Math.round(Math.max(0, Math.min(36, m.y)) * 10) / 10; // tope holgado: la plaza y los días son más grandes que un lote
+      if (m.z === 0 || m.z === 1 || m.z === 2) a.z = m.z;
+      ws.serializeAttachment(a); this.avisar({ t: 'm', h: a.h, x: a.x, y: a.y, z: a.z || 0 }, ws);
     } else if (m.t === 'e' && Number.isInteger(m.e) && m.e >= 0 && m.e < EMOS) {
       ws.serializeAttachment(a); this.avisar({ t: 'e', h: a.h, e: m.e }, ws);
       if (!a.sal && this.todos().length > 1) { a.sal = 1; ws.serializeAttachment(a); await base(this.env); await avance(this.env.DB, a.h, 'saludo', 'hoy'); } // saludar cuenta si hay alguien más
