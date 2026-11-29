@@ -243,6 +243,9 @@
   .jbtn i { font-style:normal; font-size:34px; line-height:1; }
   .jbtn b { font:9px/1.5 'Press Start 2P', monospace; }
   .jbtn small { font:600 12px Inter, sans-serif; }
+  .jbtn em { font:700 11px Inter, sans-serif; font-style:normal; background:var(--ink); color:#fff; border-radius:999px; padding:2px 8px; }
+  .jbtn b { text-align:center; }
+  .jsub { font:11px/1.5 'Press Start 2P', monospace; margin:18px 0 6px; }
   .jbtn:active { transform:translate(2px,2px); box-shadow:2px 2px 0 var(--ink); }
   #juegosCard.lock .jbtn { background:#EEE; filter:grayscale(1); opacity:.75; }
   #juegosCard.lock #jLock { font-weight:700; }
@@ -370,6 +373,21 @@
       <div class="jlist">
         <button type="button" class="jbtn" data-juego="baile"><i>🕺</i><b>COPIÁ EL BAILE</b><small id="jrBaile"></small></button>
         <button type="button" class="jbtn" data-juego="memoria"><i>🃏</i><b>MEMORIA</b><small id="jrMem"></small></button>
+        <button type="button" class="jbtn" data-j2="dash"><i>⚡</i><b>PIXEL DASH</b><small></small></button>
+        <button type="button" class="jbtn" data-j2="salto"><i>🏙️</i><b>SALTO DE MANZANAS</b><small></small></button>
+        <button type="button" class="jbtn" data-j2="carrera"><i>🚀</i><b>CARRERA VOLADORA</b><small></small></button>
+        <button type="button" class="jbtn" data-j2="buscar"><i>🔎</i><b>ENCONTRÁ AL PIXELITO</b><small></small></button>
+      </div>
+      <h3 class="jsub">JUEGOS DE LOS DÍAS</h3>
+      <p class="muted" style="margin:0 0 12px">Lo que hicieron los pixelitos en cada Reel, ahora se juega.</p>
+      <div class="jlist">
+        <button type="button" class="jbtn" data-j2="nado"><i>🏊</i><b>CARRERA DE NADO</b><em>Días 1 y 11</em><small></small></button>
+        <button type="button" class="jbtn" data-j2="torre" data-var="hostal"><i>🏨</i><b>CONSTRUÍ EL HOSTAL</b><em>Día 2</em><small></small></button>
+        <button type="button" class="jbtn" data-j2="ramo"><i>💐</i><b>ATRAPÁ EL RAMO</b><em>Días 3 y 10</em><small></small></button>
+        <button type="button" class="jbtn" data-j2="conga"><i>💃</i><b>LÍNEA DE CONGA</b><em>Día 4</em><small></small></button>
+        <button type="button" class="jbtn" data-j2="penales"><i>⚽</i><b>PENALES</b><em>Día 6</em><small></small></button>
+        <button type="button" class="jbtn" data-j2="touch"><i>🏈</i><b>TOUCHDOWN</b><em>Día 8</em><small></small></button>
+        <button type="button" class="jbtn" data-j2="torre"><i>🗼</i><b>TORRE DE BABEL</b><em>Día 12</em><small></small></button>
       </div>
       <p class="note" id="jLock">🔒 Reclamá tu pixelito para jugar.</p>
     </div>
@@ -1181,7 +1199,7 @@ function renderMine(first) {
   chips($('oStyle'), 'style', OPC.style); chips($('oOutfit'), 'outfit', OPC.outfit); chips($('oAcc'), 'acc', OPC.acc, !!c);
   if (first) renderIslas(); else document.querySelectorAll('.isla').forEach(b => b.classList.toggle('on', +b.dataset.isla === (look.isla || p.day)));
   $('shareCard').hidden = !c;
-  if (window.juegosRender) juegosRender();
+  if (window.juegosRender) juegosRender(); juegos2Card();
   if (c && !$('shareCard').dataset.ok) makeShare();
 }
 const DEF = { style: 'corto', outfit: 'remera', acc: '' };
@@ -1531,7 +1549,18 @@ document.addEventListener('change', async e => {
   setTimeout(avisosAlAbrir, 1800);
 })();
 // Puente para los minijuegos (public/juegos.js)
-window.PX = { get me() { return me; }, get token() { return token; }, get DEMO() { return DEMO; }, $, esc, drawHD, sky, islandBase, nameTag, curMe, F, txt, INK, HOME_LOOKS };
+window.PX = { get me() { return me; }, get token() { return token; }, get DEMO() { return DEMO; }, $, esc, drawHD, sky, islandBase, nameTag, curMe, F, txt, INK, HOME_LOOKS,
+  // juegos nuevos (juegos2.js): cada partida terminada se manda al servidor, que guarda la mejor marca del día y la cuenta
+  guardarJuego(juego, valor) { if (DEMO || !token) return; fetch('/api/juegos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, juego, valor: Math.max(0, Math.round(+valor || 0)) }) }).catch(() => {}); } };
+// botones de los juegos nuevos en la tarjeta de juegos
+function juegos2Card() {
+  const J = window.juegos2; if (!J) return; J.alTerminar = juegos2Card;
+  document.querySelectorAll('#juegosCard [data-j2]').forEach(b => {
+    const ok = !!(me && me.claim); b.querySelector('small').textContent = ok ? 'Récord: ' + J.record(b.dataset.j2) : '🔒';
+    b.onclick = () => { if (!ok) { $('jLock').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 300); $('jLock').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } J.abrir(b.dataset.j2, b.dataset.var); };
+  });
+}
+addEventListener('load', juegos2Card);
 }
 </script>
 <div id="a2hs" role="dialog" aria-modal="true" aria-label="Agregar Pixépolis a tu pantalla de inicio" hidden>
@@ -1592,5 +1621,6 @@ window.PX = { get me() { return me; }, get token() { return token; }, get DEMO()
 </div></div>
 <div id="juego" hidden><div class="jhead"><button type="button" id="jX" aria-label="Cerrar">✕</button><b id="jTit"></b></div><div id="jBody"></div></div>
 <script src="/juegos.js" defer></script>
+<script src="/juegos2.js" defer></script>
 </body>
 </html>

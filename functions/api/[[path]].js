@@ -370,7 +370,10 @@ async function igHandle(env, db, D, payload, origin, av) {
 /* ---------- minijuegos (solo diversión: no dan coins ni premios, y nada es al azar pagando) ----------
    Todos juegan el mismo tablero / la misma secuencia del día (semilla = fecha de Paraguay).
    baile: pasos seguidos (más es mejor). memoria6/8/12: milisegundos (menos es mejor). */
-const JUEGOS = { baile: { max: true, min: 1, top: 500 }, memoria6: { max: false, min: 6 * 500, top: 30 * 60e3 }, memoria8: { max: false, min: 8 * 500, top: 30 * 60e3 }, memoria12: { max: false, min: 12 * 500, top: 30 * 60e3 } };
+const JUEGOS = { // max: gana el número más alto · min y top: marcas creíbles
+  dash: { max: true, min: 1, top: 100000 }, salto: { max: true, min: 1, top: 5000 }, carrera: { max: true, min: 1, top: 100000 }, buscar: { max: true, min: 1, top: 2000 },
+  nado: { max: false, min: 60, top: 900 }, torre: { max: true, min: 1, top: 2000 }, ramo: { max: true, min: 1, top: 5000 }, conga: { max: true, min: 1, top: 167 }, penales: { max: true, min: 1, top: 2000 }, touch: { max: true, min: 1, top: 200000 },
+  baile: { max: true, min: 1, top: 500 }, memoria6: { max: false, min: 6 * 500, top: 30 * 60e3 }, memoria8: { max: false, min: 8 * 500, top: 30 * 60e3 }, memoria12: { max: false, min: 12 * 500, top: 30 * 60e3 } };
 function semilla(str) { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = (h + 0x6D2B79F5) | 0; let x = Math.imul(h ^ (h >>> 15), 1 | h); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
 async function juegosInfo(db, D, handle) {
   const dia = pyDay();

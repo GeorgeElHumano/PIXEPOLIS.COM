@@ -1,0 +1,451 @@
+/* Pixépolis · juegos nuevos del Arcade + música de fondo para todos los juegos
+   Pixel Dash · Salto de manzanas · Carrera de autos voladores · Encontrá al pixelito
+   Mismo criterio que Memoria y Copiá el baile: solo diversión, sin coins, sin premios, sin azar pago.
+   Usa el mismo puente window.PX y el mismo panel #juego que juegos.js, así que sirve igual en el sitio. */
+(function () {
+  const P_ = window.PX; if (!P_) return;
+  const { $, drawHD, INK } = P_, ov = $('juego'); if (!ov) return;
+  const CIAN = '#35E0FF', ROSA = '#FF3D7F', AMA = '#FFE14D', VERDE = '#00E676';
+  const semilla = str => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = (h + 0x6D2B79F5) | 0; let x = Math.imul(h ^ (h >>> 15), 1 | h); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
+  const diaPy = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const guardado = { get(k, d) { try { const v = localStorage.getItem('pxJ2:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('pxJ2:' + k, JSON.stringify(v)); } catch (e) {} } };
+
+  /* ---------- sonido ---------- */
+  let AC = null, master = null;
+  const audio = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); if (!master) { master = AC.createGain(); master.gain.value = 1; master.connect(AC.destination); } } catch (e) {} };
+  function nota(f, dur = 0.12, tipo = 'square', vol = 0.06) { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02); }
+  document.addEventListener('pointerdown', () => { if (!ov.hidden || AC) audio(); }, true); // iOS solo deja sonar si el audio arranca dentro de un toque
+  const sube = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => nota(f, 0.12), i * 80));
+  const pierde = () => { nota(196, 0.25, 'sawtooth', 0.07); setTimeout(() => nota(130, 0.4, 'sawtooth', 0.07), 140); };
+
+  /* ---------- música de fondo: una melodía 8 bits distinta por juego, hecha en el momento (sin archivos) ---------- */
+  const N = null;
+  const TEMAS = {
+    dash: { bpm: 152, raiz: 110, bajo: [0, 0, 0, 0, 3, 3, 3, 3, 5, 5, 5, 5, 7, 7, 10, 7], lead: [12, N, 15, 12, 19, N, 15, N, 17, N, 15, 12, 10, 12, 15, N, 12, N, 15, 19, 24, N, 22, N, 19, 17, 15, N, 17, 19, 22, N] },
+    salto: { bpm: 122, raiz: 130.8, bajo: [0, N, 7, N, 5, N, 7, N, 0, N, 7, N, 9, N, 7, N], lead: [12, N, 16, N, 19, N, 16, N, 17, N, 21, N, 19, N, N, N, 12, N, 16, N, 19, 21, 24, N, 21, N, 19, N, 16, N, N, N] },
+    carrera: { bpm: 164, raiz: 98, bajo: [0, 0, 12, 0, 0, 12, 0, 12, 3, 3, 15, 3, 5, 5, 17, 7], lead: [N, N, 24, N, N, 22, N, 19, N, N, 24, N, 27, N, 24, N, N, N, 22, N, N, 19, N, 17, 19, N, 22, N, 24, N, N, N] },
+    buscar: { bpm: 100, raiz: 146.8, bajo: [0, N, N, 7, N, N, 5, N, 0, N, N, 7, N, N, 9, N], lead: [12, N, 14, 16, N, 19, N, N, 17, N, 16, 14, N, 12, N, N, 12, N, 14, 16, N, 21, N, N, 19, N, 17, 16, N, 14, N, N] },
+    memoria: { bpm: 96, raiz: 130.8, bajo: [0, N, N, N, 5, N, N, N, 9, N, N, N, 7, N, N, N], lead: [12, N, 19, N, 16, N, 19, N, 17, N, 21, N, 17, N, 21, N, 12, N, 21, N, 16, N, 21, N, 14, N, 19, N, 23, N, 19, N] },
+    nado: { bpm: 140, raiz: 130.8, bajo: [0, 0, 7, 0, 5, 5, 7, 5, 0, 0, 7, 0, 9, 9, 7, 5], lead: [12, 16, 19, 16, 12, 16, 19, 24, 17, 21, 24, 21, 19, N, 16, N, 12, 16, 19, 16, 24, N, 19, N, 21, 19, 17, 16, 14, N, 12, N] },
+    torre: { bpm: 108, raiz: 110, bajo: [0, N, 7, N, 0, N, 7, N, 5, N, 12, N, 7, N, 3, N], lead: [12, N, N, 15, N, N, 19, N, 17, N, N, 15, N, 12, N, N, 12, N, N, 15, N, N, 22, N, 19, N, 17, N, 15, N, N, N] },
+    ramo: { bpm: 126, raiz: 146.8, bajo: [0, N, 7, 7, 5, N, 7, N, 0, N, 7, 7, 9, N, 12, N], lead: [16, N, 19, N, 24, N, 19, 16, 17, N, 21, N, 24, N, N, N, 16, N, 19, N, 28, N, 24, 19, 21, N, 19, N, 16, N, N, N] },
+    conga: { bpm: 132, raiz: 123.5, bajo: [0, N, 0, 7, N, 7, 0, N, 5, N, 5, 12, N, 7, 10, N], lead: [12, 12, N, 15, N, 17, 19, N, 12, 12, N, 15, N, 17, 22, N, 19, 19, N, 17, N, 15, 12, N, 10, 12, N, 15, 17, N, N, N] },
+    penales: { bpm: 124, raiz: 98, bajo: [0, 0, N, 0, 0, N, 7, N, 5, 5, N, 5, 5, N, 7, 10], lead: [N, N, 19, N, N, 19, 22, N, N, N, 24, N, N, 22, 19, N, N, N, 19, N, N, 19, 22, N, 24, N, 27, N, 24, N, N, N] },
+    touch: { bpm: 150, raiz: 110, bajo: [0, 0, 12, 0, 3, 3, 15, 3, 5, 5, 17, 5, 7, 7, 19, 10], lead: [12, N, 12, 15, N, 12, 19, N, 15, N, 15, 19, N, 15, 22, N, 17, N, 17, 20, N, 17, 24, N, 22, 19, 17, 15, 19, N, N, N] },
+    baile: { bpm: 118, raiz: 123.5, bajo: [0, N, 0, 12, N, 0, 10, N, 0, N, 0, 12, N, 3, 5, N], lead: [N, N, 12, N, 15, N, N, 12, N, 17, N, 15, N, N, 12, N, N, N, 12, N, 15, N, N, 19, N, 17, N, 15, N, 12, 10, N] },
+  };
+  const MUS = { on: guardado.get('musica', true), tema: null, iv: 0, paso: 0, sig: 0, g: null, ruido: null };
+  function musica(tema) {
+    clearInterval(MUS.iv); MUS.tema = tema; if (MUS.g) { try { MUS.g.gain.setTargetAtTime(0, AC.currentTime, 0.08); } catch (e) {} const viejo = MUS.g; setTimeout(() => { try { viejo.disconnect(); } catch (e) {} }, 500); MUS.g = null; }
+    if (!tema || !MUS.on) return; audio(); if (!AC) return;
+    const T = TEMAS[tema], dt = 60 / T.bpm / 4, g = MUS.g = AC.createGain(); g.gain.value = 0.0001; g.gain.setTargetAtTime(0.55, AC.currentTime, 0.2); g.connect(master);
+    if (!MUS.ruido) { const b = AC.createBuffer(1, AC.sampleRate * 0.2, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; MUS.ruido = b; }
+    const voz = (f, t, dur, tipo, vol) => { const o = AC.createOscillator(), v = AC.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(v); v.connect(g); o.start(t); o.stop(t + dur + 0.02); };
+    MUS.paso = 0; MUS.sig = AC.currentTime + 0.08;
+    MUS.iv = setInterval(() => { if (!MUS.g || document.hidden) { if (document.hidden) MUS.sig = AC.currentTime + 0.1; return; }
+      while (MUS.sig < AC.currentTime + 0.18) { const p = MUS.paso, t = MUS.sig, b = T.bajo[p % T.bajo.length], l = T.lead[p % T.lead.length];
+        if (b != null) voz(T.raiz * Math.pow(2, (b - 12) / 12), t, dt * 1.8, 'triangle', 0.16);
+        if (l != null) voz(T.raiz * Math.pow(2, l / 12), t, dt * 1.6, 'square', 0.045);
+        if (p % 4 === 0) { const o = AC.createOscillator(), v = AC.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.1); v.gain.setValueAtTime(0.22, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(v); v.connect(g); o.start(t); o.stop(t + 0.14); }
+        if (p % 2 === 1 || p % 8 === 4) { const s = AC.createBufferSource(), v = AC.createGain(), f = AC.createBiquadFilter(); s.buffer = MUS.ruido; f.type = 'highpass'; f.frequency.value = p % 8 === 4 ? 1800 : 6000; v.gain.setValueAtTime(p % 8 === 4 ? 0.09 : 0.035, t); v.gain.exponentialRampToValueAtTime(0.001, t + (p % 8 === 4 ? 0.11 : 0.04)); s.connect(f); f.connect(v); v.connect(g); s.start(t); s.stop(t + 0.13); }
+        MUS.paso++; MUS.sig += dt; } }, 50);
+  }
+  // botón de música en la cabecera del panel (vale para todos los juegos)
+  const bMus = document.createElement('button'); bMus.type = 'button'; bMus.id = 'jMus'; bMus.style.cssText = 'margin-left:auto;flex:none;width:44px;height:44px;padding:0;font-size:18px;border:4px solid #14121F;border-radius:10px;background:#fff;cursor:pointer';
+  const pintaMus = () => { bMus.textContent = MUS.on ? '🎵' : '🔇'; bMus.setAttribute('aria-label', MUS.on ? 'Apagar la música' : 'Prender la música'); bMus.setAttribute('aria-pressed', MUS.on); };
+  bMus.onclick = () => { MUS.on = !MUS.on; guardado.set('musica', MUS.on); pintaMus(); const t = MUS.tema || temaPorTitulo(); MUS.tema = null; musica(MUS.on ? t : null); if (!MUS.on) MUS.tema = t; };
+  pintaMus(); const cab = ov.querySelector('.jhead'); if (cab) { cab.style.display = 'flex'; cab.style.alignItems = 'center'; cab.appendChild(bMus); }
+  const temaPorTitulo = () => { const s = ($('jTit').textContent || '').toUpperCase(); return s.includes('NADO') ? 'nado' : s.includes('HOSTAL') || s.includes('BABEL') ? 'torre' : s.includes('RAMO') ? 'ramo' : s.includes('CONGA') ? 'conga' : s.includes('PENALES') ? 'penales' : s.includes('TOUCHDOWN') ? 'touch' : s.includes('BAILE') ? 'baile' : s.includes('MEMORIA') ? 'memoria' : s.includes('DASH') ? 'dash' : s.includes('SALTO') ? 'salto' : s.includes('CARRERA') ? 'carrera' : s.includes('ENCONTR') ? 'buscar' : null; };
+  // Memoria y Copiá el baile no saben de esta música: se les pone sola cuando se abre el panel, y se corta al cerrarlo
+  let vivo = null;
+  new MutationObserver(() => { if (ov.hidden) { vivo = null; musica(null); } else setTimeout(() => { if (!ov.hidden) { const t = temaPorTitulo(); if (t && MUS.tema !== t) musica(t); } }, 60); }).observe(ov, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => { if (!ov.hidden) { const t = temaPorTitulo(); if (t && MUS.tema !== t) musica(t); } }).observe($('jTit'), { childList: true, characterData: true, subtree: true });
+
+  /* ---------- base común ---------- */
+  const yo = () => P_.curMe(true);
+  const SPR = new Map();
+  function sprite(L, acc, z) { // pixelito entero, con margen arriba para gorros y peinados
+    const k = (L && L._k) || JSON.stringify([L.s, L.pa, L.h, L.k, L.style, L.outfit, L.traje, acc, z]); let cv = SPR.get(k + z); if (cv) return cv;
+    cv = document.createElement('canvas'); cv.width = 16 * z; cv.height = 38 * z; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; drawHD(x, L, 0, 8 * z, z, { acc: acc || '' }); SPR.set(k + z, cv); return cv;
+  }
+  function cabeza(L, acc, lado) { // la cabeza del pixelito en un cuadrado (para el cubo del Dash y el auto)
+    const z = 4, s = sprite(L, acc, z), cv = document.createElement('canvas'); cv.width = cv.height = lado; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.drawImage(s, 0, 2 * z, 16 * z, 19 * z, 0, -lado * 0.12, lado, lado * 19 / 16); return cv;
+  }
+  function abrir(tit, tema, alto) {
+    $('jTit').textContent = tit; const body = $('jBody'); body.innerHTML = ''; ov.hidden = false; document.body.classList.add('jugando'); audio(); musica(tema);
+    const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), W = 360, cssW = Math.min(body.clientWidth || 340, 520), esc = cssW / W;
+    cv.width = Math.round(W * esc * dpr); cv.height = Math.round(alto * esc * dpr); cv.style.cssText = `display:block;width:${cssW}px;height:${alto * esc}px;margin:0 auto;border:4px solid ${INK};border-radius:12px;box-shadow:6px 6px 0 ${INK};touch-action:none;background:#0B1030;image-rendering:pixelated`;
+    cv.setAttribute('role', 'img'); body.appendChild(cv);
+    const info = document.createElement('p'); info.style.cssText = 'margin:14px 0 0;text-align:center;font:600 14px Inter,sans-serif;color:#14121F;background:#fff;border:4px solid #14121F;border-radius:10px;padding:10px'; body.appendChild(info);
+    const c = cv.getContext('2d'); c.setTransform(esc * dpr, 0, 0, esc * dpr, 0, 0); c.imageSmoothingEnabled = false;
+    const token = vivo = {}; const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * alto]; };
+    return { c, cv, W, H: alto, info, pos, sigue: () => vivo === token && !ov.hidden };
+  }
+  const T = (c, s, x, y, sz, col, al = 'center') => { c.font = `${sz}px "Press Start 2P", monospace`; c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = Math.max(3, sz / 3); c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); };
+  function estrellas(c, W, H, t, n = 40) { c.fillStyle = '#FFFFFF'; for (let i = 0; i < n; i++) { const x = (i * 137.5 - t * (0.004 + (i % 3) * 0.004)) % W, y = (i * 71.3) % H; c.globalAlpha = 0.3 + (i % 5) * 0.14; c.fillRect((x + W) % W, y, i % 7 ? 2 : 3, i % 7 ? 2 : 3); } c.globalAlpha = 1; }
+  function siluetas(c, W, base, t, vel, col, neon) { for (let i = 0; i < 14; i++) { const bw = 30 + (i * 37) % 34, bh = 40 + (i * 53) % 90, x = ((i * 58 - t * vel) % (W + 120) + W + 120) % (W + 120) - 60; c.fillStyle = col; c.fillRect(Math.round(x), base - bh, bw, bh); c.fillStyle = neon[i % neon.length]; c.fillRect(Math.round(x), base - bh, bw, 2); for (let wy = 8; wy < bh - 6; wy += 10) for (let wx = 5; wx < bw - 6; wx += 9) if ((wx + wy + i) % 3) c.fillRect(Math.round(x) + wx, base - bh + wy, 3, 4); } }
+  function record(juego, valor, mayor = true) { const m = guardado.get('rec', {}), v = m[juego], mejor = v == null || (mayor ? valor > v : valor < v); if (mejor && valor > 0) { m[juego] = valor; guardado.set('rec', m); } if (P_.guardarJuego) P_.guardarJuego(juego, valor); if (window.juegos2 && window.juegos2.alTerminar) window.juegos2.alTerminar(); return { mejor: mejor && valor > 0, rec: m[juego] == null ? null : m[juego] }; }
+  const recDe = j => guardado.get('rec', {})[j];
+  function cartelFin(c, W, H, l1, l2, nuevo) { c.fillStyle = 'rgba(11,16,48,.78)'; c.fillRect(0, 0, W, H); T(c, l1, W / 2, H / 2 - 44, 20, AMA); T(c, l2, W / 2, H / 2 - 8, 11, '#FFFFFF'); if (nuevo) T(c, '¡NUEVO RÉCORD!', W / 2, H / 2 + 22, 11, ROSA); T(c, 'TOCÁ PARA JUGAR OTRA VEZ', W / 2, H / 2 + 58, 8, CIAN); }
+
+  /* =================== PIXEL DASH ===================
+     La cabeza de tu pixelito avanza sola: tocá para saltar. El recorrido cambia cada día y es el mismo para todos. */
+  function dash() {
+    const J = abrir('⚡ PIXEL DASH', 'dash', 300), { c, W, H } = J, m = yo(), cab = cabeza(m.L, m.acc, 30), SUELO = 232, TAM = 30, G = 2700, VY = -770;
+    let rnd, obs, hasta, x, y, vy, rot, enSuelo, estado, part, muerto, t0 = performance.now(), apretado = false, intentos = 0;
+    const vel = d => 250 + Math.min(120, d / 55);
+    function generar() { while (hasta < x + 900) { const v = vel(hasta), r = rnd(), sep = v * (0.62 + rnd() * 0.55); hasta += sep;
+        if (r < 0.34) { const n = 1 + Math.floor(rnd() * (hasta > 2500 ? 3 : 2)); for (let k = 0; k < n; k++) obs.push({ t: 'p', x: hasta + k * 26 }); hasta += n * 26; }
+        else if (r < 0.56) { const n = 1 + Math.floor(rnd() * 3); obs.push({ t: 'b', x: hasta, w: n * 30, h: 30 }); if (rnd() < 0.5) obs.push({ t: 'p', x: hasta + n * 30 + v * 0.42 }); hasta += n * 30 + v * 0.45; }
+        else if (r < 0.74) { const x2 = hasta + 40 + v * 0.38; obs.push({ t: 'b', x: hasta, w: 40, h: 30 }, { t: 'b', x: x2, w: 90, h: 30 }); for (let sx = hasta + 44; sx < x2 - 26; sx += 26) obs.push({ t: 'p', x: sx }); hasta = x2 + 90; }
+        else if (r < 0.88) { obs.push({ t: 'p', x: hasta }, { t: 'p', x: hasta + v * 0.5 }, { t: 'p', x: hasta + v * 1.0 }); hasta += v * 1.05; }
+        else { obs.push({ t: 'b', x: hasta, w: 120, h: 30 }, { t: 'p', x: hasta + 52, y: 30 }); hasta += 150; } } }
+    function empezar() { rnd = semilla('dash-' + diaPy()); obs = []; hasta = 520; x = 0; y = SUELO - TAM; vy = 0; rot = 0; enSuelo = true; part = []; muerto = 0; estado = intentos ? 'juega' : 'espera'; generar(); }
+    const saltar = () => { if (enSuelo && estado === 'juega') { vy = VY; enSuelo = false; nota(520, 0.07, 'square', 0.04); } };
+    const toca = () => { audio(); if (estado === 'espera') { estado = 'juega'; saltar(); } else if (estado === 'fin') { if (performance.now() - muerto > 450) { intentos++; empezar(); } } else saltar(); };
+    J.cv.onpointerdown = e => { e.preventDefault(); apretado = true; toca(); }; J.cv.onpointerup = J.cv.onpointercancel = J.cv.onpointerleave = () => { apretado = false; };
+    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) toca(); } }; addEventListener('keydown', tecla);
+    function morir() { estado = 'fin'; muerto = performance.now(); pierde(); for (let k = 0; k < 22; k++) part.push({ x: 80 + TAM / 2, y: y + TAM / 2, vx: (Math.random() - 0.3) * 320, vy: -Math.random() * 380, v: 1, col: [ROSA, CIAN, AMA, '#FFFFFF'][k % 4] }); const mts = Math.floor(x / 30), r = record('dash', mts); fin = { mts, ...r }; pintaInfo(); }
+    let fin = null; const pintaInfo = () => { const r = recDe('dash'); J.info.textContent = `Tocá para saltar · Récord: ${r ? r + ' m' : '—'} · El recorrido cambia cada día`; };
+    empezar(); pintaInfo();
+    let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      if (estado === 'juega') { const v = vel(x); x += v * dt; vy += G * dt; y += vy * dt; if (apretado) saltar();
+        let piso = SUELO - TAM; const px0 = x + 80 + 4, px1 = x + 80 + TAM - 4;
+        for (const o of obs) { if (o.x > px1 + 40 || o.x + (o.w || 26) < px0 - 40) continue;
+          if (o.t === 'b') { const arriba = SUELO - o.h; if (px1 > o.x && px0 < o.x + o.w) { if (y + TAM <= arriba + 14 && vy >= 0) piso = Math.min(piso, arriba - TAM); else if (y + TAM > arriba + 14) { morir(); break; } } }
+          else { const sy = SUELO - (o.y || 0); if (px1 > o.x + 7 && px0 < o.x + 19 && y + TAM > sy - 20 && y < sy) { morir(); break; } } }
+        if (estado === 'juega') { if (y >= piso) { if (!enSuelo && vy > 200) for (let k = 0; k < 4; k++) part.push({ x: 80 + TAM / 2, y: piso + TAM, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 90, v: 0.5, col: CIAN }); y = piso; vy = 0; enSuelo = true; rot = Math.round(rot / (Math.PI / 2)) * (Math.PI / 2); } else { enSuelo = false; rot += dt * 9.5; }
+          if (Math.random() < 0.6) part.push({ x: 80, y: y + TAM - 4 - Math.random() * 10, vx: -v * 0.5, vy: (Math.random() - 0.5) * 30, v: 0.4, col: [ROSA, CIAN][part.length % 2] }); generar(); if (obs.length > 80) obs = obs.filter(o => o.x > x - 200); } }
+      // dibujo
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0B1030'); g.addColorStop(1, '#3A1A5C'); c.fillStyle = g; c.fillRect(0, 0, W, H); estrellas(c, W, 150, t);
+      siluetas(c, W, SUELO, x, 0.12, '#1A1F4A', ['#2B3A8C', '#5A2A7A']); siluetas(c, W, SUELO, x + 300, 0.3, '#232B6A', [CIAN, ROSA]);
+      c.fillStyle = '#141A3C'; c.fillRect(0, SUELO, W, H - SUELO); c.fillStyle = CIAN; c.fillRect(0, SUELO, W, 3); c.fillStyle = 'rgba(53,224,255,.25)'; for (let k = 0; k < 9; k++) { const gx = ((k * 50 - x) % 450 + 450) % 450 - 40; c.fillRect(gx, SUELO + 3, 2, H - SUELO); } c.fillRect(0, SUELO + 26, W, 2);
+      for (const o of obs) { const sx = o.x - x; if (sx < -140 || sx > W + 20) continue;
+        if (o.t === 'b') { c.fillStyle = INK; c.fillRect(sx - 2, SUELO - o.h - 2, o.w + 4, o.h + 2); c.fillStyle = '#1E2A6A'; c.fillRect(sx, SUELO - o.h, o.w, o.h); c.fillStyle = CIAN; c.fillRect(sx, SUELO - o.h, o.w, 4); c.fillStyle = 'rgba(53,224,255,.35)'; for (let k = 6; k < o.w - 6; k += 12) c.fillRect(sx + k, SUELO - o.h + 10, 6, 6); }
+        else { const sy = SUELO - (o.y || 0); c.fillStyle = INK; c.beginPath(); c.moveTo(sx - 2, sy); c.lineTo(sx + 13, sy - 29); c.lineTo(sx + 28, sy); c.fill(); c.fillStyle = ROSA; c.beginPath(); c.moveTo(sx + 2, sy); c.lineTo(sx + 13, sy - 23); c.lineTo(sx + 24, sy); c.fill(); c.fillStyle = '#FF9CBD'; c.fillRect(sx + 11, sy - 14, 3, 6); } }
+      part = part.filter(p => (p.v -= dt) > 0); for (const p of part) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; c.globalAlpha = Math.min(1, p.v * 2.5); c.fillStyle = p.col; c.fillRect(p.x, p.y, 5, 5); } c.globalAlpha = 1;
+      if (estado !== 'fin') { c.save(); c.translate(80 + TAM / 2, y + TAM / 2); c.rotate(rot); c.fillStyle = INK; c.fillRect(-TAM / 2 - 2, -TAM / 2 - 2, TAM + 4, TAM + 4); c.fillStyle = '#FFE9C8'; c.fillRect(-TAM / 2, -TAM / 2, TAM, TAM); c.drawImage(cab, -TAM / 2, -TAM / 2); c.restore(); }
+      T(c, Math.floor(x / 30) + ' m', W - 12, 20, 12, '#FFFFFF', 'right');
+      if (estado === 'espera') { T(c, 'PIXEL DASH', W / 2, 96, 20, AMA); T(c, 'TOCÁ PARA SALTAR', W / 2, 132, 9, '#FFFFFF'); T(c, 'DEJÁ APRETADO PARA SEGUIR SALTANDO', W / 2, 152, 6, CIAN); }
+      if (estado === 'fin' && now - muerto > 350) cartelFin(c, W, H, fin.mts + ' m', 'RÉCORD ' + (fin.rec || 0) + ' m', fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
+  /* =================== SALTO DE MANZANAS ===================
+     Dejá apretado para cargar el salto y soltá: hay que caer en el techo siguiente. Cada vez hay menos tiempo. */
+  function salto() {
+    const J = abrir('🏙️ SALTO DE MANZANAS', 'salto', 440), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), TECHO = 300;
+    let rnd, ed, px, cam, carga, cargando, salta, puntos, racha, estado, tiempo, tMax, msg, fin = null, muerto = 0, t0 = performance.now();
+    const nuevoEd = prev => { const dif = Math.min(1, puntos / 30), hueco = 36 + rnd() * (70 + dif * 60), w = Math.max(30, 86 - dif * 44 - rnd() * 22); return { x: prev.x + prev.w + hueco, w, col: ['#1E2A6A', '#2A1E6A', '#16365E', '#3A1A5C'][Math.floor(rnd() * 4)], alt: rnd() }; };
+    function empezar() { rnd = semilla('salto-' + diaPy()); puntos = 0; racha = 0; ed = [{ x: 40, w: 80, col: '#1E2A6A', alt: 0.5 }]; for (let k = 0; k < 4; k++) ed.push(nuevoEd(ed[ed.length - 1])); px = ed[0].x + ed[0].w / 2; cam = 0; carga = 0; cargando = false; salta = null; tMax = 4.2; tiempo = tMax; msg = null; estado = 'espera'; }
+    const pintaInfo = () => { const r = recDe('salto'); J.info.textContent = `Dejá apretado para cargar y soltá · Récord: ${r ? r + ' techos' : '—'}`; };
+    function caer() { estado = 'cae'; muerto = performance.now(); pierde(); const r = record('salto', puntos); fin = { puntos, ...r }; pintaInfo(); }
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 900) empezar(); return; } if (estado === 'espera') estado = 'juega'; if (estado === 'juega' && !salta) { cargando = true; carga = 0; } };
+    J.cv.onpointerup = J.cv.onpointercancel = () => { if (!cargando || estado !== 'juega') return; cargando = false; const d = 34 + carga * 230; salta = { x0: px, d, t: 0, dur: 0.36 + carga * 0.2 }; nota(420 + carga * 400, 0.1, 'square', 0.04); };
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      let py = TECHO, brazos = '';
+      if (estado === 'juega') { if (cargando) carga = Math.min(1, carga + dt / 1.05); if (!salta) { tiempo -= dt; if (tiempo <= 0) { msg = { s: '¡SE ACABÓ EL TIEMPO!', v: 1.2, col: ROSA }; caer(); } }
+        if (salta) { salta.t += dt / salta.dur; const q = Math.min(1, salta.t); px = salta.x0 + salta.d * q; py = TECHO - Math.sin(q * Math.PI) * (50 + salta.d * 0.28); brazos = 'up';
+          if (q >= 1) { const e = ed.find(b => px >= b.x + 3 && px <= b.x + b.w - 3 && b !== ed[0]); salta = null;
+            if (e) { const centro = Math.abs(px - (e.x + e.w / 2)) < 7; racha = centro ? racha + 1 : 0; puntos += centro ? 2 : 1; msg = centro ? { s: racha > 1 ? `¡PERFECTO x${racha}!` : '¡PERFECTO!', v: 1, col: AMA } : null; centro ? sube() : nota(660, 0.08, 'square', 0.05);
+              while (ed[0] !== e) ed.shift(); while (ed.length < 5) ed.push(nuevoEd(ed[ed.length - 1])); tMax = Math.max(1.5, 4.2 - puntos * 0.085); tiempo = tMax; carga = 0; }
+            else if (px <= ed[0].x + ed[0].w - 3) { carga = 0; } else caer(); } } }
+      if (estado === 'cae') { py = TECHO + Math.min(260, ((now - muerto) / 1000) ** 2 * 900); if (now - muerto > 800) estado = 'fin'; }
+      cam += (px - 90 - cam) * Math.min(1, dt * 7);
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0B1030'); g.addColorStop(0.7, '#3A1A5C'); g.addColorStop(1, '#FF3D7F'); c.fillStyle = g; c.fillRect(0, 0, W, H); estrellas(c, W, 220, t);
+      c.fillStyle = '#FFB84D'; c.fillRect(264, 60, 46, 46); c.fillStyle = '#FF9F1C'; c.fillRect(264, 76, 46, 6); c.fillRect(264, 92, 46, 5);
+      siluetas(c, W, H, cam, 0.15, '#1A1F4A', ['#2B3A8C', '#5A2A7A']);
+      for (const b of ed) { const sx = b.x - cam; if (sx > W + 10 || sx + b.w < -10) continue; c.fillStyle = INK; c.fillRect(sx - 3, TECHO - 3, b.w + 6, H); c.fillStyle = b.col; c.fillRect(sx, TECHO, b.w, H); c.fillStyle = CIAN; c.fillRect(sx, TECHO, b.w, 5); c.fillStyle = AMA; c.fillRect(sx + b.w / 2 - 4, TECHO, 8, 5);
+        for (let wy = 16; wy < H - TECHO; wy += 16) for (let wx = 7; wx < b.w - 9; wx += 13) { c.fillStyle = (wx * 3 + wy + Math.floor(b.alt * 9)) % 4 ? 'rgba(53,224,255,.55)' : AMA; c.fillRect(sx + wx, TECHO + wy, 6, 8); } }
+      if (cargando || (estado === 'juega' && !salta && carga > 0)) { const d = 34 + carga * 230; c.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 1; k <= 8; k++) { const q = k / 8; c.fillRect(px - cam + d * q - 2, TECHO - Math.sin(q * Math.PI) * (50 + d * 0.28) - 20, 4, 4); } }
+      c.drawImage(spr, Math.round(px - cam - 16), Math.round(py - 60 - 16 + (cargando ? carga * 5 : 0)), 32, 76 - (cargando ? carga * 5 : 0));
+      if (estado === 'juega' && !salta) { c.fillStyle = INK; c.fillRect(18, 44, W - 36, 14); c.fillStyle = tiempo / tMax < 0.3 ? ROSA : VERDE; c.fillRect(20, 46, (W - 40) * Math.max(0, tiempo / tMax), 10); }
+      if (cargando) { c.fillStyle = INK; c.fillRect(px - cam - 27, py - 96, 54, 12); c.fillStyle = AMA; c.fillRect(px - cam - 25, py - 94, 50 * carga, 8); }
+      T(c, String(puntos), W / 2, 24, 18, '#FFFFFF');
+      if (msg && (msg.v -= dt) > 0) T(c, msg.s, W / 2, 110, 12, msg.col);
+      if (estado === 'espera') { T(c, 'SALTO DE MANZANAS', W / 2, 150, 15, AMA); T(c, 'DEJÁ APRETADO Y SOLTÁ', W / 2, 182, 9, '#FFFFFF'); T(c, 'CAÉ EN EL MEDIO: VALE DOBLE', W / 2, 202, 7, CIAN); }
+      if (estado === 'fin') cartelFin(c, W, H, fin.puntos + ' TECHOS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
+  /* =================== CARRERA DE AUTOS VOLADORES ===================
+     Tres carriles, tráfico de frente, cada vez más rápido. Tocá a la izquierda o a la derecha (o deslizá) para cambiar de carril. */
+  function carrera() {
+    const J = abrir('🚀 CARRERA VOLADORA', 'carrera', 480), { c, W, H } = J, m = yo(), cab = cabeza(m.L, m.acc, 30), HOR = 150, BASE = 440;
+    let carril, cf, autos, dist, vel, sigFila, estado, muerto = 0, fin = null, t0 = performance.now(), toqueX = null, part = [], ultHueco = 1;
+    const prof = z => { const q = Math.pow(1 - z, 1.9); return { y: HOR + (BASE - HOR) * q, s: 0.12 + 0.88 * q }; }, xDe = (l, s) => W / 2 + (l - 1) * 104 * s;
+    function empezar() { carril = 1; cf = 1; autos = []; dist = 0; vel = 0.55; sigFila = 0.6; estado = 'espera'; part = []; ultHueco = 1; }
+    const pintaInfo = () => { const r = recDe('carrera'); J.info.textContent = `Tocá a la izquierda o a la derecha para cambiar de carril · Récord: ${r ? r + ' m' : '—'}`; };
+    const mover = d => { if (estado !== 'juega') return; const n = Math.max(0, Math.min(2, carril + d)); if (n !== carril) { carril = n; nota(d > 0 ? 620 : 520, 0.06, 'square', 0.04); } };
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); const [x] = J.pos(e); toqueX = x; if (estado === 'fin') { if (performance.now() - muerto > 600) empezar(); return; } if (estado === 'espera') { estado = 'juega'; return; } };
+    J.cv.onpointerup = e => { if (toqueX == null || estado !== 'juega') { toqueX = null; return; } const [x] = J.pos(e), dx = x - toqueX; mover(Math.abs(dx) > 24 ? Math.sign(dx) : toqueX < W / 2 ? -1 : 1); toqueX = null; };
+    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (e.code === 'ArrowLeft') mover(-1); else if (e.code === 'ArrowRight') mover(1); else if (e.code === 'Space' && estado !== 'juega') J.cv.onpointerdown({ preventDefault() {}, clientX: 0, clientY: 0 }); }; addEventListener('keydown', tecla);
+    const COLS = [ROSA, AMA, '#FFFFFF', VERDE, '#FF9F1C', '#9B51E0'];
+    function auto(x, y, s, col, yo2) { const w = 62 * s, h = 34 * s; c.fillStyle = 'rgba(53,224,255,.45)'; c.fillRect(x - w * 0.42, y + h * 0.18, w * 0.84, 5 * s); c.fillStyle = INK; c.fillRect(x - w / 2 - 2 * s, y - h - 2 * s, w + 4 * s, h + 4 * s); c.fillStyle = col; c.fillRect(x - w / 2, y - h, w, h); c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(x - w / 2, y - h * 0.35, w, h * 0.35);
+      c.fillStyle = '#CFF0FF'; c.fillRect(x - w * 0.3, y - h * 0.95, w * 0.6, h * 0.42); c.fillStyle = yo2 ? ROSA : '#FFF59D'; c.fillRect(x - w / 2 + 3 * s, y - h * 0.3, 9 * s, 6 * s); c.fillRect(x + w / 2 - 12 * s, y - h * 0.3, 9 * s, 6 * s); }
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      if (estado === 'juega') { vel = Math.min(1.75, vel + dt * 0.017); dist += vel * dt * 120; cf += (carril - cf) * Math.min(1, dt * 14);
+        sigFila -= dt; if (sigFila <= 0) { sigFila = Math.max(0.36, 0.95 - vel * 0.32) * (0.85 + Math.random() * 0.4); let hueco = ultHueco + Math.floor(Math.random() * 3) - 1; hueco = Math.max(0, Math.min(2, hueco)); ultHueco = hueco; const dos = Math.random() < Math.min(0.75, 0.25 + vel * 0.25); const libres = [0, 1, 2].filter(l => l !== hueco), pon = dos ? libres : [libres[Math.floor(Math.random() * 2)]]; for (const l of pon) autos.push({ l, z: 1, col: COLS[Math.floor(Math.random() * COLS.length)] }); }
+        for (const a of autos) { a.z -= vel * dt * 0.62; if (a.z < 0.075 && a.z > -0.03 && Math.abs(cf - a.l) < 0.55) { estado = 'fin'; muerto = now; pierde(); const mts = Math.floor(dist), r = record('carrera', mts); fin = { mts, ...r }; pintaInfo(); for (let k = 0; k < 24; k++) part.push({ x: xDe(cf, 1), y: BASE - 20, vx: (Math.random() - 0.5) * 380, vy: -Math.random() * 380, v: 1, col: [ROSA, AMA, CIAN, '#FFFFFF'][k % 4] }); break; } }
+        autos = autos.filter(a => a.z > -0.08); }
+      const g = c.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, '#0B1030'); g.addColorStop(1, '#5A2A7A'); c.fillStyle = g; c.fillRect(0, 0, W, HOR); estrellas(c, W, HOR, t); c.fillStyle = '#FFB84D'; c.fillRect(W / 2 - 26, HOR - 62, 52, 52);
+      siluetas(c, W, HOR, t * 0.02, 0.2, '#1A1F4A', [CIAN, ROSA]);
+      c.fillStyle = '#141A3C'; c.fillRect(0, HOR, W, H - HOR);
+      c.fillStyle = '#1B2450'; c.beginPath(); c.moveTo(xDe(-0.5, 0.12), HOR); c.lineTo(xDe(2.5, 0.12), HOR); c.lineTo(xDe(2.5, 1.15), H); c.lineTo(xDe(-0.5, 1.15), H); c.fill();
+      for (let k = 0; k < 14; k++) { const z = ((k / 14 + (dist / 260) % (1 / 14)) % 1), p = prof(1 - z); for (const l of [-0.5, 0.5, 1.5, 2.5]) { const borde = l < 0 || l > 2; c.fillStyle = borde ? (k % 2 ? ROSA : CIAN) : 'rgba(255,255,255,.7)'; c.fillRect(xDe(l, p.s) - 2 * p.s, p.y, 4 * p.s + 1, (borde ? 16 : 12) * p.s + 1); } }
+      autos.sort((a, b) => b.z - a.z); for (const a of autos) { if (a.z > 1 || a.z < -0.06) continue; const p = prof(Math.max(0, a.z)); auto(xDe(a.l, p.s), p.y + 6 * p.s + (a.z < 0 ? -a.z * 900 : 0), p.s, a.col, false); }
+      if (estado !== 'fin') { const px = xDe(cf, 1), py = BASE + Math.sin(t / 130) * 3; auto(px, py, 1, CIAN, true); c.fillStyle = INK; c.fillRect(px - 17, py - 62, 34, 34); c.fillStyle = '#FFE9C8'; c.fillRect(px - 15, py - 60, 30, 30); c.drawImage(cab, px - 15, py - 60); c.fillStyle = 'rgba(255,61,127,.8)'; c.fillRect(px - 20, py + 4, 12, 8 + Math.random() * 8); c.fillRect(px + 8, py + 4, 12, 8 + Math.random() * 8); }
+      part = part.filter(p => (p.v -= dt) > 0); for (const p of part) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 800 * dt; c.fillStyle = p.col; c.fillRect(p.x, p.y, 6, 6); }
+      T(c, Math.floor(dist) + ' m', W - 12, 22, 12, '#FFFFFF', 'right'); T(c, 'x' + (vel / 0.55).toFixed(1), 12, 22, 9, AMA, 'left');
+      if (estado === 'espera') { T(c, 'CARRERA VOLADORA', W / 2, 210, 15, AMA); T(c, 'TOCÁ IZQUIERDA O DERECHA', W / 2, 242, 8, '#FFFFFF'); T(c, 'TOCÁ PARA ARRANCAR', W / 2, 264, 8, CIAN); }
+      if (estado === 'fin' && now - muerto > 450) cartelFin(c, W, H, fin.mts + ' m', 'RÉCORD ' + (fin.rec || 0) + ' m', fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
+  /* =================== ENCONTRÁ AL PIXELITO ===================
+     La plaza se llena de vecinos reales: buscá al que te piden y tocalo. 45 segundos; cada acierto suma tiempo. */
+  function buscar() {
+    const J = abrir('🔎 ENCONTRÁ AL PIXELITO', 'buscar', 480), { c, W, H } = J;
+    let lista = ((P_.pixelitos && P_.pixelitos()) || (P_.demoInfo && P_.demoInfo().pixelitos) || []).filter(p => p && p.L);
+    if (lista.length < 8) lista = lista.concat((P_.HOME_LOOKS || []).map((L, i) => ({ handle: '@pixelito' + (i + 1), L, acc: '' })));
+    const propio = yo().name; lista = lista.filter(p => p.handle !== propio);
+    let gente, meta, puntos, tiempo, estado, flash, fin = null, muerto = 0, t0 = performance.now(), ronda = 0;
+    const TOP = 96;
+    function nuevaRonda() { ronda++; const n = Math.min(lista.length, 6 + puntos * 3, 44), pool = lista.slice().sort(() => Math.random() - 0.5).slice(0, n); meta = pool[Math.floor(Math.random() * pool.length)];
+      gente = pool.map(p => ({ p, x: 24 + Math.random() * (W - 48), y: TOP + 74 + Math.random() * (H - TOP - 84), vx: (Math.random() - 0.5) * (puntos >= 3 ? 26 + puntos * 2 : 0), vy: (Math.random() - 0.5) * (puntos >= 3 ? 14 + puntos : 0), fase: Math.random() * 6, mal: 0 })); }
+    function empezar() { puntos = 0; tiempo = 45; estado = 'espera'; flash = null; ronda = 0; nuevaRonda(); }
+    const pintaInfo = () => { const r = recDe('buscar'); J.info.textContent = `Tocá al vecino que te piden · Récord: ${r ? r + ' encontrados' : '—'}`; };
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') { estado = 'juega'; return; }
+      const [x, y] = J.pos(e); const cand = gente.filter(g => Math.abs(x - g.x) < 19 && y > g.y - 66 && y < g.y + 6).sort((a, b) => b.y - a.y)[0]; if (!cand) return;
+      if (cand.p === meta) { puntos++; tiempo = Math.min(60, tiempo + 3); sube(); flash = { col: 'rgba(0,230,118,.35)', v: 0.25, s: '+3 s', x: cand.x, y: cand.y - 70 }; nuevaRonda(); }
+      else { tiempo = Math.max(0, tiempo - 3); cand.mal = 0.5; nota(160, 0.2, 'sawtooth', 0.07); flash = { col: 'rgba(255,61,127,.3)', v: 0.25, s: '-3 s', x: cand.x, y: cand.y - 70 }; } };
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      if (estado === 'juega') { tiempo -= dt; if (tiempo <= 0) { tiempo = 0; estado = 'fin'; muerto = now; const r = record('buscar', puntos); fin = { puntos, ...r }; pintaInfo(); r.mejor ? sube() : pierde(); }
+        for (const g of gente) { g.x += g.vx * dt; g.y += g.vy * dt; if (g.x < 20 || g.x > W - 20) g.vx *= -1; if (g.y < TOP + 70 || g.y > H - 8) g.vy *= -1; g.x = Math.max(20, Math.min(W - 20, g.x)); g.y = Math.max(TOP + 70, Math.min(H - 8, g.y)); if (g.mal > 0) g.mal -= dt; } }
+      for (let yy = TOP; yy < H; yy += 30) for (let xx = 0; xx < W; xx += 30) { c.fillStyle = ((xx + yy - TOP) / 30) % 2 ? '#FFE14D' : '#FFD23F'; c.fillRect(xx, yy, 30, 30); } c.fillStyle = '#FF5C93'; c.fillRect(0, TOP, W, 8); c.fillRect(0, H - 8, W, 8); c.fillRect(0, TOP, 8, H); c.fillRect(W - 8, TOP, 8, H); c.fillRect(W / 2 - 15, TOP, 30, H); c.fillRect(0, (TOP + H) / 2 - 15, W, 30);
+      c.fillStyle = '#35E0FF'; c.fillRect(W / 2 - 34, (TOP + H) / 2 - 34, 68, 68); c.fillStyle = '#8FF0FF'; c.fillRect(W / 2 - 22, (TOP + H) / 2 - 22, 44, 44); c.fillStyle = '#FFFFFF'; c.fillRect(W / 2 - 4, (TOP + H) / 2 - 14 - Math.abs(Math.sin(t / 300)) * 8, 8, 20);
+      gente.sort((a, b) => a.y - b.y); for (const g of gente) { const s = sprite(g.p.L, g.p.acc, 2), bob = g.vx || g.vy ? Math.abs(Math.sin(t / 140 + g.fase)) * 3 : 0, sh = g.mal > 0 ? Math.sin(t / 20) * 4 : 0; c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(g.x - 12, g.y - 3, 24, 5); c.drawImage(s, Math.round(g.x - 16 + sh), Math.round(g.y - 76 - bob)); if (g.mal > 0) T(c, '✖', g.x, g.y - 78, 12, ROSA); }
+      c.fillStyle = INK; c.fillRect(0, 0, W, TOP); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, TOP - 4);
+      if (estado !== 'espera') { const s = sprite(meta.L, meta.acc, 2); c.fillStyle = '#FFFFFF'; c.fillRect(10, 8, 52, 76); c.fillStyle = '#CFF0FF'; c.fillRect(13, 11, 46, 70); c.drawImage(s, 20, 10); T(c, 'BUSCÁ A', 72, 22, 8, AMA, 'left'); let h = meta.handle, sz = 11; c.font = `${sz}px "Press Start 2P", monospace`; while (c.measureText(h).width > 190 && sz > 6) { sz--; c.font = `${sz}px "Press Start 2P", monospace`; } T(c, h, 72, 44, sz, '#FFFFFF', 'left'); T(c, '✔ ' + puntos, 72, 70, 10, VERDE, 'left');
+        c.fillStyle = INK; c.fillRect(W - 92, 58, 82, 22); c.fillStyle = tiempo < 10 ? ROSA : CIAN; c.fillRect(W - 90, 60, 78 * Math.min(1, tiempo / 45), 18); T(c, Math.ceil(tiempo) + ' s', W - 51, 30, 14, tiempo < 10 ? ROSA : '#FFFFFF'); }
+      if (flash && (flash.v -= dt) > 0) { c.fillStyle = flash.col; c.fillRect(0, TOP, W, H - TOP); T(c, flash.s, flash.x, flash.y, 12, '#FFFFFF'); }
+      if (estado === 'espera') { c.fillStyle = 'rgba(11,16,48,.78)'; c.fillRect(0, 0, W, H); T(c, 'ENCONTRÁ', W / 2, 180, 20, AMA); T(c, 'AL PIXELITO', W / 2, 212, 20, AMA); T(c, 'TE MUESTRO A UN VECINO:', W / 2, 256, 8, '#FFFFFF'); T(c, 'BUSCALO EN LA PLAZA Y TOCALO', W / 2, 276, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 316, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.puntos + ' ENCONTRADOS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
+
+  /* =================== JUEGOS DE LOS DÍAS ===================
+     Cada uno nace de lo que hicieron los pixelitos en un Reel. Un mismo juego sirve para varios días (ver POR_ACCION). */
+  function vecinos(n, sem) {
+    let l = ((P_.pixelitos && P_.pixelitos()) || (P_.demoInfo && P_.demoInfo().pixelitos) || []).filter(p => p && p.L);
+    if (l.length < n + 2) l = l.concat((P_.HOME_LOOKS || []).map((L, i) => ({ handle: '@pixelito' + (i + 1), L, acc: '' })));
+    const propio = yo().name, r = semilla(sem + diaPy());
+    return l.filter(p => p.handle !== propio).map(p => [r(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, n);
+  }
+  const velo = (c, W, H) => { c.fillStyle = 'rgba(11,16,48,.78)'; c.fillRect(0, 0, W, H); };
+
+  /* ---------- CARRERA DE NADO: tocá izquierda y derecha, alternando, lo más rápido que puedas ---------- */
+  function nado() {
+    const J = abrir('🏊 CARRERA DE NADO', 'nado', 480), { c, W, H } = J, m = yo(), riv = vecinos(3, 'nado'), cabs = [cabeza(m.L, m.acc, 26)].concat(riv.map(p => cabeza(p.L, p.acc, 26)));
+    const META = 50, TOP = 78, FONDO = 404, CX = [135, 45, 225, 315];
+    let estado, nad, tiempo, ultimo, muerto = 0, fin = null, puesto, t0 = performance.now();
+    function empezar() { const r = semilla('nadov' + diaPy()); nad = [{ d: 0, v: 0, br: 0 }].concat(riv.map((p, i) => ({ d: 0, v: 0, base: 2.6 + i * 0.32 + r() * 0.12, fase: r() * 6, br: 0, fin: 0 }))); tiempo = 0; ultimo = ''; estado = 'espera'; fin = null; puesto = 1; }
+    const pintaInfo = () => { const r = recDe('nado'); J.info.textContent = `Tocá izquierda y derecha, una y una · Mejor tiempo: ${r ? (r / 10).toFixed(1) + ' s' : '—'}`; };
+    function brazada(lado) { const yoN = nad[0]; if (lado === ultimo) { yoN.v *= 0.6; nota(150, 0.08, 'sawtooth', 0.05); } else { yoN.v = Math.min(5.4, yoN.v + 0.62); yoN.br++; nota(lado === 'L' ? 520 : 620, 0.04, 'square', 0.03); } ultimo = lado; }
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') { estado = 'juega'; sube(); return; } brazada(J.pos(e)[0] < W / 2 ? 'L' : 'R'); };
+    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (estado !== 'juega') return; if (e.key === 'ArrowLeft') brazada('L'); if (e.key === 'ArrowRight') brazada('R'); }; addEventListener('keydown', tecla);
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      if (estado === 'juega') { tiempo += dt; const yoN = nad[0]; yoN.v *= Math.exp(-1.1 * dt); yoN.d += yoN.v * dt;
+        for (let i = 1; i < 4; i++) { const n = nad[i]; if (n.d >= META) continue; n.v = n.base * (0.92 + 0.08 * Math.sin(tiempo * 1.3 + n.fase)) * Math.min(1, tiempo / 0.8); n.d += n.v * dt; n.br = tiempo * n.base * 1.6; if (n.d >= META) { n.d = META; n.fin = tiempo; } }
+        if (yoN.d >= META || tiempo > 90) { yoN.d = Math.min(META, yoN.d); puesto = 1 + nad.slice(1).filter(n => n.fin).length; estado = 'fin'; muerto = now; const dec = Math.round(tiempo * 10), r = tiempo > 90 ? { mejor: false, rec: recDe('nado') } : record('nado', dec, false); fin = { dec, ...r }; pintaInfo(); puesto === 1 ? sube() : pierde(); } }
+      // pileta
+      c.fillStyle = '#0E6FB0'; c.fillRect(0, 0, W, H); c.fillStyle = '#1FA8E0'; c.fillRect(0, TOP - 26, W, FONDO - TOP + 60);
+      for (let yy = TOP - 20; yy < FONDO + 30; yy += 22) for (let xx = 0; xx < W; xx += 40) { c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(xx + ((yy / 22) % 2) * 20 + Math.sin(t / 500 + yy) * 5, yy, 16, 3); }
+      for (let i = 1; i < 4; i++) for (let yy = TOP - 26; yy < FONDO + 34; yy += 12) { c.fillStyle = (yy / 12 | 0) % 2 ? '#FFFFFF' : '#FF3D7F'; c.fillRect(i * 90 - 2, yy, 4, 8); }
+      c.fillStyle = '#FFE14D'; c.fillRect(0, TOP - 30, W, 6); for (let xx = 0; xx < W; xx += 16) { c.fillStyle = (xx / 16) % 2 ? '#14121F' : '#FFFFFF'; c.fillRect(xx, TOP - 24, 16, 6); }
+      c.fillStyle = '#C8D4E8'; c.fillRect(0, FONDO + 34, W, H - FONDO - 34); for (let i = 0; i < 4; i++) { c.fillStyle = i === 0 ? '#FFE14D' : '#FFFFFF'; c.fillRect(CX[i] - 26, FONDO + 34, 52, 10); }
+      for (let i = 0; i < 4; i++) { const n = nad[i], x = CX[i], y = FONDO - n.d / META * (FONDO - TOP), b = Math.floor(n.br) % 2, mov = n.v > 0.3;
+        c.fillStyle = 'rgba(255,255,255,.55)'; if (mov) { c.fillRect(x - 12, y + 26 + (t / 60 % 6), 5, 5); c.fillRect(x + 7, y + 30 + (t / 50 % 6), 5, 5); }
+        c.fillStyle = '#FFFFFF'; c.fillRect(x + (b ? -20 : 14), y - (mov ? 4 : -6), 6, 14); c.fillRect(x + (b ? 14 : -20), y + 8, 6, 12);
+        c.drawImage(cabs[i], x - 13, Math.round(y - 13)); if (i === 0) { c.fillStyle = AMA; c.fillRect(x - 3, y - 24, 6, 6); } }
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, tiempo.toFixed(1) + ' s', 12, 19, 12, '#FFFFFF', 'left'); T(c, Math.min(META, Math.floor(nad[0].d)) + '/' + META + ' m', W - 12, 19, 10, AMA, 'right');
+      if (estado === 'juega') { const sig = ultimo === 'L' ? 'R' : ultimo === 'R' ? 'L' : ''; c.globalAlpha = 0.85; c.fillStyle = sig === 'R' ? '#16224A' : ROSA; c.fillRect(8, H - 38, W / 2 - 12, 32); c.fillStyle = sig === 'L' ? '#16224A' : CIAN; c.fillRect(W / 2 + 4, H - 38, W / 2 - 12, 32); c.globalAlpha = 1; T(c, '◀ IZQ', W / 4, H - 21, 10, '#FFFFFF'); T(c, 'DER ▶', W * 3 / 4, H - 21, 10, '#FFFFFF'); }
+      if (estado === 'espera') { velo(c, W, H); T(c, 'CARRERA', W / 2, 170, 22, AMA); T(c, 'DE NADO', W / 2, 204, 22, AMA); T(c, 'TOCÁ IZQUIERDA Y DERECHA', W / 2, 250, 8, '#FFFFFF'); T(c, 'UNA Y UNA, BIEN RÁPIDO', W / 2, 270, 8, '#FFFFFF'); T(c, 'DOS VECES EL MISMO LADO TE FRENA', W / 2, 290, 7, '#FFFFFF'); T(c, 'TOCÁ PARA LARGAR', W / 2, 330, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, ['¡1.º PUESTO!', '2.º PUESTO', '3.º PUESTO', '4.º PUESTO'][puesto - 1], (fin.dec / 10).toFixed(1) + ' s · MEJOR ' + (fin.rec ? (fin.rec / 10).toFixed(1) + ' s' : '—'), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
+  /* ---------- APILAR PISOS: tocá para soltar el piso justo encima. Lo que sobra se cae. ---------- */
+  function torre(variante) {
+    const hostal = variante === 'hostal', J = abrir(hostal ? '🏨 CONSTRUÍ EL HOSTAL' : '🗼 TORRE DE BABEL', 'torre', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), PISO = 34, BASE = 446, ANCHO = 170;
+    const COLH = ['#FF8FB1', '#FFD23F', '#7FE3C4', '#8FB8FF', '#FFB36B', '#C9A2FF'];
+    let pisos, act, cam, estado, muerto = 0, fin = null, cae, racha, cartel, t0 = performance.now();
+    function nuevo() { const top = pisos[pisos.length - 1], izq = pisos.length % 2 === 0; act = { x: izq ? -top.w : W, w: top.w, dir: izq ? 1 : -1, v: Math.min(430, 150 + pisos.length * 9) }; }
+    function empezar() { pisos = [{ x: (W - ANCHO) / 2, w: ANCHO }]; cae = []; cam = 0; racha = 0; cartel = null; fin = null; estado = 'espera'; nuevo(); }
+    const pintaInfo = () => { const r = recDe('torre'); J.info.textContent = `Tocá para soltar el piso · Récord: ${r ? r + ' pisos' : '—'}`; };
+    function soltar(now) { const top = pisos[pisos.length - 1], a = Math.max(act.x, top.x), b = Math.min(act.x + act.w, top.x + top.w), sol = b - a;
+      if (sol <= 4) { cae.push({ x: act.x, w: act.w, y: 0, vy: 0, i: pisos.length }); estado = 'fin'; muerto = now; const n = pisos.length - 1, r = record('torre', n); fin = { n, ...r }; pintaInfo(); r.mejor ? sube() : pierde(); return; }
+      if (Math.abs(act.x - top.x) < 6) { racha++; const w = Math.min(ANCHO, top.w + (racha >= 2 ? 8 : 0)), x = Math.max(0, Math.min(W - w, top.x - (w - top.w) / 2)); pisos.push({ x, w }); cartel = { s: racha >= 2 ? '¡PERFECTO x' + racha + '!' : '¡PERFECTO!', v: 0.7 }; nota(880 + racha * 60, 0.1); }
+      else { racha = 0; pisos.push({ x: a, w: sol }); if (act.x < top.x) cae.push({ x: act.x, w: top.x - act.x, y: 0, vy: 0, i: pisos.length - 1 }); else cae.push({ x: b, w: act.x + act.w - b, y: 0, vy: 0, i: pisos.length - 1 }); nota(330, 0.07); }
+      nuevo(); }
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); const now = performance.now(); if (estado === 'fin') { if (now - muerto > 700) empezar(); return; } if (estado === 'espera') { estado = 'juega'; return; } soltar(now); };
+    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (e.key === ' ' && estado === 'juega') { e.preventDefault(); soltar(performance.now()); } }; addEventListener('keydown', tecla);
+    function bloque(x, y, w, i) { x = Math.round(x); y = Math.round(y); c.fillStyle = INK; c.fillRect(x - 2, y - 2, w + 4, PISO + 2);
+      if (hostal) { c.fillStyle = COLH[i % COLH.length]; c.fillRect(x, y, w, PISO - 2); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x, y, w, 4); for (let wx = x + 9; wx + 12 < x + w - 4; wx += 24) { c.fillStyle = INK; c.fillRect(wx - 1, y + 9, 14, 18); c.fillStyle = (wx + i * 7) % 3 ? '#FFF6B0' : '#9FE8FF'; c.fillRect(wx + 1, y + 11, 10, 14); } }
+      else { c.fillStyle = i % 2 ? '#C9A66B' : '#B8925A'; c.fillRect(x, y, w, PISO - 2); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(x, y, w, 3); c.fillStyle = 'rgba(20,18,31,.28)'; for (let wx = x + (i % 2 ? 8 : 20); wx < x + w - 2; wx += 24) c.fillRect(wx, y + 3, 2, 12); for (let wx = x + (i % 2 ? 20 : 8); wx < x + w - 2; wx += 24) c.fillRect(wx, y + 17, 2, 13); c.fillRect(x, y + 15, w, 2); for (let wx = x + 14; wx + 10 < x + w - 6; wx += 36) { c.fillStyle = INK; c.fillRect(wx, y + 12, 10, 20); c.fillRect(wx + 2, y + 9, 6, 4); } } }
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      if (estado === 'juega') { act.x += act.dir * act.v * dt; if (act.x < -act.w * 0.75) act.dir = 1; if (act.x > W - act.w * 0.25) act.dir = -1; }
+      const obj = Math.max(0, pisos.length - 6) * PISO; cam += (obj - cam) * Math.min(1, dt * 6); for (const k of cae) { k.vy += 1500 * dt; k.y += k.vy * dt; } cae = cae.filter(k => k.y < 700);
+      const alt = Math.min(1, pisos.length / 40), g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, hostal ? '#5CC8FF' : `rgb(${Math.round(255 - alt * 200)},${Math.round(170 - alt * 120)},${Math.round(110 + alt * 20)})`); g.addColorStop(1, hostal ? '#D7F3FF' : '#FFE1A8'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 6; i++) { const y = ((i * 97 + cam * 0.4) % (H + 60)) - 30, x = ((i * 151 + t * 0.008 * (1 + i % 3)) % (W + 120)) - 60; c.fillRect(x, y, 54, 12); c.fillRect(x + 10, y - 8, 30, 8); }
+      c.fillStyle = hostal ? '#3FAE5A' : '#D8B26A'; c.fillRect(0, BASE + cam, W, H); c.fillStyle = INK; c.fillRect(0, BASE + cam - 3, W, 3);
+      const yDe = i => BASE - (i + 1) * PISO + cam; pisos.forEach((p, i) => { const y = yDe(i); if (y < H + 4 && y > -PISO) bloque(p.x, y, p.w, i); });
+      for (const k of cae) bloque(k.x, yDe(k.i) + k.y, k.w, k.i);
+      const top = pisos[pisos.length - 1]; if (estado !== 'fin') { bloque(act.x, yDe(pisos.length), act.w, pisos.length); c.fillStyle = INK; c.fillRect(Math.round(act.x + act.w / 2) - 1, 0, 2, Math.max(0, yDe(pisos.length))); }
+      if (estado !== 'juega' || pisos.length < 2) c.drawImage(spr, Math.round(top.x + top.w / 2 - 16), Math.round(yDe(pisos.length - 1) - 76));
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, (pisos.length - 1) + ' PISOS', 12, 19, 12, '#FFFFFF', 'left'); T(c, 'RÉCORD ' + (recDe('torre') || 0), W - 12, 19, 8, AMA, 'right');
+      if (cartel && (cartel.v -= dt) > 0) T(c, cartel.s, W / 2, 80, 12, VERDE);
+      if (estado === 'espera') { velo(c, W, H); T(c, hostal ? 'CONSTRUÍ' : 'TORRE', W / 2, 170, 22, AMA); T(c, hostal ? 'EL HOSTAL' : 'DE BABEL', W / 2, 204, 22, AMA); T(c, 'TOCÁ PARA SOLTAR CADA PISO', W / 2, 250, 8, '#FFFFFF'); T(c, 'JUSTO ENCIMA DEL ANTERIOR', W / 2, 270, 8, '#FFFFFF'); T(c, 'LO QUE SOBRA SE CAE', W / 2, 290, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 330, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 500) cartelFin(c, W, H, fin.n + ' PISOS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
+  /* ---------- ATRAPÁ EL RAMO: mové a tu pixelito con el dedo. Atrapá los ramos y esquivá los zapatos. ---------- */
+  function ramo() {
+    const J = abrir('💐 ATRAPÁ EL RAMO', 'ramo', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), nov = vecinos(1, 'ramo')[0], sNov = nov ? sprite(nov.L, nov.acc, 2) : spr, SUELO = 452;
+    let px, obj, vidas, puntos, sig, estado, muerto = 0, fin = null, flash, tJ, t0 = performance.now();
+    function empezar() { px = W / 2; obj = []; vidas = 3; puntos = 0; sig = 0.6; tJ = 0; flash = null; fin = null; estado = 'espera'; }
+    const pintaInfo = () => { const r = recDe('ramo'); J.info.textContent = `Arrastrá para moverte · Récord: ${r ? r + ' ramos' : '—'}`; };
+    const mover = e => { px = Math.max(20, Math.min(W - 20, J.pos(e)[0])); };
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') estado = 'juega'; mover(e); };
+    J.cv.onpointermove = e => { if (estado === 'juega' && (e.buttons || e.pointerType === 'touch')) mover(e); };
+    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (estado !== 'juega') return; if (e.key === 'ArrowLeft') px = Math.max(20, px - 28); if (e.key === 'ArrowRight') px = Math.min(W - 20, px + 28); }; addEventListener('keydown', tecla);
+    const perder = now => { vidas--; pierde(); flash = { col: 'rgba(255,61,127,.3)', v: 0.25 }; if (vidas <= 0) { estado = 'fin'; muerto = now; const r = record('ramo', puntos); fin = { puntos, ...r }; pintaInfo(); if (r.mejor) sube(); } };
+    function dibRamo(x, y, g) { c.save(); c.translate(x, y); c.rotate(g); c.fillStyle = '#2E9E4F'; c.fillRect(-2, 2, 4, 14); c.fillStyle = INK; c.fillRect(-12, -12, 24, 16); c.fillStyle = '#FF5C93'; c.fillRect(-10, -10, 8, 8); c.fillStyle = '#FFFFFF'; c.fillRect(-2, -12, 8, 8); c.fillStyle = '#FFE14D'; c.fillRect(4, -8, 6, 8); c.fillStyle = '#FF9EC0'; c.fillRect(-6, -4, 8, 6); c.fillStyle = '#FFFFFF'; c.fillRect(-5, 6, 10, 3); c.restore(); }
+    function dibZapato(x, y, g) { c.save(); c.translate(x, y); c.rotate(g); c.fillStyle = INK; c.fillRect(-13, -8, 16, 18); c.fillRect(-13, 2, 28, 10); c.fillStyle = '#7A4A2A'; c.fillRect(-11, -6, 12, 14); c.fillRect(-11, 4, 24, 5); c.fillStyle = '#3A2414'; c.fillRect(-11, 9, 24, 2); c.restore(); }
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0, nx = W / 2 + Math.sin(t / 900) * 120;
+      if (estado === 'juega') { tJ += dt; sig -= dt; if (sig <= 0) { sig = Math.max(0.42, 1.05 - puntos * 0.018); const zap = puntos >= 4 && Math.random() < 0.24; obj.push({ x: nx, y: 96, vx: (Math.random() - 0.5) * 150, vy: Math.min(400, 150 + puntos * 5), g: 0, zap }); nota(700, 0.04, 'triangle', 0.03); }
+        for (const o of obj) { o.x += o.vx * dt; o.y += o.vy * dt; o.g += dt * 4; if (o.x < 14 || o.x > W - 14) o.vx *= -1; if (!o.fuera && o.y > SUELO - 70 && o.y < SUELO - 22 && Math.abs(o.x - px) < 27) { o.fuera = true; if (o.zap) perder(now); else { puntos++; nota(660 + (puntos % 5) * 80, 0.09); flash = { col: 'rgba(0,230,118,.22)', v: 0.12 }; } } else if (!o.fuera && o.y > SUELO) { o.fuera = true; if (!o.zap && estado === 'juega') perder(now); } }
+        obj = obj.filter(o => !o.fuera); }
+      c.fillStyle = '#FFD7E6'; c.fillRect(0, 0, W, H); for (let xx = 0; xx < W; xx += 36) { c.fillStyle = (xx / 36) % 2 ? '#FFC4DA' : '#FFE3EE'; c.fillRect(xx, 40, 36, 300); }
+      for (let i = 0; i < 12; i++) { c.fillStyle = [ROSA, AMA, CIAN, VERDE][i % 4]; const bx = i * 32 + 4, by = 46 + Math.sin(i * 0.6) * 4; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + 22, by); c.lineTo(bx + 11, by + 20); c.fill(); }
+      c.fillStyle = INK; c.fillRect(0, 168, W, 6); c.fillStyle = '#FFFFFF'; c.fillRect(0, 150, W, 18); for (let xx = 6; xx < W; xx += 18) { c.fillStyle = '#E9D4F5'; c.fillRect(xx, 152, 6, 14); }
+      c.drawImage(sNov, Math.round(nx - 16), 74); c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(Math.round(nx - 15), 80, 30, 6); c.fillRect(Math.round(nx - 17), 86, 6, 26); c.fillRect(Math.round(nx + 11), 86, 6, 26);
+      for (let yy = 340; yy < H; yy += 28) for (let xx = 0; xx < W; xx += 28) { c.fillStyle = ((xx + yy) / 28) % 2 ? '#F4E9D8' : '#E3D2B8'; c.fillRect(xx, yy, 28, 28); } c.fillStyle = INK; c.fillRect(0, 338, W, 3);
+      for (const o of obj) (o.zap ? dibZapato : dibRamo)(o.x, o.y, o.g);
+      c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(px - 14, SUELO - 3, 28, 6); c.drawImage(spr, Math.round(px - 16), SUELO - 76); c.fillStyle = INK; c.fillRect(px - 20, SUELO - 62, 4, 12); c.fillRect(px + 16, SUELO - 62, 4, 12);
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, '💐 ' + puntos, 12, 19, 12, '#FFFFFF', 'left'); T(c, '♥'.repeat(Math.max(0, vidas)), W - 12, 19, 14, ROSA, 'right');
+      if (flash && (flash.v -= dt) > 0) { c.fillStyle = flash.col; c.fillRect(0, 40, W, H); }
+      if (estado === 'espera') { velo(c, W, H); T(c, 'ATRAPÁ', W / 2, 170, 22, AMA); T(c, 'EL RAMO', W / 2, 204, 22, AMA); T(c, 'ARRASTRÁ PARA MOVERTE', W / 2, 250, 8, '#FFFFFF'); T(c, 'ATRAPÁ LOS RAMOS', W / 2, 270, 8, '#FFFFFF'); T(c, 'Y ESQUIVÁ LOS ZAPATOS', W / 2, 290, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 330, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.puntos + ' RAMOS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
+  /* ---------- LÍNEA DE CONGA: sumá vecinos a la fila sin chocarte. Deslizá para doblar. ---------- */
+  function conga() {
+    const J = abrir('💃 LÍNEA DE CONGA', 'conga', 480), { c, W, H } = J, m = yo(), gente = vecinos(40, 'conga'), CEL = 30, COLS = 12, FIL = 14, OY = 60;
+    const cabs = [cabeza(m.L, m.acc, 26)], cabDe = i => cabs[i] || (cabs[i] = cabeza(gente[(i - 1) % gente.length].L, gente[(i - 1) % gente.length].acc, 26));
+    let cuerpo, dir, prox, inv, acum, estado, muerto = 0, fin = null, ini = null, t0 = performance.now();
+    const puntos = () => cuerpo.length - 1;
+    function invitar() { let p, n = 0; do { p = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * FIL) }; } while (n++ < 400 && cuerpo.some(s => s.x === p.x && s.y === p.y)); inv = p; }
+    function empezar() { cuerpo = [{ x: 4, y: 7 }]; dir = prox = { x: 1, y: 0 }; acum = 0; fin = null; estado = 'espera'; invitar(); }
+    const pintaInfo = () => { const r = recDe('conga'); J.info.textContent = `Deslizá para doblar · Récord: ${r ? r + ' en la fila' : '—'}`; };
+    const girar = d => { if (d.x === -dir.x && d.y === -dir.y && cuerpo.length > 1) return; prox = d; };
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') { estado = 'juega'; return; } ini = J.pos(e); };
+    J.cv.onpointermove = e => { if (!ini || estado !== 'juega') return; const [x, y] = J.pos(e), dx = x - ini[0], dy = y - ini[1]; if (Math.hypot(dx, dy) > 22) { girar(Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) }); ini = [x, y]; ini.mov = true; } };
+    J.cv.onpointerup = e => { if (ini && !ini.mov && estado === 'juega') { const [x, y] = J.pos(e), h = cuerpo[0], hx = h.x * CEL + 15, hy = OY + h.y * CEL + 15; girar(dir.x ? { x: 0, y: y < hy ? -1 : 1 } : { x: x < hx ? -1 : 1, y: 0 }); } ini = null; };
+    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); const d = { ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } }[e.key]; if (d && estado === 'juega') { e.preventDefault(); girar(d); } }; addEventListener('keydown', tecla);
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0, paso = Math.max(0.115, 0.27 - puntos() * 0.006);
+      if (estado === 'juega') { acum += dt; while (acum >= paso && estado === 'juega') { acum -= paso; dir = prox; const h = cuerpo[0], nh = { x: h.x + dir.x, y: h.y + dir.y }, come = nh.x === inv.x && nh.y === inv.y;
+          if (nh.x < 0 || nh.y < 0 || nh.x >= COLS || nh.y >= FIL || cuerpo.slice(0, come ? cuerpo.length : -1).some(s => s.x === nh.x && s.y === nh.y)) { estado = 'fin'; muerto = now; const n = puntos(), r = record('conga', n); fin = { n, ...r }; pintaInfo(); r.mejor ? sube() : pierde(); break; }
+          cuerpo.unshift(nh); if (come) { nota(520 + (puntos() % 6) * 70, 0.09); invitar(); } else cuerpo.pop(); } }
+      for (let y = 0; y < FIL; y++) for (let x = 0; x < COLS; x++) { const on = (x + y + Math.floor(t / 400)) % 5 === 0; c.fillStyle = on ? ['#7B3FE4', '#E43F9A', '#3FA9E4'][(x * 3 + y) % 3] : (x + y) % 2 ? '#2A1B52' : '#231645'; c.fillRect(x * CEL, OY + y * CEL, CEL, CEL); }
+      c.fillStyle = ROSA; c.fillRect(0, OY, W, 3); c.fillRect(0, H - 3, W, 3); c.fillRect(0, OY, 3, H); c.fillRect(W - 3, OY, 3, H);
+      const bx = inv.x * CEL + 2, by = OY + inv.y * CEL + 2 - Math.abs(Math.sin(t / 180)) * 5; c.fillStyle = AMA; c.fillRect(inv.x * CEL + 3, OY + inv.y * CEL + 25, 24, 3); c.drawImage(cabDe(cuerpo.length), bx, Math.round(by));
+      const k = estado === 'juega' ? acum / paso : 1; for (let i = cuerpo.length - 1; i >= 0; i--) { const s = cuerpo[i], a = i === 0 ? { x: s.x - dir.x, y: s.y - dir.y } : cuerpo[i - 1] && cuerpo.length > i ? s : s, px = s.x * CEL + 2, py = OY + s.y * CEL + 2 - (Math.floor(t / 160 + i) % 2 ? 2 : 0); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(px + 2, OY + s.y * CEL + 25, 22, 3); c.drawImage(cabDe(i), px, py); if (i === 0) { c.fillStyle = AMA; c.fillRect(px + 10, py - 5, 6, 4); } }
+      c.fillStyle = INK; c.fillRect(0, 0, W, OY); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, OY - 4); T(c, puntos() + ' EN LA FILA', 12, 28, 12, '#FFFFFF', 'left'); T(c, 'RÉCORD ' + (recDe('conga') || 0), W - 12, 28, 8, AMA, 'right');
+      if (estado === 'espera') { velo(c, W, H); T(c, 'LÍNEA', W / 2, 170, 22, AMA); T(c, 'DE CONGA', W / 2, 204, 22, AMA); T(c, 'DESLIZÁ PARA DOBLAR', W / 2, 250, 8, '#FFFFFF'); T(c, 'SUMÁ VECINOS A LA FILA', W / 2, 270, 8, '#FFFFFF'); T(c, 'SIN CHOCAR CON NADIE', W / 2, 290, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 330, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.n + ' EN LA FILA', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
+  /* ---------- PENALES: la flecha se mueve sola. Tocá para patear adonde apunta. ---------- */
+  function penales() {
+    const J = abrir('⚽ PENALES', 'penales', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), arq = vecinos(1, 'penal')[0], sArq = arq ? sprite(arq.L, arq.acc, 2) : spr;
+    const GX0 = 60, GX1 = 300, GY0 = 96, GY1 = 180, BX = 180, BY = 400;
+    let goles, fallos, estado, muerto = 0, fin = null, ta, tk, kx, tiro, cartel, t0 = performance.now();
+    function empezar() { goles = 0; fallos = 0; ta = 0; tk = 1; kx = 180; tiro = null; cartel = null; fin = null; estado = 'espera'; }
+    const pintaInfo = () => { const r = recDe('penales'); J.info.textContent = `Tocá para patear adonde apunta la flecha · Récord: ${r ? r + ' goles' : '—'}`; };
+    const mira = () => 180 + Math.sin(ta) * 150;
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') { estado = 'apunta'; return; } if (estado === 'apunta') { tiro = { x: mira(), p: 0 }; estado = 'vuela'; nota(220, 0.08, 'square', 0.07); } };
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      if (estado === 'apunta') { ta += dt * (2.2 + goles * 0.22); tk += dt * (1.6 + goles * 0.15); kx = 180 + Math.sin(tk) * 92; }
+      if (estado === 'vuela') { tiro.p += dt / 0.42; const d = tiro.x - kx, paso = (70 + goles * 12) * dt; kx += Math.abs(d) < paso ? d : Math.sign(d) * paso;
+        if (tiro.p >= 1) { const afuera = tiro.x < GX0 + 8 || tiro.x > GX1 - 8, ataj = !afuera && Math.abs(tiro.x - kx) < 28;
+          if (afuera || ataj) { fallos++; cartel = { s: afuera ? '¡AFUERA!' : '¡ATAJADA!', col: ROSA, v: 0.9 }; pierde(); } else { goles++; cartel = { s: '¡GOOOL!', col: VERDE, v: 0.9 }; sube(); }
+          estado = 'pausa'; tiro.fin = now; } }
+      if (estado === 'pausa' && now - tiro.fin > 900) { if (fallos >= 3) { estado = 'fin'; muerto = now; const r = record('penales', goles); fin = { goles, ...r }; pintaInfo(); } else { estado = 'apunta'; tiro = null; } }
+      for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#2FA24B' : '#3AB558'; c.fillRect(0, i * 40, W, 40); }
+      c.fillStyle = '#7EC8F2'; c.fillRect(0, 0, W, 60); for (let xx = 0; xx < W; xx += 14) { c.fillStyle = [ROSA, AMA, CIAN, '#FFFFFF', VERDE][(xx / 14 + Math.floor(t / 300)) % 5 | 0]; c.fillRect(xx + 2, 44 + (xx % 28 ? 0 : 4), 10, 12); } c.fillStyle = '#16224A'; c.fillRect(0, 56, W, 8);
+      c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(GX0, GY0, GX1 - GX0, GY1 - GY0); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1; c.beginPath(); for (let x = GX0; x <= GX1; x += 12) { c.moveTo(x, GY0); c.lineTo(x, GY1); } for (let y = GY0; y <= GY1; y += 12) { c.moveTo(GX0, y); c.lineTo(GX1, y); } c.stroke();
+      c.fillStyle = '#FFFFFF'; c.fillRect(GX0 - 6, GY0 - 6, GX1 - GX0 + 12, 6); c.fillRect(GX0 - 6, GY0 - 6, 6, GY1 - GY0 + 6); c.fillRect(GX1, GY0 - 6, 6, GY1 - GY0 + 6); c.fillRect(20, GY1, W - 40, 3); c.fillRect(BX - 3, BY + 8, 6, 3);
+      c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(kx - 14, GY1 - 2, 28, 5); c.drawImage(sArq, Math.round(kx - 16), GY1 - 76); c.fillStyle = AMA; c.fillRect(Math.round(kx - 22), GY1 - 50, 6, 8); c.fillRect(Math.round(kx + 16), GY1 - 50, 6, 8);
+      if (estado === 'apunta') { const mx = mira(), fuera = mx < GX0 + 8 || mx > GX1 - 8; c.fillStyle = fuera ? ROSA : AMA; for (let k = 1; k <= 8; k++) { const q = k / 9; c.fillRect(BX + (mx - BX) * q - 2, BY + (GY1 - 34 - BY) * q - 2, 5, 5); } c.fillRect(mx - 9, GY1 - 43, 18, 4); c.fillRect(mx - 2, GY1 - 50, 4, 18); }
+      let bx = BX, by = BY, br = 9; if (tiro) { const p = Math.min(1, tiro.p); bx = BX + (tiro.x - BX) * p; by = BY + (GY1 - 34 - BY) * p - Math.sin(p * Math.PI) * 40; br = 9 - 3.5 * p; }
+      c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(bx - br, (tiro ? BY + (GY1 - 6 - BY) * Math.min(1, tiro.p) : BY + 8), br * 2, 3); c.fillStyle = INK; c.fillRect(bx - br - 2, by - br - 2, br * 2 + 4, br * 2 + 4); c.fillStyle = '#FFFFFF'; c.fillRect(bx - br, by - br, br * 2, br * 2); c.fillStyle = INK; c.fillRect(bx - 2, by - 2, 4, 4);
+      c.drawImage(spr, BX - 62, BY - 62);
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, '⚽ ' + goles, 12, 19, 12, '#FFFFFF', 'left'); T(c, '✖'.repeat(fallos) + '·'.repeat(Math.max(0, 3 - fallos)), W - 12, 19, 12, ROSA, 'right');
+      if (cartel && (cartel.v -= dt) > 0) T(c, cartel.s, W / 2, 250, 20, cartel.col);
+      if (estado === 'espera') { velo(c, W, H); T(c, 'PENALES', W / 2, 190, 24, AMA); T(c, 'LA FLECHA SE MUEVE SOLA', W / 2, 240, 8, '#FFFFFF'); T(c, 'TOCÁ PARA PATEAR', W / 2, 260, 8, '#FFFFFF'); T(c, 'TRES FALLOS Y SE TERMINA', W / 2, 280, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 320, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.goles + ' GOLES', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
+  /* ---------- TOUCHDOWN: corré con la pelota esquivando a los que te quieren tacklear. ---------- */
+  function touch() {
+    const J = abrir('🏈 TOUCHDOWN', 'touch', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), riv = vecinos(6, 'touch'), sRiv = riv.map(p => sprite(p.L, p.acc, 2)), PY = 400;
+    let px, obj, dist, td, sig, estado, muerto = 0, fin = null, cartel, t0 = performance.now();
+    function empezar() { px = W / 2; obj = []; dist = 0; td = 0; sig = 0.8; cartel = null; fin = null; estado = 'espera'; }
+    const pintaInfo = () => { const r = recDe('touch'); J.info.textContent = `Arrastrá para esquivar · Récord: ${r ? r + ' yardas' : '—'}`; };
+    const mover = e => { px = Math.max(22, Math.min(W - 22, J.pos(e)[0])); };
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') estado = 'juega'; mover(e); };
+    J.cv.onpointermove = e => { if (estado === 'juega' && (e.buttons || e.pointerType === 'touch')) mover(e); };
+    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (estado !== 'juega') return; if (e.key === 'ArrowLeft') px = Math.max(22, px - 30); if (e.key === 'ArrowRight') px = Math.min(W - 22, px + 30); }; addEventListener('keydown', tecla);
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0, vel = Math.min(340, 150 + td * 24);
+      if (estado === 'juega') { const antes = Math.floor(dist / 1000); dist += vel * dt; if (Math.floor(dist / 1000) > antes) { td++; cartel = { s: '¡TOUCHDOWN!', v: 1.1 }; sube(); }
+        sig -= dt; if (sig <= 0) { sig = Math.max(0.36, 0.8 - td * 0.06) * (0.8 + Math.random() * 0.4); obj.push({ x: 30 + Math.random() * (W - 60), y: -30, k: Math.floor(Math.random() * sRiv.length) }); }
+        for (const o of obj) { o.y += (vel + 45) * dt; if (o.y < PY - 70) { const d = px - o.x, lim = (42 + td * 8) * dt; o.x += Math.abs(d) < lim ? d : Math.sign(d) * lim; } if (Math.abs(o.x - px) < 21 && Math.abs(o.y - PY) < 24) { estado = 'fin'; muerto = now; const y = Math.floor(dist / 10), r = record('touch', y); fin = { y, ...r }; pintaInfo(); r.mejor ? sube() : pierde(); } }
+        obj = obj.filter(o => o.y < H + 90); }
+      const off = dist % 80; for (let i = -1; i < 8; i++) { c.fillStyle = (Math.floor(dist / 80) + i) % 2 ? '#2F9E49' : '#38B356'; c.fillRect(0, H - (i + 1) * 80 + off, W, 80); }
+      c.fillStyle = 'rgba(255,255,255,.75)'; for (let yd = Math.floor(dist / 100) * 100; yd < dist + 600; yd += 100) { const y = PY - (yd - dist); if (y < -10 || y > H + 10) continue; const zona = yd % 1000 === 0 && yd > 0; if (zona) { c.fillStyle = ROSA; c.fillRect(0, y - 46, W, 46); T(c, 'TOUCHDOWN', W / 2, y - 23, 14, '#FFFFFF'); c.fillStyle = 'rgba(255,255,255,.75)'; } c.fillRect(0, y, W, 3); if (!zona) { const n = (yd / 10) % 100; T(c, String(n > 50 ? 100 - n : n), 34, y - 14, 10, '#FFFFFF'); T(c, String(n > 50 ? 100 - n : n), W - 34, y - 14, 10, '#FFFFFF'); c.fillStyle = 'rgba(255,255,255,.75)'; } }
+      for (let i = 0; i < 12; i++) { const y = ((i * 40 + dist) % 480); c.fillRect(8, y, 8, 2); c.fillRect(W - 16, y, 8, 2); }
+      const todo = obj.map(o => ({ y: o.y, d: () => { c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(o.x - 14, o.y + 30, 28, 5); c.drawImage(sRiv[o.k], Math.round(o.x - 16), Math.round(o.y - 44 + Math.abs(Math.sin(t / 90 + o.x)) * -3)); c.fillStyle = '#D92B4B'; c.fillRect(Math.round(o.x - 9), Math.round(o.y - 36), 18, 5); c.fillStyle = INK; c.fillRect(Math.round(o.x - 9), Math.round(o.y - 31), 18, 2); } }));
+      todo.push({ y: PY, d: () => { c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(px - 14, PY + 30, 28, 5); c.drawImage(spr, Math.round(px - 16), Math.round(PY - 44 - Math.abs(Math.sin(t / 80)) * 3)); c.fillStyle = INK; c.fillRect(px + 9, PY - 2, 14, 10); c.fillStyle = '#8A4B22'; c.fillRect(px + 11, PY, 10, 6); c.fillStyle = '#FFFFFF'; c.fillRect(px + 14, PY + 2, 4, 2); } });
+      todo.sort((a, b) => a.y - b.y).forEach(o => o.d());
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, Math.floor(dist / 10) + ' YD', 12, 19, 12, '#FFFFFF', 'left'); T(c, '🏈 ' + td, W - 12, 19, 12, AMA, 'right');
+      if (cartel && (cartel.v -= dt) > 0) T(c, cartel.s, W / 2, 120, 16, AMA);
+      if (estado === 'espera') { velo(c, W, H); T(c, 'TOUCHDOWN', W / 2, 190, 22, AMA); T(c, 'ARRASTRÁ PARA ESQUIVAR', W / 2, 240, 8, '#FFFFFF'); T(c, 'CADA 100 YARDAS, TOUCHDOWN', W / 2, 260, 8, '#FFFFFF'); T(c, 'Y TODO VA MÁS RÁPIDO', W / 2, 280, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 320, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.y + ' YARDAS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
+  const LISTA = { dash: ['⚡', 'Pixel Dash', dash, v => v + ' m'], salto: ['🏙️', 'Salto de manzanas', salto, v => v + ' techos'], carrera: ['🚀', 'Carrera voladora', carrera, v => v + ' m'], buscar: ['🔎', 'Encontrá al pixelito', buscar, v => v + ' encontrados'],
+    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
+  // qué juego le toca a cada acción de los Reels: [juego, variante]. 'baile' es Copiá el baile, que vive en juegos.js
+  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'] };
+  window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; LISTA[k][2](variante); return true; },
+    // juego del día según la acción del Reel: { k, variante, e, n } o null si ese día todavía no tiene
+    deAccion(act) { const a = POR_ACCION[act]; if (!a) return null; if (a[0] === 'baile') return { k: 'baile', e: '🕺', n: 'Copiá el baile' }; return { k: a[0], variante: a[1], e: LISTA[a[0]][0], n: a[1] === 'hostal' ? 'Construí el hostal' : a[0] === 'torre' ? 'Torre de Babel' : LISTA[a[0]][1] }; } };
+})();
