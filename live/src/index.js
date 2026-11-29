@@ -20,6 +20,7 @@
    GET  /avisos?t=TOKEN           novedades de tu lote desde la última vez que miraste (visitas, stickers, regalitos, ❤️)
    POST /avisos/visto {t}         marcar las novedades como vistas */
 import { AF, AD, EMOS, STICKERS, REGALITOS, MAX_EN_LOTE, MAX_EN_PLAZA, PTS, nivelDe, TOPE_DIA, MIS, diaPy, esHandle, nombreOk, decoOk, terrOk, precioDe } from './reglas.js';
+import FRASES from './frases.json'; // chat de frases: por cada frase, cuántas opciones tiene su hueco (0 = sin hueco)
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS lotes(handle TEXT PRIMARY KEY, nombre TEXT, afuera TEXT, adentro TEXT, arriba TEXT, candado INTEGER NOT NULL DEFAULT 1, terr TEXT, upd INTEGER)`,
@@ -247,6 +248,9 @@ export class Lote {
     } else if (m.t === 'e' && Number.isInteger(m.e) && m.e >= 0 && m.e < EMOS) {
       ws.serializeAttachment(a); this.avisar({ t: 'e', h: a.h, e: m.e }, ws);
       if (!a.sal && this.todos().length > 1) { a.sal = 1; ws.serializeAttachment(a); await base(this.env); await avance(this.env.DB, a.h, 'saludo', 'hoy'); } // saludar cuenta si hay alguien más
+    } else if (m.t === 'c' && Number.isInteger(m.f) && m.f >= 0 && m.f < FRASES.length) { // chat: solo viajan el número de la frase y el de la opción; nunca texto
+      const n = FRASES[m.f], o = n ? (Number.isInteger(m.o) && m.o >= 0 && m.o < n ? m.o : -1) : 0; if (o < 0 || now - (a.c || 0) < 1200) return; // una frase cada 1,2 s como mucho
+      a.c = now; ws.serializeAttachment(a); this.avisar({ t: 'c', h: a.h, f: m.f, o, z: a.z || 0 }, ws);
     }
   }
   webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a) this.avisar({ t: 'out', h: a.h }, ws); }
