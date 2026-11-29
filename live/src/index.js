@@ -1,0 +1,199 @@
+/* Pixépolis Ciudad · servidor en tiempo real
+   Igual que NOX: un Worker de Cloudflare + un Durable Object por sala. Acá cada LOTE es una sala.
+   NO ESTÁ PUBLICADO. Usa la misma base D1 del sitio (sesiones, billetera, movimientos).
+
+   GET  /ws/@dueño?t=TOKEN        WebSocket: quién está en el lote, moverse, emotes
+   GET  /ws/plaza?t=TOKEN         lo mismo para la Plaza Central (hasta 40 a la vez)
+   GET  /lote/@dueño              nombre, adornos y terreno guardados + ❤️ (la habitación de arriba solo se manda si está abierta o sos el dueño)
+   PUT  /lote            {t,...}  guardar MI lote (se revisa todo)
+   POST /like            {t,h}    dar o sacar ❤️ a un lote
+   GET  /ranking                  los 10 lotes con más ❤️
+   GET  /libro/@dueño             libro de visitas de hoy: quién pasó, stickers y regalitos
+   POST /libro           {t,h,s}  firmar con un sticker (número 0..7, uno por día por lote)
+   POST /regalo          {t,h,g}  dejar un regalito (0..2, uno por día por lote)
+   POST /regalo/abrir    {t,de}   abrir un regalito que me dejaron
+   GET  /misiones?t=TOKEN         regalo y misiones de hoy
+   POST /misiones/evento {t,tipo} avisar "usé un objeto" / "puse un adorno"
+   POST /misiones/cobrar {t,k}    cobrar una misión cumplida (tope: 15 Pixel Coins por día)
+   GET  /avisos?t=TOKEN           novedades de tu lote desde la última vez que miraste (visitas, stickers, regalitos, ❤️)
+   POST /avisos/visto {t}         marcar las novedades como vistas */
+import { AF, AD, EMOS, STICKERS, REGALITOS, MAX_EN_LOTE, MAX_EN_PLAZA, PTS, nivelDe, TOPE_DIA, MIS, diaPy, esHandle, nombreOk, decoOk, terrOk } from './reglas.js';
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS lotes(handle TEXT PRIMARY KEY, nombre TEXT, afuera TEXT, adentro TEXT, arriba TEXT, candado INTEGER NOT NULL DEFAULT 1, terr TEXT, upd INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS lote_likes(handle TEXT NOT NULL, de TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(handle, de))`,
+  `CREATE TABLE IF NOT EXISTS libro(handle TEXT NOT NULL, de TEXT NOT NULL, dia TEXT NOT NULL, sticker INTEGER, regalo INTEGER, abierto INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL, PRIMARY KEY(handle, de, dia))`,
+  `CREATE TABLE IF NOT EXISTS misiones(handle TEXT NOT NULL, dia TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, cobrada INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(handle, dia, k))`,
+  `CREATE TABLE IF NOT EXISTS avisos_visto(handle TEXT PRIMARY KEY, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS mision_refs(handle TEXT NOT NULL, dia TEXT NOT NULL, k TEXT NOT NULL, ref TEXT NOT NULL, PRIMARY KEY(handle, dia, k, ref))`,
+];
+let listo = false;
+async function base(env) { if (!listo) { await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))); listo = true; } return env.DB; }
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sha = async s => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+
+// Quién sos: la misma sesión del sitio (tabla sesiones). Con DEV=1 (solo en local) se acepta ?dev=@usuario.
+async function quien(env, token, dev) {
+  if (env.DEV === '1' && esHandle(dev)) return dev;
+  if (!token || token.length > 64) return null;
+  const s = await env.DB.prepare('SELECT handle, exp FROM sesiones WHERE th=?').bind(await sha(token)).first();
+  return s && s.exp >= Date.now() ? s.handle : null;
+}
+// puntos de un lote: salen del libro de visitas (regalitos solo si se abrieron) y de los ❤️; nadie se los puede poner solo
+async function puntos(db, h) { const l = await db.prepare('SELECT COUNT(*) v, SUM(sticker IS NOT NULL) s, SUM(regalo IS NOT NULL AND abierto = 1) g FROM libro WHERE handle=?').bind(h).first(), k = await db.prepare('SELECT COUNT(*) n FROM lote_likes WHERE handle=?').bind(h).first(); return (l.v || 0) * PTS.visita + (l.s || 0) * PTS.sticker + (l.g || 0) * PTS.regalo + (k.n || 0) * PTS.like; }
+const reclamado = async (db, h) => !!(await db.prepare('SELECT 1 FROM reclamos WHERE handle=?').bind(h).first());
+
+/* ---------- misiones ---------- */
+// suma un avance; con ref solo cuenta una vez por lote/persona (no sirve visitar 3 veces el mismo lote)
+// novedades de un lote desde un momento: lo que dejaron los demás en el libro y los ❤️. Sirve para la campanita y para el resumen diario.
+export async function novedades(db, h, desde) {
+  const lib = (await db.prepare('SELECT de, sticker, regalo, abierto, t FROM libro WHERE handle=? AND t>? ORDER BY t DESC LIMIT 60').bind(h, desde).all()).results;
+  const lk = (await db.prepare('SELECT de, t FROM lote_likes WHERE handle=? AND t>? ORDER BY t DESC LIMIT 60').bind(h, desde).all()).results;
+  const lista = lib.map(r => ({ tipo: r.regalo !== null ? 'regalo' : r.sticker !== null ? 'sticker' : 'visita', de: r.de, s: r.sticker, g: r.regalo !== null && r.abierto ? r.regalo : null, abierto: !!r.abierto, t: r.t })).concat(lk.map(r => ({ tipo: 'like', de: r.de, t: r.t }))).sort((a, b) => b.t - a.t);
+  return { visitas: lib.length, stickers: lib.filter(r => r.sticker !== null).length, regalos: lib.filter(r => r.regalo !== null).length, likes: lk.length, lista };
+}
+// texto del resumen (una sola notificación por día y por persona; null = no hay nada que contar)
+export function textoResumen(n) {
+  const p = []; if (n.visitas) p.push(n.visitas === 1 ? '1 vecino pasó por tu lote' : `${n.visitas} vecinos pasaron por tu lote`); if (n.likes) p.push(`${n.likes} ❤️`); if (n.regalos) p.push(n.regalos === 1 ? '1 regalito para abrir' : `${n.regalos} regalitos para abrir`);
+  return p.length ? { title: 'Novedades en tu lote 🏠', body: p.join(' · ') } : null;
+}
+// para la tarea diaria del sitio: a quién avisarle y qué (solo dueños con algo nuevo desde 'desde')
+export async function resumenes(db, desde) {
+  const hs = (await db.prepare('SELECT handle FROM libro WHERE t>?1 UNION SELECT handle FROM lote_likes WHERE t>?1').bind(desde).all()).results, out = [];
+  for (const { handle } of hs) { const tx = textoResumen(await novedades(db, handle, desde)); if (tx) out.push({ handle, ...tx }); }
+  return out;
+}
+export async function avance(db, h, k, ref) {
+  const dia = diaPy(), def = MIS.find(m => m[0] === k); if (!def) return;
+  if (ref) { const r = await db.prepare('INSERT OR IGNORE INTO mision_refs(handle, dia, k, ref) VALUES(?,?,?,?)').bind(h, dia, k, ref).run(); if (!r.meta.changes) return; }
+  await db.prepare('INSERT INTO misiones(handle, dia, k, n) VALUES(?1,?2,?3,1) ON CONFLICT(handle, dia, k) DO UPDATE SET n = MIN(n + 1, ?4)').bind(h, dia, k, def[1]).run();
+}
+async function misEstado(db, h) {
+  const dia = diaPy(), rows = (await db.prepare('SELECT k, n, cobrada FROM misiones WHERE handle=? AND dia=?').bind(h, dia).all()).results, by = Object.fromEntries(rows.map(r => [r.k, r]));
+  const lista = MIS.map(([k, meta, coins]) => ({ k, meta, coins, n: k === 'reg' ? 1 : Math.min(meta, by[k]?.n || 0), cobrada: !!by[k]?.cobrada }));
+  return { dia, tope: TOPE_DIA, hoy: lista.reduce((s, m) => s + (m.cobrada ? m.coins : 0), 0), lista };
+}
+async function cobrar(db, h, k) {
+  const e = await misEstado(db, h), m = e.lista.find(x => x.k === k);
+  if (!m) return { error: 'mision' }; if (m.cobrada) return { error: 'ya_cobrada' }; if (m.n < m.meta) return { error: 'falta' };
+  if (e.hoy + m.coins > TOPE_DIA) return { error: 'tope' };
+  const t = Date.now(), ref = `mis:${h}:${e.dia}:${k}`;
+  // movimientos.ref es UNIQUE: si llegan dos pedidos a la vez, solo uno acredita
+  const r = await db.prepare('INSERT OR IGNORE INTO movimientos(handle, tipo, coins, detalle, ref, t) VALUES(?,?,?,?,?,?)').bind(h, 'mision', m.coins, k, ref, t).run();
+  if (!r.meta.changes) return { error: 'ya_cobrada' };
+  await db.batch([
+    db.prepare('INSERT INTO billetera(handle, coins, upd) VALUES(?1, ?2, ?3) ON CONFLICT(handle) DO UPDATE SET coins = coins + ?2, upd = ?3').bind(h, m.coins, t),
+    db.prepare('INSERT INTO misiones(handle, dia, k, n, cobrada) VALUES(?1,?2,?3,?4,1) ON CONFLICT(handle, dia, k) DO UPDATE SET cobrada = 1').bind(h, e.dia, k, m.meta),
+  ]);
+  const b = await db.prepare('SELECT coins FROM billetera WHERE handle=?').bind(h).first();
+  return { ok: true, coins: b.coins, ...(await misEstado(db, h)) };
+}
+
+export default {
+  async fetch(req, env) {
+    const u = new URL(req.url), p = u.pathname.split('/').filter(Boolean).map(decodeURIComponent), db = await base(env);
+    if (p[0] === 'live') p.shift(); // publicado vive en pixepolis.com/live/* (igual que NOX)
+    // hasta la apertura (ABIERTO=1) solo entran el admin y los invitados a probar (PRUEBA="@a,@b")
+    const pasa = h => !!env.DEV || env.ABIERTO === '1' || [env.ADMIN || '@georgeelhumano', ...String(env.PRUEBA || '').split(',')].map(x => x.trim().toLowerCase()).filter(Boolean).includes(h);
+    const body = req.method === 'GET' ? {} : await req.json().catch(() => ({}));
+    const yo = async () => { const h = await quien(env, body.t || u.searchParams.get('t'), body.dev || u.searchParams.get('dev')); return h && pasa(h) ? h : null; };
+    try {
+      if (p[0] === 'ws' && (esHandle(p[1]) || p[1] === 'plaza')) { // 'plaza' = la Plaza Central, la sala de todos
+        if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket' }, 426);
+        const h = await yo(); if (!h) return json({ error: 'sesion' }, 401);
+        if (p[1] !== 'plaza' && !(await reclamado(db, p[1]))) return json({ error: 'lote' }, 404);
+        if (p[1] !== 'plaza' && h !== p[1]) { await avance(db, h, 'visita', p[1]); await db.prepare('INSERT OR IGNORE INTO libro(handle, de, dia, t) VALUES(?,?,?,?)').bind(p[1], h, diaPy(), Date.now()).run(); } // la visita queda anotada en el libro
+        const r = new Request(req.url, req); r.headers.set('x-px-handle', h); r.headers.set('x-px-lote', p[1]);
+        return env.LOTE.get(env.LOTE.idFromName(p[1])).fetch(r);
+      }
+      if (p[0] === 'lote' && req.method === 'GET' && esHandle(p[1])) {
+        const l = await db.prepare('SELECT nombre, afuera, adentro, arriba, candado, terr FROM lotes WHERE handle=?').bind(p[1]).first(), n = await db.prepare('SELECT COUNT(*) n FROM lote_likes WHERE handle=?').bind(p[1]).first();
+        const pts = await puntos(db, p[1]);
+        return json({ handle: p[1], puntos: pts, nivel: nivelDe(pts), nombre: l?.nombre || null, afuera: l ? JSON.parse(l.afuera) : null, adentro: l ? JSON.parse(l.adentro) : null, candado: l ? !!l.candado : true, arriba: !l ? null : (l.candado && (await yo()) !== p[1]) ? null : JSON.parse(l.arriba || '[]'), terr: l?.terr ? JSON.parse(l.terr) : null, likes: n.n });
+      }
+      if (p[0] === 'libro' && req.method === 'GET' && esHandle(p[1])) {
+        const yoH = await yo(), filas = (await db.prepare('SELECT de, sticker, regalo, abierto, t FROM libro WHERE handle=? AND dia=? ORDER BY t DESC LIMIT 60').bind(p[1], diaPy()).all()).results;
+        // los regalitos sin abrir son sorpresa: solo los ve el dueño
+        return json({ handle: p[1], visitas: filas.length, lista: filas.map(f => ({ de: f.de, s: f.sticker, g: f.regalo == null ? null : (yoH === p[1] || f.abierto || f.de === yoH) ? f.regalo : -1, abierto: !!f.abierto, t: f.t })) });
+      }
+      if (p[0] === 'ranking') return json({ top: (await db.prepare('SELECT k.handle, COUNT(*) likes, l.nombre FROM lote_likes k LEFT JOIN lotes l ON l.handle = k.handle GROUP BY k.handle ORDER BY likes DESC, k.handle LIMIT 10').all()).results });
+      const h = await yo(); if (!h) return json({ error: 'sesion' }, 401);
+      if (p[0] === 'lote' && req.method === 'PUT') {
+        if (!(await reclamado(db, h))) return json({ error: 'reclamo' }, 403);
+        const nivel = nivelDe(await puntos(db, h)), nombre = nombreOk(body.nombre), afuera = decoOk(body.afuera, AF, false, nivel), adentro = decoOk(body.adentro, AD, true), arriba = decoOk(body.arriba || [], AD, true), candado = body.candado === false ? 0 : 1, terr = body.terr == null ? null : terrOk(body.terr);
+        if (!nombre) return json({ error: 'nombre' }, 400); if (!afuera || !adentro || !arriba) return json({ error: 'adornos' }, 400); if (body.terr != null && !terr) return json({ error: 'terreno' }, 400);
+        if ((adentro.length || arriba.length) && !afuera.some(o => o.id === 'casa')) return json({ error: 'casa' }, 400);
+        await db.prepare('INSERT INTO lotes(handle, nombre, afuera, adentro, terr, upd, arriba, candado) VALUES(?1,?2,?3,?4,?5,?6,?7,?8) ON CONFLICT(handle) DO UPDATE SET nombre=?2, afuera=?3, adentro=?4, terr=?5, upd=?6, arriba=?7, candado=?8').bind(h, nombre, JSON.stringify(afuera), JSON.stringify(adentro), terr ? JSON.stringify(terr) : null, Date.now(), JSON.stringify(arriba), candado).run();
+        return json({ ok: true, nombre });
+      }
+      if (p[0] === 'like' && req.method === 'POST') {
+        if (!esHandle(body.h) || body.h === h || !(await reclamado(db, body.h))) return json({ error: 'lote' }, 400);
+        const ya = await db.prepare('SELECT 1 FROM lote_likes WHERE handle=? AND de=?').bind(body.h, h).first();
+        if (ya) await db.prepare('DELETE FROM lote_likes WHERE handle=? AND de=?').bind(body.h, h).run();
+        else { await db.prepare('INSERT INTO lote_likes(handle, de, t) VALUES(?,?,?)').bind(body.h, h, Date.now()).run(); await avance(db, h, 'like', body.h); }
+        return json({ ok: true, mio: !ya, likes: (await db.prepare('SELECT COUNT(*) n FROM lote_likes WHERE handle=?').bind(body.h).first()).n });
+      }
+      if ((p[0] === 'libro' || (p[0] === 'regalo' && !p[1])) && req.method === 'POST') {
+        const esReg = p[0] === 'regalo', v = esReg ? body.g : body.s, tope = esReg ? REGALITOS : STICKERS;
+        if (!esHandle(body.h) || body.h === h || !(await reclamado(db, body.h))) return json({ error: 'lote' }, 400);
+        if (!Number.isInteger(v) || v < 0 || v >= tope) return json({ error: esReg ? 'regalo' : 'sticker' }, 400);
+        const dia = diaPy(), col = esReg ? 'regalo' : 'sticker';
+        await db.prepare('INSERT OR IGNORE INTO libro(handle, de, dia, t) VALUES(?,?,?,?)').bind(body.h, h, dia, Date.now()).run();
+        const r = await db.prepare(`UPDATE libro SET ${col}=?1 WHERE handle=?2 AND de=?3 AND dia=?4 AND ${col} IS NULL`).bind(v, body.h, h, dia).run();
+        return r.meta.changes ? json({ ok: true }) : json({ error: 'ya' }, 409);
+      }
+      if (p[0] === 'regalo' && p[1] === 'abrir') {
+        if (!esHandle(body.de)) return json({ error: 'de' }, 400);
+        const r = await db.prepare('UPDATE libro SET abierto=1 WHERE handle=? AND de=? AND dia=? AND regalo IS NOT NULL AND abierto=0').bind(h, body.de, diaPy()).run();
+        if (!r.meta.changes) return json({ error: 'regalo' }, 404);
+        const f = await db.prepare('SELECT regalo FROM libro WHERE handle=? AND de=? AND dia=?').bind(h, body.de, diaPy()).first();
+        return json({ ok: true, g: f.regalo });
+      }
+      if (p[0] === 'avisos' && req.method === 'GET') {
+        const v = await db.prepare('SELECT t FROM avisos_visto WHERE handle=?').bind(h).first(), desde = v ? v.t : 0, n = await novedades(db, h, Math.max(desde, Date.now() - 7 * 864e5)); // como mucho, la última semana
+        return json({ desde, nuevos: n.lista.length, ...n });
+      }
+      if (p[0] === 'avisos' && p[1] === 'visto') { await db.prepare('INSERT INTO avisos_visto(handle, t) VALUES(?,?) ON CONFLICT(handle) DO UPDATE SET t=excluded.t').bind(h, Date.now()).run(); return json({ ok: true }); }
+      if (p[0] === 'misiones' && req.method === 'GET') return json(await misEstado(db, h));
+      if (p[0] === 'misiones' && p[1] === 'evento') { if (!['usar', 'deco'].includes(body.tipo)) return json({ error: 'tipo' }, 400); await avance(db, h, body.tipo); return json(await misEstado(db, h)); }
+      if (p[0] === 'misiones' && p[1] === 'cobrar') { const r = await cobrar(db, h, body.k); return json(r, r.error ? 400 : 200); }
+      return json({ error: 'ruta' }, 404);
+    } catch (e) { return json({ error: 'servidor' }, 500); }
+  },
+};
+
+/* ---------- la sala de un lote ----------
+   Mensajes (JSON cortito). Del teléfono: {t:'m',x,y} moverse · {t:'e',e} emote (número 0..5)
+   Del servidor: {t:'hola',yo,otros:[[handle,x,y]]} · {t:'in',h,x,y} · {t:'m',h,x,y} · {t:'e',h,e} · {t:'out',h} */
+export class Lote {
+  constructor(state, env) { this.state = state; this.env = env; }
+  todos() { return this.state.getWebSockets().map(ws => [ws, ws.deserializeAttachment()]).filter(([, a]) => a); }
+  avisar(msg, menos) { const s = JSON.stringify(msg); for (const [ws] of this.todos()) if (ws !== menos) try { ws.send(s); } catch (e) {} }
+  async fetch(req) {
+    const h = req.headers.get('x-px-handle'), gente = this.todos();
+    for (const [ws, a] of gente) if (a.h === h) { ws.serializeAttachment(null); try { ws.close(4001, 'otra pestaña'); } catch (e) {} } // un pixelito por persona
+    if (gente.filter(([, a]) => a.h !== h).length >= (req.headers.get('x-px-lote') === 'plaza' ? MAX_EN_PLAZA : MAX_EN_LOTE)) return json({ error: 'lleno' }, 429);
+    const [cliente, servidor] = Object.values(new WebSocketPair());
+    this.state.acceptWebSocket(servidor);
+    const yo = { h, x: Math.floor(AF.cols / 2), y: AF.rows - 1, t: 0, n: 0, sal: 0 };
+    servidor.serializeAttachment(yo);
+    servidor.send(JSON.stringify({ t: 'hola', yo: h, otros: this.todos().filter(([ws]) => ws !== servidor).map(([, a]) => [a.h, a.x, a.y]) }));
+    this.avisar({ t: 'in', h, x: yo.x, y: yo.y }, servidor);
+    return new Response(null, { status: 101, webSocket: cliente });
+  }
+  async webSocketMessage(ws, raw) {
+    const a = ws.deserializeAttachment(); if (!a || typeof raw !== 'string' || raw.length > 200) return;
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    const now = Date.now(); if (now - a.t > 1000) { a.t = now; a.n = 0; } if (++a.n > 12) return; // como mucho 12 mensajes por segundo
+    if (m.t === 'm' && Number.isFinite(m.x) && Number.isFinite(m.y)) {
+      a.x = Math.round(Math.max(0, Math.min(AF.cols - 1, m.x)) * 10) / 10; a.y = Math.round(Math.max(0, Math.min(AF.rows - 1, m.y)) * 10) / 10;
+      ws.serializeAttachment(a); this.avisar({ t: 'm', h: a.h, x: a.x, y: a.y }, ws);
+    } else if (m.t === 'e' && Number.isInteger(m.e) && m.e >= 0 && m.e < EMOS) {
+      ws.serializeAttachment(a); this.avisar({ t: 'e', h: a.h, e: m.e }, ws);
+      if (!a.sal && this.todos().length > 1) { a.sal = 1; ws.serializeAttachment(a); await base(this.env); await avance(this.env.DB, a.h, 'saludo', 'hoy'); } // saludar cuenta si hay alguien más
+    }
+  }
+  webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a) this.avisar({ t: 'out', h: a.h }, ws); }
+  webSocketError(ws) { this.webSocketClose(ws); }
+}

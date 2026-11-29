@@ -1,0 +1,30 @@
+# Servidor en vivo de Pixépolis Club (la ciudad): salas por lote, plaza, libro de visitas, misiones y avisos.
+# Igual que NOX: Worker aparte, en la misma dirección del sitio (pixepolis.com/live/*), desplegado por Workers Builds con cada push a main.
+# Mientras ABIERTO no sea "1" solo entran el admin y los invitados de PRUEBA.
+name = "pixepolis-live"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+routes = [
+  { pattern = "pixepolis.com/live/*", zone_name = "pixepolis.com" },
+  { pattern = "www.pixepolis.com/live/*", zone_name = "pixepolis.com" }
+]
+
+[vars]
+ABIERTO = "0"
+ADMIN = "@georgeelhumano"
+PRUEBA = ""
+
+# La misma base D1 del sitio. FALTA: poner el database_id real de "pixepolis-db" (se ve en el panel de Cloudflare → D1).
+[[d1_databases]]
+binding = "DB"
+database_name = "pixepolis-db"
+database_id = "PONER-EL-ID-REAL"
+
+[[durable_objects.bindings]]
+name = "LOTE"
+class_name = "Lote"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Lote"]
