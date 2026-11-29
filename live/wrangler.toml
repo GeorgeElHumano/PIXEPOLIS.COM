@@ -15,11 +15,11 @@ ABIERTO = "0"
 ADMIN = "@georgeelhumano"
 PRUEBA = ""
 
-# La misma base D1 del sitio. FALTA: poner el database_id real de "pixepolis-db" (se ve en el panel de Cloudflare → D1).
+# La misma base D1 del sitio (pixepolis-db).
 [[d1_databases]]
 binding = "DB"
 database_name = "pixepolis-db"
-database_id = "PONER-EL-ID-REAL"
+database_id = "e482900b-73a4-48cd-a2df-859ea4f66945"
 
 [[durable_objects.bindings]]
 name = "LOTE"
