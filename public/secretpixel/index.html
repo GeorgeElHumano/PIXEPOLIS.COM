@@ -1127,13 +1127,20 @@ function paleta() {
   $('tabs').innerHTML = [['todo', 'Todo'], ['gratis', 'Gratis'], ['tienda', 'Tienda']].concat(dentro ? [] : [['ciudad', '🏙️ Ciudad']], [['locos', '🤪 Absurdos']]).concat(dentro ? [] : [['nivel', '🏅 Nivel'], ['terreno', '⛰️ Terreno']]).map(([k, n]) => `<button data-f="${k}" class="${filtro === k ? 'on' : ''}">${n}</button>`).join('');
   ids = ids.filter(id => filtro === 'nivel' ? NIVREQ[id] : !NIVREQ[id]);
   if (filtro === 'gratis') ids = ids.filter(id => !OBJ[id][1] || inv[id]); else if (filtro === 'tienda') ids = ids.filter(id => OBJ[id][1] && !ABSURDOS.has(id) && !URBANOS.has(id)); else if (filtro === 'locos') ids = ids.filter(id => ABSURDOS.has(id)); else if (filtro === 'ciudad') ids = ids.filter(id => URBANOS.has(id));
-  $('items').innerHTML = filtro === 'terreno' && !dentro ? botonesTerreno() : `<button data-o="quitar" class="${sel === 'quitar' ? 'on' : ''}"><span class="em">🧹</span><b>Sacar</b><small>va a tu baúl</small></button>` +
+  $('items').innerHTML = filtro === 'terreno' && !dentro ? botonesTerreno() : `<button data-o="quitar" class="${sel === 'quitar' ? 'on' : ''}"><span class="em">🧹</span><b>Sacar</b><small>va a tu baúl</small></button><button data-o="quitarTodo" class="${_todo ? 'on' : ''}"><span class="em">🧺</span><b>Sacar todo</b><small>${_todo ? '¿Seguro? Tocá otra vez' : dentro ? 'vacía este piso' : 'menos la casa'}</small></button>` +
     ids.map(id => { const [n, p, w, h] = OBJ[id]; return `<button data-o="${id}" class="${sel === id ? 'on' : ''}"><canvas data-ic="${id}" width="64" height="64"></canvas><b>${n}</b><small>${inv[id] ? 'En tu baúl: ' + inv[id] : p ? '🪙 ' + p : NIVREQ[id] ? (nivelDe(yo).n >= NIVREQ[id] ? '✅ Nivel ' + NIVREQ[id] : '🔒 Nivel ' + NIVREQ[id]) : 'Gratis'}${w * h > 1 ? ' · ' + w + '×' + h : ''}</small></button>`; }).join('');
   $('items').querySelectorAll('canvas[data-ic]').forEach(k => { const id = k.dataset.ic, [, , w, h] = OBJ[id], T = 60 / Math.max(w, h), x = k.getContext('2d'); x.imageSmoothingEnabled = false; if (!icono3(x, id)) drawObjEn(x, id, 2 + (60 - w * T) / 2, 2 + (60 - h * T), T, 0, 0); });
-  $('items').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (NIVREQ[b.dataset.o] > nivelDe(yo).n) return toast(`🔒 Se desbloquea cuando tu lote llegue a nivel ${NIVREQ[b.dataset.o]}`, 2400); sel = b.dataset.o; paleta(); if (sel[1] === ':') toast('Tocá las casillas para cambiar el terreno', 1600); else if (sel !== 'quitar') toast('Tocá una casilla para poner: ' + OBJ[sel][0], 1600); });
+  $('items').querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+    if (b.dataset.o === 'quitarTodo') { // pide confirmar con un segundo toque; todo vuelve al baúl
+      const deco = decoActual(), fijo = o => o.id === 'casa' || o.id === 'escalera', n = deco.filter(o => !fijo(o)).length;
+      if (!n) return toast(dentro ? 'Este piso ya está vacío' : 'No hay nada para sacar');
+      if (!_todo) { _todo = true; setTimeout(() => { if (_todo) { _todo = false; if (!$('palette').hidden) paleta(); } }, 4000); return paleta(); }
+      _todo = false; for (let i = deco.length - 1; i >= 0; i--) { const o = deco[i]; if (fijo(o)) continue; inv[o.id] = (inv[o.id] || 0) + 1; deco.splice(i, 1); }
+      nota(300, 0.1); guardarMia(); paleta(); return toast(`Listo: ${n} ${n === 1 ? 'cosa volvió' : 'cosas volvieron'} a tu baúl`, 2400); }
+    _todo = false; if (NIVREQ[b.dataset.o] > nivelDe(yo).n) return toast(`🔒 Se desbloquea cuando tu lote llegue a nivel ${NIVREQ[b.dataset.o]}`, 2400); sel = b.dataset.o; paleta(); if (sel[1] === ':') toast('Tocá las casillas para cambiar el terreno', 1600); else if (sel !== 'quitar') toast('Tocá una casilla para poner: ' + OBJ[sel][0], 1600); });
   $('tabs').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtro = b.dataset.f; paleta(); });
 }
-let _gT = 0; // en vivo, la escalera no se manda: la pone sola la casa
+let _gT = 0, _todo = false; // en vivo, la escalera no se manda: la pone sola la casa
 function guardarMia() {
   if (VIVO) { clearTimeout(_gT); _gT = setTimeout(async () => { const limpio = l => l.filter(o => o.id !== 'escalera').map(o => { const { _bb, _al, ...q } = o; return q; }), r = await vivo('lote', 'PUT', { nombre: yo.nombre, afuera: limpio(yo.afuera), adentro: limpio(yo.adentro), arriba: limpio(yo.arriba), candado: yo.candado !== false }); if (r.error) toast(r.error === 'adornos' ? 'Hay un adorno que todavía no se puede guardar' : r.error === 'nombre' ? 'Ese nombre no se puede usar' : 'No se pudo guardar tu lote. Probá de nuevo.', 3000); }, 900); return; }
   store.set('deco', { afuera: yo.afuera, adentro: yo.adentro, arriba: yo.arriba }); store.set('coins', coins); store.set('inv', inv); }
