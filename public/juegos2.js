@@ -61,6 +61,25 @@
   new MutationObserver(() => { if (ov.hidden) { vivo = null; musica(null); } else setTimeout(() => { if (!ov.hidden) { const t = temaPorTitulo(); if (t && MUS.tema !== t) musica(t); } }, 60); }).observe(ov, { attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(() => { if (!ov.hidden) { const t = temaPorTitulo(); if (t && MUS.tema !== t) musica(t); } }).observe($('jTit'), { childList: true, characterData: true, subtree: true });
 
+  /* ---------- mando (gamepad) ----------
+     Se traduce a lo que ya entienden la ciudad y los juegos: palanca izquierda o cruceta = flechas, A = barra espaciadora.
+     La palanca derecha mueve un cursor; X o el gatillo derecho tocan donde está; B cierra o vuelve. */
+  if (!window.__pxMando) { window.__pxMando = true;
+    const est = {}; let cx = innerWidth / 2, cy = innerHeight / 2, visto = 0, corre = false, cur = null;
+    const tecla = (tipo, key, code) => window.dispatchEvent(new KeyboardEvent(tipo, { key, code: code || key, bubbles: true, cancelable: true }));
+    const poner = (id, on, key, code) => { if (!!est[id] === on) return false; est[id] = on; if (key) tecla(on ? 'keydown' : 'keyup', key, code); return on; };
+    const tocar = () => { const el = document.elementFromPoint(cx, cy); if (!el) return; const o = { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 77, pointerType: 'mouse', button: 0, buttons: 1 }; el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', { ...o, buttons: 0 })); el.dispatchEvent(new MouseEvent('click', o)); };
+    const cerrar = () => { const v = el => el && el.offsetParent !== null, x = [document.getElementById('jX'), document.querySelector('#modal:not([hidden]) [data-x]'), document.getElementById('back')].find(v); if (x) x.click(); };
+    const paso = now => { const g = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(x => x && x.connected); if (!g) { corre = false; if (cur) cur.style.display = 'none'; return; }
+      const b = i => !!(g.buttons[i] && g.buttons[i].pressed), ax = g.axes[0] || 0, ay = g.axes[1] || 0, U = 0.45;
+      poner('L', ax < -U || b(14), 'ArrowLeft'); poner('R', ax > U || b(15), 'ArrowRight'); poner('U', ay < -U || b(12), 'ArrowUp'); poner('D', ay > U || b(13), 'ArrowDown'); poner('A', b(0), ' ', 'Space');
+      const rx = g.axes[2] || 0, ry = g.axes[3] || 0; if (Math.hypot(rx, ry) > 0.2) { cx = Math.max(4, Math.min(innerWidth - 4, cx + rx * 11)); cy = Math.max(4, Math.min(innerHeight - 4, cy + ry * 11)); visto = now;
+        if (!cur) { cur = document.createElement('div'); cur.style.cssText = 'position:fixed;z-index:99999;width:26px;height:26px;margin:-13px 0 0 -13px;border:4px solid #14121F;border-radius:50%;background:rgba(255,225,77,.85);box-shadow:0 0 0 3px #fff;pointer-events:none'; document.body.appendChild(cur); } }
+      if (cur) { cur.style.display = now - visto < 6000 ? 'block' : 'none'; cur.style.left = cx + 'px'; cur.style.top = cy + 'px'; }
+      if (poner('X', b(2) || b(7))) { visto = now; tocar(); } if (poner('B', b(1))) cerrar();
+      requestAnimationFrame(paso); };
+    addEventListener('gamepadconnected', () => { if (!corre) { corre = true; requestAnimationFrame(paso); } }); }
+
   /* ---------- base común ---------- */
   const yo = () => P_.curMe(true);
   // todos los pixelitos reclamados si la página los tiene (P_.todos); si no, los pocos del desafío del día
@@ -82,7 +101,19 @@
     const info = document.createElement('p'); info.style.cssText = 'margin:14px 0 0;text-align:center;font:600 14px Inter,sans-serif;color:#14121F;background:#fff;border:4px solid #14121F;border-radius:10px;padding:10px'; body.appendChild(info);
     const c = cv.getContext('2d'); c.setTransform(esc * dpr, 0, 0, esc * dpr, 0, 0); c.imageSmoothingEnabled = false;
     const token = vivo = {}; const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * alto]; };
-    return { c, cv, W, H: alto, info, pos, sigue: () => vivo === token && !ov.hidden };
+    const J = { c, cv, W, H: alto, info, pos, sigue: () => vivo === token && !ov.hidden, teclas: new Set(), tapSiempre: false, jugando: null };
+    if (matchMedia('(pointer: fine)').matches) { const ay = document.createElement('p'); ay.style.cssText = 'margin:8px 0 0;text-align:center;font:600 12px Inter,sans-serif;color:#14121F;opacity:.75'; ay.textContent = 'En compu: flechas o W A S D, y barra espaciadora. También con mando.'; body.appendChild(ay); }
+    // Teclado: W A S D valen como flechas; J.teclas dice cuáles están apretadas; espacio o Enter equivalen a tocar el juego
+    // (siempre en los juegos de un solo toque; en los demás, solo para empezar o volver a jugar).
+    const NORM = { a: 'ArrowLeft', d: 'ArrowRight', w: 'ArrowUp', s: 'ArrowDown' };
+    const falso = () => { const r = cv.getBoundingClientRect(); return { preventDefault() {}, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 0, buttons: 1, pointerType: 'mouse' }; };
+    const kd = e => { if (!J.sigue()) { removeEventListener('keydown', kd, true); removeEventListener('keyup', ku, true); return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const n = NORM[(e.key || '').toLowerCase()]; if (n && !e._px) { e.preventDefault(); e.stopImmediatePropagation(); const f = new KeyboardEvent('keydown', { key: n, code: n, repeat: e.repeat, bubbles: true, cancelable: true }); f._px = 1; window.dispatchEvent(f); return; }
+      if (/^Arrow/.test(e.key)) { J.teclas.add(e.key); e.preventDefault(); }
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (e.repeat) return; if ((J.tapSiempre || !J.jugando || !J.jugando()) && cv.onpointerdown) { J._esp = true; cv.onpointerdown(falso()); } } };
+    const ku = e => { J.teclas.delete(NORM[(e.key || '').toLowerCase()] || e.key); if ((e.key === ' ' || e.key === 'Enter') && J._esp) { J._esp = false; if (cv.onpointerup) cv.onpointerup(falso()); } };
+    addEventListener('keydown', kd, true); addEventListener('keyup', ku, true);
+    return J;
   }
   const T = (c, s, x, y, sz, col, al = 'center') => { c.font = `${sz}px "Press Start 2P", monospace`; c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = Math.max(3, sz / 3); c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); };
   function estrellas(c, W, H, t, n = 40) { c.fillStyle = '#FFFFFF'; for (let i = 0; i < n; i++) { const x = (i * 137.5 - t * (0.004 + (i % 3) * 0.004)) % W, y = (i * 71.3) % H; c.globalAlpha = 0.3 + (i % 5) * 0.14; c.fillRect((x + W) % W, y, i % 7 ? 2 : 3, i % 7 ? 2 : 3); } c.globalAlpha = 1; }
@@ -95,6 +126,7 @@
      La cabeza de tu pixelito avanza sola: tocá para saltar. El recorrido cambia cada día y es el mismo para todos. */
   function dash() {
     const J = abrir('⚡ PIXEL DASH', 'dash', 300), { c, W, H } = J, m = yo(), cab = cabeza(m.L, m.acc, 30), SUELO = 232, TAM = 30, G = 2300, VY = -720, VY2 = -650;
+    J.tapSiempre = true;
     let rnd, obs, hasta, x, y, vy, rot, enSuelo, estado, part, muerto, t0 = performance.now(), apretado = false, intentos = 0, saltos = 0, aire = 0, buf = -1;
     const vel = d => 220 + Math.min(110, d / 70);
     // El recorrido se arma con piezas que siempre se pueden pasar. Empieza con las fáciles y va sumando las que piden doble salto.
@@ -114,7 +146,7 @@
     const saltar = () => { if (estado !== 'juega') return; if (enSuelo || (saltos === 0 && aire < 0.11)) impulso(false); else if (saltos < 2) impulso(true); else buf = performance.now(); };
     const toca = () => { audio(); if (estado === 'espera') { estado = 'juega'; saltar(); } else if (estado === 'fin') { if (performance.now() - muerto > 450) { intentos++; empezar(); } } else saltar(); };
     J.cv.onpointerdown = e => { e.preventDefault(); apretado = true; toca(); }; J.cv.onpointerup = J.cv.onpointercancel = J.cv.onpointerleave = () => { apretado = false; };
-    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) toca(); } }; addEventListener('keydown', tecla);
+    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) toca(); } }; addEventListener('keydown', tecla);
     function morir() { estado = 'fin'; muerto = performance.now(); pierde(); for (let k = 0; k < 22; k++) part.push({ x: 80 + TAM / 2, y: y + TAM / 2, vx: (Math.random() - 0.3) * 320, vy: -Math.random() * 380, v: 1, col: [ROSA, CIAN, AMA, '#FFFFFF'][k % 4] }); const mts = Math.floor(x / 30), r = record('dash', mts); fin = { mts, ...r }; pintaInfo(); }
     let fin = null; const pintaInfo = () => { const r = recDe('dash'); J.info.textContent = `Tocá para saltar · en el aire, doble salto · Récord: ${r ? r + ' m' : '—'}`; };
     empezar(); pintaInfo();
@@ -146,6 +178,7 @@
      Dejá apretado para cargar el salto y soltá: hay que caer en el techo siguiente. Cada vez hay menos tiempo. */
   function salto() {
     const J = abrir('🏙️ SALTO DE MANZANAS', 'salto', 440), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), TECHO = 300;
+    J.tapSiempre = true;
     let rnd, ed, px, cam, carga, cargando, salta, puntos, racha, estado, tiempo, tMax, msg, fin = null, muerto = 0, t0 = performance.now();
     const nuevoEd = prev => { const dif = Math.min(1, puntos / 30), hueco = 36 + rnd() * (70 + dif * 60), w = Math.max(30, 86 - dif * 44 - rnd() * 22); return { x: prev.x + prev.w + hueco, w, col: ['#1E2A6A', '#2A1E6A', '#16365E', '#3A1A5C'][Math.floor(rnd() * 4)], alt: rnd() }; };
     function empezar() { rnd = semilla('salto-' + diaPy()); puntos = 0; racha = 0; ed = [{ x: 40, w: 80, col: '#1E2A6A', alt: 0.5 }]; for (let k = 0; k < 4; k++) ed.push(nuevoEd(ed[ed.length - 1])); px = ed[0].x + ed[0].w / 2; cam = 0; carga = 0; cargando = false; salta = null; tMax = 4.2; tiempo = tMax; msg = null; estado = 'espera'; }
@@ -184,6 +217,7 @@
      Tres carriles, tráfico de frente, cada vez más rápido. Tocá a la izquierda o a la derecha (o deslizá) para cambiar de carril. */
   function carrera() {
     const J = abrir('🚀 CARRERA VOLADORA', 'carrera', 480), { c, W, H } = J, m = yo(), cab = cabeza(m.L, m.acc, 30), HOR = 150, BASE = 440;
+    J.jugando = () => estado === 'juega';
     let carril, cf, autos, dist, vel, sigFila, estado, muerto = 0, fin = null, t0 = performance.now(), toqueX = null, part = [], ultHueco = 1;
     const prof = z => { const q = Math.pow(1 - z, 1.9); return { y: HOR + (BASE - HOR) * q, s: 0.12 + 0.88 * q }; }, xDe = (l, s) => W / 2 + (l - 1) * 104 * s;
     function empezar() { carril = 1; cf = 1; autos = []; dist = 0; vel = 0.55; sigFila = 0.6; estado = 'espera'; part = []; ultHueco = 1; }
@@ -191,7 +225,7 @@
     const mover = d => { if (estado !== 'juega') return; const n = Math.max(0, Math.min(2, carril + d)); if (n !== carril) { carril = n; nota(d > 0 ? 620 : 520, 0.06, 'square', 0.04); } };
     J.cv.onpointerdown = e => { e.preventDefault(); audio(); const [x] = J.pos(e); toqueX = x; if (estado === 'fin') { if (performance.now() - muerto > 600) empezar(); return; } if (estado === 'espera') { estado = 'juega'; return; } };
     J.cv.onpointerup = e => { if (toqueX == null || estado !== 'juega') { toqueX = null; return; } const [x] = J.pos(e), dx = x - toqueX; mover(Math.abs(dx) > 24 ? Math.sign(dx) : toqueX < W / 2 ? -1 : 1); toqueX = null; };
-    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (e.code === 'ArrowLeft') mover(-1); else if (e.code === 'ArrowRight') mover(1); else if (e.code === 'Space' && estado !== 'juega') J.cv.onpointerdown({ preventDefault() {}, clientX: 0, clientY: 0 }); }; addEventListener('keydown', tecla);
+    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (e.code === 'ArrowLeft') mover(-1); else if (e.code === 'ArrowRight') mover(1); }; addEventListener('keydown', tecla);
     const COLS = [ROSA, AMA, '#FFFFFF', VERDE, '#FF9F1C', '#9B51E0'];
     function auto(x, y, s, col, yo2) { const w = 62 * s, h = 34 * s; c.fillStyle = 'rgba(53,224,255,.45)'; c.fillRect(x - w * 0.42, y + h * 0.18, w * 0.84, 5 * s); c.fillStyle = INK; c.fillRect(x - w / 2 - 2 * s, y - h - 2 * s, w + 4 * s, h + 4 * s); c.fillStyle = col; c.fillRect(x - w / 2, y - h, w, h); c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(x - w / 2, y - h * 0.35, w, h * 0.35);
       c.fillStyle = '#CFF0FF'; c.fillRect(x - w * 0.3, y - h * 0.95, w * 0.6, h * 0.42); c.fillStyle = yo2 ? ROSA : '#FFF59D'; c.fillRect(x - w / 2 + 3 * s, y - h * 0.3, 9 * s, 6 * s); c.fillRect(x + w / 2 - 12 * s, y - h * 0.3, 9 * s, 6 * s); }
@@ -219,6 +253,7 @@
      La plaza se llena de vecinos reales: buscá al que te piden y tocalo. 45 segundos; cada acierto suma tiempo. */
   function buscar() {
     const J = abrir('🔎 ENCONTRÁ AL PIXELITO', 'buscar', 480), { c, W, H } = J;
+    J.jugando = () => estado === 'juega';
     let lista = todosLos();
     if (lista.length < 8) lista = lista.concat((P_.HOME_LOOKS || []).map((L, i) => ({ handle: '@pixelito' + (i + 1), L, acc: '' })));
     const propio = yo().name; lista = lista.filter(p => p.handle !== propio);
@@ -265,13 +300,14 @@
   /* ---------- CARRERA DE NADO: tocá izquierda y derecha, alternando, lo más rápido que puedas ---------- */
   function nado() {
     const J = abrir('🏊 CARRERA DE NADO', 'nado', 480), { c, W, H } = J, m = yo(), riv = vecinos(3, 'nado'), cabs = [cabeza(m.L, m.acc, 26)].concat(riv.map(p => cabeza(p.L, p.acc, 26)));
+    J.jugando = () => estado === 'juega';
     const META = 50, TOP = 78, FONDO = 404, CX = [135, 45, 225, 315];
     let estado, nad, tiempo, ultimo, muerto = 0, fin = null, puesto, t0 = performance.now();
     function empezar() { const r = semilla('nadov' + diaPy()); nad = [{ d: 0, v: 0, br: 0 }].concat(riv.map((p, i) => ({ d: 0, v: 0, base: 2.6 + i * 0.32 + r() * 0.12, fase: r() * 6, br: 0, fin: 0 }))); tiempo = 0; ultimo = ''; estado = 'espera'; fin = null; puesto = 1; }
     const pintaInfo = () => { const r = recDe('nado'); J.info.textContent = `Tocá izquierda y derecha, una y una · Mejor tiempo: ${r ? (r / 10).toFixed(1) + ' s' : '—'}`; };
     function brazada(lado) { const yoN = nad[0]; if (lado === ultimo) { yoN.v *= 0.6; nota(150, 0.08, 'sawtooth', 0.05); } else { yoN.v = Math.min(5.4, yoN.v + 0.62); yoN.br++; nota(lado === 'L' ? 520 : 620, 0.04, 'square', 0.03); } ultimo = lado; }
     J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') { estado = 'juega'; sube(); return; } brazada(J.pos(e)[0] < W / 2 ? 'L' : 'R'); };
-    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (estado !== 'juega') return; if (e.key === 'ArrowLeft') brazada('L'); if (e.key === 'ArrowRight') brazada('R'); }; addEventListener('keydown', tecla);
+    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (estado !== 'juega') return; if (e.repeat) return; if (e.key === 'ArrowLeft') brazada('L'); if (e.key === 'ArrowRight') brazada('R'); }; addEventListener('keydown', tecla);
     empezar(); pintaInfo(); let ant = performance.now();
     (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
       if (estado === 'juega') { tiempo += dt; const yoN = nad[0]; yoN.v *= Math.exp(-1.1 * dt); yoN.d += yoN.v * dt;
@@ -297,6 +333,7 @@
   /* ---------- APILAR PISOS: tocá para soltar el piso justo encima. Lo que sobra se cae. ---------- */
   function torre(variante) {
     const hostal = variante === 'hostal', J = abrir(hostal ? '🏨 CONSTRUÍ EL HOSTAL' : '🗼 TORRE DE BABEL', 'torre', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), PISO = 34, BASE = 446, ANCHO = 170;
+    J.tapSiempre = true;
     const COLH = ['#FF8FB1', '#FFD23F', '#7FE3C4', '#8FB8FF', '#FFB36B', '#C9A2FF'];
     let pisos, act, cam, estado, muerto = 0, fin = null, cae, racha, cartel, t0 = performance.now();
     function nuevo() { const top = pisos[pisos.length - 1], izq = pisos.length % 2 === 0; act = { x: izq ? -top.w : W, w: top.w, dir: izq ? 1 : -1, v: Math.min(430, 150 + pisos.length * 9) }; }
@@ -308,7 +345,6 @@
       else { racha = 0; pisos.push({ x: a, w: sol }); if (act.x < top.x) cae.push({ x: act.x, w: top.x - act.x, y: 0, vy: 0, i: pisos.length - 1 }); else cae.push({ x: b, w: act.x + act.w - b, y: 0, vy: 0, i: pisos.length - 1 }); nota(330, 0.07); }
       nuevo(); }
     J.cv.onpointerdown = e => { e.preventDefault(); audio(); const now = performance.now(); if (estado === 'fin') { if (now - muerto > 700) empezar(); return; } if (estado === 'espera') { estado = 'juega'; return; } soltar(now); };
-    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (e.key === ' ' && estado === 'juega') { e.preventDefault(); soltar(performance.now()); } }; addEventListener('keydown', tecla);
     function bloque(x, y, w, i) { x = Math.round(x); y = Math.round(y); c.fillStyle = INK; c.fillRect(x - 2, y - 2, w + 4, PISO + 2);
       if (hostal) { c.fillStyle = COLH[i % COLH.length]; c.fillRect(x, y, w, PISO - 2); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x, y, w, 4); for (let wx = x + 9; wx + 12 < x + w - 4; wx += 24) { c.fillStyle = INK; c.fillRect(wx - 1, y + 9, 14, 18); c.fillStyle = (wx + i * 7) % 3 ? '#FFF6B0' : '#9FE8FF'; c.fillRect(wx + 1, y + 11, 10, 14); } }
       else { c.fillStyle = i % 2 ? '#C9A66B' : '#B8925A'; c.fillRect(x, y, w, PISO - 2); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(x, y, w, 3); c.fillStyle = 'rgba(20,18,31,.28)'; for (let wx = x + (i % 2 ? 8 : 20); wx < x + w - 2; wx += 24) c.fillRect(wx, y + 3, 2, 12); for (let wx = x + (i % 2 ? 20 : 8); wx < x + w - 2; wx += 24) c.fillRect(wx, y + 17, 2, 13); c.fillRect(x, y + 15, w, 2); for (let wx = x + 14; wx + 10 < x + w - 6; wx += 36) { c.fillStyle = INK; c.fillRect(wx, y + 12, 10, 20); c.fillRect(wx + 2, y + 9, 6, 4); } } }
@@ -333,19 +369,19 @@
   /* ---------- ATRAPÁ EL RAMO: mové a tu pixelito con el dedo. Atrapá los ramos y esquivá los zapatos. ---------- */
   function ramo() {
     const J = abrir('💐 ATRAPÁ EL RAMO', 'ramo', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), nov = vecinos(1, 'ramo')[0], sNov = nov ? sprite(nov.L, nov.acc, 2) : spr, SUELO = 452;
+    J.jugando = () => estado === 'juega';
     let px, obj, vidas, puntos, sig, estado, muerto = 0, fin = null, flash, tJ, t0 = performance.now();
     function empezar() { px = W / 2; obj = []; vidas = 3; puntos = 0; sig = 0.6; tJ = 0; flash = null; fin = null; estado = 'espera'; }
     const pintaInfo = () => { const r = recDe('ramo'); J.info.textContent = `Arrastrá para moverte · Récord: ${r ? r + ' ramos' : '—'}`; };
     const mover = e => { px = Math.max(20, Math.min(W - 20, J.pos(e)[0])); };
     J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') estado = 'juega'; mover(e); };
     J.cv.onpointermove = e => { if (estado === 'juega' && (e.buttons || e.pointerType === 'touch')) mover(e); };
-    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (estado !== 'juega') return; if (e.key === 'ArrowLeft') px = Math.max(20, px - 28); if (e.key === 'ArrowRight') px = Math.min(W - 20, px + 28); }; addEventListener('keydown', tecla);
     const perder = now => { vidas--; pierde(); flash = { col: 'rgba(255,61,127,.3)', v: 0.25 }; if (vidas <= 0) { estado = 'fin'; muerto = now; const r = record('ramo', puntos); fin = { puntos, ...r }; pintaInfo(); if (r.mejor) sube(); } };
     function dibRamo(x, y, g) { c.save(); c.translate(x, y); c.rotate(g); c.fillStyle = '#2E9E4F'; c.fillRect(-2, 2, 4, 14); c.fillStyle = INK; c.fillRect(-12, -12, 24, 16); c.fillStyle = '#FF5C93'; c.fillRect(-10, -10, 8, 8); c.fillStyle = '#FFFFFF'; c.fillRect(-2, -12, 8, 8); c.fillStyle = '#FFE14D'; c.fillRect(4, -8, 6, 8); c.fillStyle = '#FF9EC0'; c.fillRect(-6, -4, 8, 6); c.fillStyle = '#FFFFFF'; c.fillRect(-5, 6, 10, 3); c.restore(); }
     function dibZapato(x, y, g) { c.save(); c.translate(x, y); c.rotate(g); c.fillStyle = INK; c.fillRect(-13, -8, 16, 18); c.fillRect(-13, 2, 28, 10); c.fillStyle = '#7A4A2A'; c.fillRect(-11, -6, 12, 14); c.fillRect(-11, 4, 24, 5); c.fillStyle = '#3A2414'; c.fillRect(-11, 9, 24, 2); c.restore(); }
     empezar(); pintaInfo(); let ant = performance.now();
     (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0, nx = W / 2 + Math.sin(t / 900) * 120;
-      if (estado === 'juega') { tJ += dt; sig -= dt; if (sig <= 0) { sig = Math.max(0.42, 1.05 - puntos * 0.018); const zap = puntos >= 4 && Math.random() < 0.24; obj.push({ x: nx, y: 96, vx: (Math.random() - 0.5) * 150, vy: Math.min(400, 150 + puntos * 5), g: 0, zap }); nota(700, 0.04, 'triangle', 0.03); }
+      if (estado === 'juega') { if (J.teclas.has('ArrowLeft')) px = Math.max(20, px - 330 * dt); if (J.teclas.has('ArrowRight')) px = Math.min(W - 20, px + 330 * dt); tJ += dt; sig -= dt; if (sig <= 0) { sig = Math.max(0.42, 1.05 - puntos * 0.018); const zap = puntos >= 4 && Math.random() < 0.24; obj.push({ x: nx, y: 96, vx: (Math.random() - 0.5) * 150, vy: Math.min(400, 150 + puntos * 5), g: 0, zap }); nota(700, 0.04, 'triangle', 0.03); }
         for (const o of obj) { o.x += o.vx * dt; o.y += o.vy * dt; o.g += dt * 4; if (o.x < 14 || o.x > W - 14) o.vx *= -1; if (!o.fuera && o.y > SUELO - 70 && o.y < SUELO - 22 && Math.abs(o.x - px) < 27) { o.fuera = true; if (o.zap) perder(now); else { puntos++; nota(660 + (puntos % 5) * 80, 0.09); flash = { col: 'rgba(0,230,118,.22)', v: 0.12 }; } } else if (!o.fuera && o.y > SUELO) { o.fuera = true; if (!o.zap && estado === 'juega') perder(now); } }
         obj = obj.filter(o => !o.fuera); }
       c.fillStyle = '#FFD7E6'; c.fillRect(0, 0, W, H); for (let xx = 0; xx < W; xx += 36) { c.fillStyle = (xx / 36) % 2 ? '#FFC4DA' : '#FFE3EE'; c.fillRect(xx, 40, 36, 300); }
@@ -365,6 +401,7 @@
   /* ---------- LÍNEA DE CONGA: sumá vecinos a la fila sin chocarte. Deslizá para doblar. ---------- */
   function conga() {
     const J = abrir('💃 LÍNEA DE CONGA', 'conga', 480), { c, W, H } = J, m = yo(), gente = vecinos(40, 'conga'), CEL = 30, COLS = 12, FIL = 14, OY = 60;
+    J.jugando = () => estado === 'juega';
     const cabs = [cabeza(m.L, m.acc, 26)], cabDe = i => cabs[i] || (cabs[i] = cabeza(gente[(i - 1) % gente.length].L, gente[(i - 1) % gente.length].acc, 26));
     let cuerpo, dir, prox, inv, acum, estado, muerto = 0, fin = null, ini = null, t0 = performance.now();
     const puntos = () => cuerpo.length - 1;
@@ -394,6 +431,7 @@
   /* ---------- PENALES: la flecha se mueve sola. Tocá para patear adonde apunta. ---------- */
   function penales() {
     const J = abrir('⚽ PENALES', 'penales', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), arq = vecinos(1, 'penal')[0], sArq = arq ? sprite(arq.L, arq.acc, 2) : spr;
+    J.tapSiempre = true;
     const GX0 = 60, GX1 = 300, GY0 = 96, GY1 = 180, BX = 180, BY = 400;
     let goles, fallos, estado, muerto = 0, fin = null, ta, tk, kx, tiro, cartel, t0 = performance.now();
     function empezar() { goles = 0; fallos = 0; ta = 0; tk = 1; kx = 180; tiro = null; cartel = null; fin = null; estado = 'espera'; }
@@ -427,16 +465,16 @@
   /* ---------- TOUCHDOWN: corré con la pelota esquivando a los que te quieren tacklear. ---------- */
   function touch() {
     const J = abrir('🏈 TOUCHDOWN', 'touch', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), riv = vecinos(6, 'touch'), sRiv = riv.map(p => sprite(p.L, p.acc, 2)), PY = 400;
+    J.jugando = () => estado === 'juega';
     let px, obj, dist, td, sig, estado, muerto = 0, fin = null, cartel, t0 = performance.now();
     function empezar() { px = W / 2; obj = []; dist = 0; td = 0; sig = 0.8; cartel = null; fin = null; estado = 'espera'; }
     const pintaInfo = () => { const r = recDe('touch'); J.info.textContent = `Arrastrá para esquivar · Récord: ${r ? r + ' yardas' : '—'}`; };
     const mover = e => { px = Math.max(22, Math.min(W - 22, J.pos(e)[0])); };
     J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') estado = 'juega'; mover(e); };
     J.cv.onpointermove = e => { if (estado === 'juega' && (e.buttons || e.pointerType === 'touch')) mover(e); };
-    const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (estado !== 'juega') return; if (e.key === 'ArrowLeft') px = Math.max(22, px - 30); if (e.key === 'ArrowRight') px = Math.min(W - 22, px + 30); }; addEventListener('keydown', tecla);
     empezar(); pintaInfo(); let ant = performance.now();
     (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0, vel = Math.min(340, 150 + td * 24);
-      if (estado === 'juega') { const antes = Math.floor(dist / 1000); dist += vel * dt; if (Math.floor(dist / 1000) > antes) { td++; cartel = { s: '¡TOUCHDOWN!', v: 1.1 }; sube(); }
+      if (estado === 'juega') { if (J.teclas.has('ArrowLeft')) px = Math.max(22, px - 330 * dt); if (J.teclas.has('ArrowRight')) px = Math.min(W - 22, px + 330 * dt); const antes = Math.floor(dist / 1000); dist += vel * dt; if (Math.floor(dist / 1000) > antes) { td++; cartel = { s: '¡TOUCHDOWN!', v: 1.1 }; sube(); }
         sig -= dt; if (sig <= 0) { sig = Math.max(0.36, 0.8 - td * 0.06) * (0.8 + Math.random() * 0.4); obj.push({ x: 30 + Math.random() * (W - 60), y: -30, k: Math.floor(Math.random() * sRiv.length) }); }
         for (const o of obj) { o.y += (vel + 45) * dt; if (o.y < PY - 70) { const d = px - o.x, lim = (42 + td * 8) * dt; o.x += Math.abs(d) < lim ? d : Math.sign(d) * lim; } if (Math.abs(o.x - px) < 21 && Math.abs(o.y - PY) < 24) { estado = 'fin'; muerto = now; const y = Math.floor(dist / 10), r = record('touch', y); fin = { y, ...r }; pintaInfo(); r.mejor ? sube() : pierde(); } }
         obj = obj.filter(o => o.y < H + 90); }

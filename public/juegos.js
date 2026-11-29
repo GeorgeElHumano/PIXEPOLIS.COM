@@ -47,6 +47,14 @@
   P_.pixelitos = () => (info && info.pixelitos) || []; // los juegos de juegos2.js usan a estos vecinos como rivales
   window.juegosRender = function () { pintarCard(); if (P_.me && P_.me.claim && !info) cargar(); };
 
+  /* ---------- teclado en Copiá el baile y Memoria: flechas o W A S D para los pasos; espacio o Enter para el botón principal ---------- */
+  addEventListener('keydown', e => {
+    const o = $('juego'); if (!o || o.hidden || e.ctrlKey || e.metaKey || e.altKey || !document.getElementById('bPad')) return;
+    const k = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' }[(e.key || '').toLowerCase()];
+    if (k) { const b = document.querySelector(`#bPad [data-p="${k}"]`); if (b && !b.disabled) { e.preventDefault(); if (!e.repeat) { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.click(); } } }
+    else if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { const b = [...document.querySelectorAll('#jBody .btn')].find(x => x.offsetParent !== null && !x.disabled); if (b && document.activeElement !== b) { e.preventDefault(); b.click(); } }
+  });
+
   /* ---------- pantalla de juego ---------- */
   const ov = $('juego');
   function abrir(tit) { $('jTit').textContent = tit; $('jBody').innerHTML = ''; ov.hidden = false; document.body.classList.add('jugando'); return $('jBody'); }
