@@ -554,6 +554,51 @@
       requestAnimationFrame(loop); })(ant);
   }
 
+  /* ---------- MOZO PIXELITO (isla del "teibol", día 14): cada comensal pide un plato; elegí el plato abajo y tocá al que lo pidió ---------- */
+  function mozo() {
+    const J = abrir('🍕 MOZO PIXELITO', 'ramo', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2), gente = vecinos(5, 'mozo'), sps = gente.map(g => sprite(g.L, g.acc, 2));
+    J.jugando = () => estado === 'juega'; J.tapSiempre = true;
+    const PL = ['pizza', 'torta', 'gaseosa'], NOM = { pizza: 'PIZZA', torta: 'TORTA', gaseosa: 'GASEOSA' }, N = 5, XS = [...Array(N)].map((_, i) => 36 + i * 72);
+    let pide, plato, cur, vidas, puntos, estado, muerto = 0, fin = null, flash, ritmo;
+    function empezar() { pide = XS.map(() => null); plato = 0; cur = 2; vidas = 3; puntos = 0; ritmo = 1.6; flash = null; fin = null; estado = 'espera'; }
+    const pintaInfo = () => { const r = recDe('mozo'); J.info.textContent = `Elegí el plato abajo y tocá al que lo pidió · Récord: ${r ? r + ' platos' : '—'}`; };
+    function dibPlato(k, x, y, z = 1) { c.save(); c.translate(x, y); c.scale(z, z); c.fillStyle = INK;
+      if (k === 'pizza') { c.fillRect(-13, -4, 26, 10); c.fillStyle = '#D7A35B'; c.fillRect(-11, -2, 22, 6); c.fillStyle = '#F2C230'; c.fillRect(-10, -3, 20, 3); c.fillStyle = '#E53935'; c.fillRect(-6, -3, 3, 2); c.fillRect(3, -3, 3, 2); }
+      else if (k === 'torta') { c.fillRect(-11, -14, 22, 20); c.fillStyle = '#FF8AB8'; c.fillRect(-9, -6, 18, 10); c.fillStyle = '#FFFFFF'; c.fillRect(-7, -12, 14, 7); c.fillStyle = '#2F80ED'; c.fillRect(-1, -18, 2, 6); c.fillStyle = '#FFC300'; c.fillRect(-2, -21, 4, 3); }
+      else { c.fillRect(-7, -16, 14, 22); c.fillStyle = '#27AE60'; c.fillRect(-5, -10, 10, 14); c.fillStyle = '#ECEFF1'; c.fillRect(-2, -16, 4, 6); c.fillStyle = '#FFFFFF'; c.fillRect(-5, -4, 10, 3); }
+      c.restore(); }
+    function servir(i) { if (estado !== 'juega') return; const p = pide[i]; if (!p) { nota(220, 0.06); return; }
+      if (p.k === PL[plato]) { puntos++; pide[i] = null; nota(784 + (puntos % 4) * 60, 0.1); flash = { col: 'rgba(0,230,118,.18)', v: 0.12 }; ritmo = Math.max(0.55, 1.6 - puntos * 0.04); }
+      else { vidas--; pide[i] = null; pierde(); flash = { col: 'rgba(255,61,127,.3)', v: 0.25 }; if (vidas <= 0) terminar(); } }
+    function terminar() { estado = 'fin'; muerto = performance.now(); const r = record('mozo', puntos); fin = { puntos, ...r }; pintaInfo(); if (r.mejor) sube(); }
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 800) empezar(); return; } if (estado === 'espera') { estado = 'juega'; sube(); return; }
+      if (e.pointerId === 0) { servir(cur); return; }
+      const [x, y] = J.pos(e);
+      if (y > 360) { plato = Math.max(0, Math.min(2, Math.floor(x / (W / 3)))); nota(523, 0.05); return; }
+      const i = XS.findIndex(xx => Math.abs(x - xx) < 34); if (i >= 0) { cur = i; servir(i); } };
+    let ant = performance.now(), sig = 0.5, tecla = {};
+    empezar(); pintaInfo();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now;
+      if (estado === 'juega') {
+        for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) { const on = J.teclas.has(k); if (on && !tecla[k]) { if (k === 'ArrowLeft') cur = Math.max(0, cur - 1); if (k === 'ArrowRight') cur = Math.min(N - 1, cur + 1); if (k === 'ArrowUp') plato = (plato + 2) % 3; if (k === 'ArrowDown') plato = (plato + 1) % 3; } tecla[k] = on; }
+        sig -= dt; if (sig <= 0) { sig = ritmo; const libres = pide.map((p, i) => p ? -1 : i).filter(i => i >= 0); if (libres.length) { const i = libres[Math.floor(Math.random() * libres.length)]; pide[i] = { k: PL[Math.floor(Math.random() * 3)], v: 1 }; } }
+        for (let i = 0; i < N; i++) { const p = pide[i]; if (!p) continue; p.v -= dt / Math.max(2.6, 5 - puntos * 0.08); if (p.v <= 0) { pide[i] = null; vidas--; pierde(); flash = { col: 'rgba(255,61,127,.3)', v: 0.25 }; if (vidas <= 0) { terminar(); break; } } } }
+      c.fillStyle = '#FFE9C7'; c.fillRect(0, 0, W, H); for (let xx = 0; xx < W; xx += 24) { c.fillStyle = (xx / 24) % 2 ? '#FFD9A0' : '#FFE9C7'; c.fillRect(xx, 40, 24, 200); }
+      c.fillStyle = INK; c.fillRect(W / 2 - 82, 48, 164, 34); c.fillStyle = '#9B51E0'; c.fillRect(W / 2 - 79, 51, 158, 28); T(c, 'TEIBOL', W / 2, 66, 14, '#FFFFFF');
+      for (let i = 0; i < N; i++) { const x = XS[i]; c.drawImage(sps[i % sps.length] || spr, x - 16, 196);
+        const p = pide[i]; if (p) { c.fillStyle = INK; c.fillRect(x - 24, 118, 48, 50); c.fillStyle = '#FFFFFF'; c.fillRect(x - 21, 121, 42, 44); c.fillRect(x - 4, 166, 8, 6); dibPlato(p.k, x, 150, 1);
+          c.fillStyle = INK; c.fillRect(x - 21, 174, 42, 6); c.fillStyle = p.v > 0.35 ? VERDE : ROSA; c.fillRect(x - 20, 175, 40 * Math.max(0, p.v), 4); }
+        if (estado === 'juega' && i === cur && matchMedia('(pointer: fine)').matches) { c.strokeStyle = ROSA; c.lineWidth = 3; c.strokeRect(x - 30, 112, 60, 140); } }
+      c.fillStyle = INK; c.fillRect(0, 244, W, 6); c.fillStyle = '#FFFFFF'; c.fillRect(0, 250, W, 22); for (let xx = 0; xx < W; xx += 20) { c.fillStyle = '#E53935'; c.fillRect(xx, 266, 10, 6); } c.fillStyle = '#8D5524'; c.fillRect(0, 272, W, 26); c.fillStyle = INK; c.fillRect(0, 298, W, 4);
+      c.drawImage(spr, W / 2 - 16, 300); c.fillStyle = INK; c.fillRect(W / 2 + 16, 320, 26, 4); dibPlato(PL[plato], W / 2 + 29, 318, 0.8);
+      for (let k = 0; k < 3; k++) { const bx = k * W / 3; c.fillStyle = INK; c.fillRect(bx + 6, 368, W / 3 - 12, 100); c.fillStyle = k === plato ? AMA : '#FFFFFF'; c.fillRect(bx + 9, 371, W / 3 - 18, 94); dibPlato(PL[k], bx + W / 6, 410, 1.4); T(c, NOM[PL[k]], bx + W / 6, 450, 8, k === plato ? ROSA : INK); }
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, '🍕 ' + puntos, 12, 19, 12, '#FFFFFF', 'left'); T(c, '♥'.repeat(Math.max(0, vidas)), W - 12, 19, 14, ROSA, 'right');
+      if (flash && (flash.v -= dt) > 0) { c.fillStyle = flash.col; c.fillRect(0, 40, W, H); }
+      if (estado === 'espera') { velo(c, W, H); T(c, 'MOZO', W / 2, 170, 22, AMA); T(c, 'PIXELITO', W / 2, 204, 22, AMA); T(c, 'ELEGÍ EL PLATO ABAJO', W / 2, 250, 8, '#FFFFFF'); T(c, 'Y TOCÁ AL QUE LO PIDIÓ', W / 2, 270, 8, '#FFFFFF'); T(c, '¡QUE NADIE SE QUEDE SIN COMER!', W / 2, 290, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 330, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.puntos + ' PLATOS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
   /* ---------- LÍNEA DE CONGA: sumá vecinos a la fila sin chocarte. Deslizá para doblar. ---------- */
   function conga() {
     const J = abrir('💃 LÍNEA DE CONGA', 'conga', 480), { c, W, H } = J, m = yo(), gente = vecinos(40, 'conga'), CEL = 30, COLS = 12, FIL = 14, OY = 60;
@@ -648,9 +693,9 @@
   }
 
   const LISTA = { dash: ['⚡', 'Pixel Dash', dash, v => v + ' m'], salto: ['🏙️', 'Salto de manzanas', salto, v => v + ' techos'], carrera: ['🚀', 'Carrera voladora', carrera, v => v + ' m'], buscar: ['🔎', 'Encontrá al pixelito', buscar, v => v + ' encontrados'],
-    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
+    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
   // qué juego le toca a cada acción de los Reels: [juego, variante]. 'baile' es Copiá el baile, que vive en juegos.js
-  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'] };
+  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'] };
   // cada isla tiene SU juego temático (pedido de George, 29/11/2026): la rutina diaria arma uno nuevo para cada acción nueva, no se reusan los del Arcade
   const juegoDe = act => POR_ACCION[act] || null;
   window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; actual = k; LISTA[k][2](variante); return true; },
