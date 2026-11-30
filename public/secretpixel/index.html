@@ -18,6 +18,11 @@ html, body { margin:0; height:100%; overflow:hidden; background:#0B1030; font:16
 .bar { position:fixed; left:0; right:0; display:flex; align-items:center; gap:8px; padding:calc(10px + env(safe-area-inset-top)) 12px 10px; pointer-events:none; }
 .bar > * { pointer-events:auto; }
 #mapBar { top:0; justify-content:space-between; }
+#niveles { position:fixed; z-index:3; left:50%; transform:translateX(-50%); top:calc(74px + env(safe-area-inset-top)); display:flex; gap:0; border:3px solid var(--ink); border-radius:12px; overflow:hidden; box-shadow:3px 3px 0 var(--ink); background:#fff; }
+#niveles button { border:0; border-radius:0; box-shadow:none; padding:7px 14px; min-height:40px; font:800 13px Inter, sans-serif; background:#fff; color:var(--ink); }
+#niveles button + button { border-left:3px solid var(--ink); }
+#niveles button.on { background:var(--yel, #FFE14D); }
+body:has(#mapBar[hidden]) #niveles { display:none; }
 .logo { background:#fff; border:3px solid var(--ink); box-shadow:3px 3px 0 var(--ink); border-radius:10px; padding:7px 10px; }
 .logo b { display:block; font:10px/1.4 'Press Start 2P', monospace; color:var(--pink); }
 .logo span { font:600 12px Inter, sans-serif; }
@@ -210,6 +215,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #juego .btn, #juego #jX, #juego .jpad button { box-shadow:4px 4px 0 var(--ink); }
 </style></head><body>
 <canvas id="cv" aria-label="Mapa de la ciudad de Pixépolis"></canvas>
+<div id="niveles" role="group" aria-label="Nivel de la ciudad"><button data-nv="dias" class="on" aria-pressed="true">🎬 Días</button><button data-nv="jug" aria-pressed="false">👾 Jugadores</button></div>
 <div class="bar" id="mapBar"><div class="logo"><b>PIXÉPOLIS CLUB</b><span id="nIslas"></span></div><div class="btns"><button id="centro" aria-label="Volver al centro">🎯</button><button id="miIsla" class="pk">🏠 Mi lote</button></div></div>
 <div class="bar" id="isleBar" hidden><button id="back" aria-label="Volver a la ciudad">‹</button><div class="tit"><b id="iName"></b><span id="iOwner"></span></div><button id="bVista" hidden></button></div>
 <div id="palette" hidden><div class="hd"><span>DECORAR</span><span>🪙 <span id="coins"></span> COINS</span></div><div id="tabs"></div><div id="items"></div></div>
@@ -999,7 +1005,7 @@ const MAPR = Math.max(...ISLAS.map(i => Math.hypot(i.x, i.y / 0.78))) + 200;
 
 /* ---------- cámara y gestos ---------- */
 let modo = 'mapa', cam = { x: 0, y: 0, z: 0.5 }, tween = null, actual = null, dentro = false, piso = 0;
-const zFit = () => tema === 'ciudad' ? Math.min(W / (2 * 500), H / (2 * 330)) : Math.min(W, H) / (2 * (RC - 40));
+const zFit = () => tema === 'ciudad' ? Math.min(W / (2 * 500), H / (2 * 330)) * (window.PX_NIVZ || 1.7) : Math.min(W, H) / (2 * (RC - 40));
 cam.z = zFit();
 function animar(dest, ms, fin) { const a = { ...cam }, t0 = performance.now(); tween = now => { let k = Math.min(1, (now - t0) / ms); k = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; cam.x = a.x + (dest.x - a.x) * k; cam.y = a.y + (dest.y - a.y) * k; cam.z = a.z * Math.pow(dest.z / a.z, k); if (k >= 1) { tween = null; fin && fin(); } }; }
 const aMundo = (sx, sy) => ({ x: (sx - W / 2) / cam.z + cam.x, y: (sy - H / 2) / cam.z + cam.y });
@@ -1030,10 +1036,10 @@ function tocar(sx, sy) {
   if (modo === 'isla') return tocarIsla(sx, sy);
   if (tween) return;
   const p = aMundo(sx, sy); let mejor = null, md = 1e9;
-  for (const i of ISLAS) { if (i.tipo === 'deco') continue; const gr = i.j && i.j.g ? 2.2 : 1, w = (tema === 'ciudad' ? 70 : i.tipo === 'reel' ? 100 : 80) * gr, dx = Math.abs(p.x - i.x), dy = p.y - i.y; if (dx < w && dy > -90 * gr && dy < 60 * gr) { const d = dx + Math.abs(dy); if (d < md) { md = d; mejor = i; } } }
+  for (const i of ISLAS) { if (i.tipo === 'deco' || !enNivel(i)) continue; const gr = i.j && i.j.g ? 2.2 : 1, w = (tema === 'ciudad' ? 70 : i.tipo === 'reel' ? 100 : 80) * gr, dx = Math.abs(p.x - i.x), dy = p.y - i.y; if (dx < w && dy > -90 * gr && dy < 60 * gr) { const d = dx + Math.abs(dy); if (d < md) { md = d; mejor = i; } } }
   if (mejor) entrar(mejor);
 }
-function entrar(i) { $('hint').classList.add('off'); animar({ x: i.x, y: i.y - 20, z: 3.2 }, 650, () => { actual = i; modo = 'isla'; dentro = false; abrirIsla(); }); }
+function entrar(i) { if (esCiudad() && capaDe(i) !== NIVEL) irNivel(capaDe(i), true); $('hint').classList.add('off'); animar({ x: i.x, y: i.y - 20, z: 3.2 }, 650, () => { actual = i; modo = 'isla'; dentro = false; abrirIsla(); }); }
 function volver() {
   if (dentro) return piso ? cambiarPiso(0) : salirCasa();
   const i = actual; if (i.j === yo) yo._mini = null; modo = 'mapa'; actual = null; editando = false; usarGrilla(null); $('isleBar').hidden = true; $('bottom').hidden = true; $('palette').hidden = true; $('mapBar').hidden = false; $('rot').hidden = true;
@@ -1077,7 +1083,7 @@ function dibujarMapa(t) {
   const a = aMundo(0, 0), b = aMundo(W, H), det = cam.z > 0.16;
   if (tema === 'ciudad') callesCiudad(t); else { const g = c.createRadialGradient(0, 0, 60, 0, 0, RC + 500); g.addColorStop(0, 'rgba(120,225,255,.55)'); g.addColorStop(0.45, 'rgba(80,200,250,.25)'); g.addColorStop(1, 'rgba(10,90,170,.35)'); c.fillStyle = g; c.fillRect(a.x - 50, a.y - 50, b.x - a.x + 100, b.y - a.y + 100); }
   miniCupo = 3; if (tema !== 'ciudad') barcos(t);
-  const vis = ISLAS.filter(i => (i.tipo !== 'deco' || tema === 'ciudad') && i.x > a.x - 220 && i.x < b.x + 220 && i.y > a.y - 220 && i.y < b.y + 420).sort((p, q) => p.y - q.y);
+  const vis = ISLAS.filter(i => (i.tipo !== 'deco' || tema === 'ciudad') && enNivel(i) && i.x > a.x - 220 && i.x < b.x + 220 && i.y > a.y - 220 && i.y < b.y + 420).sort((p, q) => p.y - q.y);
   for (const i of vis) (i.tipo === 'reel' ? islaReel3 : islaJug3)(i, t, det);
   extrasMapa(t, vis); nocheMapa(t, vis);
   if (!det) for (const i of vis) if (i.tipo === 'jug' && i.j === yo) strokeTxt('TU LOTE', i.x, i.y - 50, 16, '#FF3D7F', 5);
@@ -1191,7 +1197,7 @@ function usar(o) {
     case 'chipa': burbuja('🍩 ¡ñam!', p.x, p.y); break;
     case 'cohete': estado[k] = t; burbuja('🚀 3, 2, 1…', p.x, p.y); break;
     case 'gol': burbuja('⚽', p.x, p.y); setTimeout(() => burbuja('¡GOOOL!', p.x, p.y - 0.4), 400); break;
-    case 'anuncio': if (window.PXAD) window.PXAD.abrir('cartel-' + (o.k || '')); else toast('📢 Espacio publicitario · escribinos a @somoslospixelitos', 2600); break;
+    case 'anuncio': if (window.PXAD) window.PXAD.abrir('cartel-' + (o.k || '')); else toast('📢 Espacio publicitario disponible · anunciá tu marca en Pixépolis', 2600); break;
     case 'arcade': $('fade').classList.add('on'); setTimeout(() => { entrarCasa(); $('fade').classList.remove('on'); }, 250); break;
     case 'jBaile': jugar('baile'); break;
     case 'jMem': jugar('memoria'); break;
@@ -1946,9 +1952,9 @@ Object.assign(OBJ3, {
 Object.assign(OBJ, { torre: ['Torre', -1, 6, 6, '', 'a'], auto: ['Auto', -1, 2, 1, '', 'a'] });
 /* cartel de publicidad: muestra el anuncio que toca (anuncios.js) o "¡ANUNCIÁ ACÁ!"; con A se abre */
 Object.assign(OBJ, { cartelAd: ['Cartel de publicidad', -1, 5, 1, 'anuncio', 'a'] });
-const adDe = o => window.PXAD ? window.PXAD.para('cartel-' + (o.k || '')) : { marca: '¡ANUNCIÁ ACÁ!', color: '#FFE14D', anuncio: false };
-Object.assign(OBJ3, { cartelAd: (t, s, o) => { const a = adDe(o), tx = (sinTilde(a.marca).replace(/[^A-Z0-9! ]/g, '').trim() || 'ANUNCIA ACA!').slice(0, 14), p = Math.min(1.7, 70 / (tx.length * 4));
-  const col = /^#[0-9a-f]{6}$/i.test(a.color || '') ? a.color : '#FFE14D', n = parseInt(col.slice(1), 16), claro = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 140, q = 0.55;
+const adDe = o => window.PXAD ? window.PXAD.para('cartel-' + (o.k || '')) : { marca: 'TU MARCA ACÁ!', color: '#FFE14D', anuncio: false };
+Object.assign(OBJ3, { cartelAd: (t, s, o) => { const a = adDe(o), tx = (sinTilde(a.marca).replace(/[^A-Z0-9! ]/g, '').trim() || 'TU MARCA ACA!').slice(0, 14), p = Math.min(1.7, 70 / (tx.length * 4));
+  const col = !a.anuncio ? ['#FF3D7F', '#FFE14D', '#35E0FF', '#9B51E0'][Math.floor(t / 24) % 4] : /^#[0-9a-f]{6}$/i.test(a.color || '') ? a.color : '#FFE14D', n = parseInt(col.slice(1), 16), claro = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 140, q = 0.55;
   return [[3, 7, 0, 2, 2, 36, '#37474F'], [75, 7, 0, 2, 2, 36, '#37474F'], [2, 6.5, 13, 76, 3, 15, col], [2, 6.3, 12, 76, 3.4, 1, INK], [2, 6.3, 28, 76, 3.4, 1, INK], [22, 6.5, 29, 36, 3, 6, INK]]
     .concat(letras(tx, 40 - tx.length * 4 * p / 2 + p / 2, 9.5, 20.5 + p * 2.5, p, claro ? INK : '#FFFFFF'), letras('PUBLICIDAD', 40 - 40 * q / 2 + q / 2, 9.5, 32 + q * 2.5, q, '#FFE14D')); } });
 function diaJ(is) { // arma la isla 3D de un día del Reel según su acción
@@ -2053,7 +2059,7 @@ const esCiudad = () => tema === 'ciudad';
 /* ---------- posiciones: manzanas en diagonal; centro = días, anillo de torres (crece con los seguidores) y los vecinos ---------- */
 const CDX = 111, CDY = 55.5, SEG = DATA.total || 577, TORRES = Math.floor(SEG / 100);
 function celdas(n) { const out = [[0, 0]]; for (let r = 1; out.length < n; r++) { const ring = []; for (let u = -r; u <= r; u++) for (let v = -r; v <= r; v++) if (Math.max(Math.abs(u), Math.abs(v)) === r) ring.push([u, v]); ring.sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0])); out.push(...ring); } return out; }
-let CN = 6, OBRA = null, RD = 0;
+let CN = 6, OBRA = null, RD = 0, CN_D = 6, CN_J = 6, NIVEL = 'dias';
 { const dias = ISLAS.filter(i => i.tipo === 'reel'), jug = ISLAS.filter(i => i.tipo === 'jug');
   const RES = new Set(['0,0', '1,0', '0,1', '1,1']); // la Plaza Central ocupa las 4 manzanas del centro
   let rD = 1; while ((2 * rD + 1) ** 2 - 4 < dias.length + 8) rD++; RD = rD; const nDeco = (2 * rD + 1) ** 2 - 4 - dias.length, cel = celdas(dias.length + nDeco + jug.length + 90).filter(q => !RES.has(q[0] + ',' + q[1]));
@@ -2067,7 +2073,16 @@ let CN = 6, OBRA = null, RD = 0;
     const m = new Array(NT).fill(parque ? 'g' : 's'); if (plaza) for (let x = 3; x < 15; x++) for (let y = 3; y < 11; y++) m[ti(x, y)] = 'g'; if (parque) for (let x = 0; x < AF.cols; x++) for (let y = 0; y < AF.rows; y++) if (x === 0 || y === 0 || x === AF.cols - 1 || y === AF.rows - 1 || x === 9 || y === 6) m[ti(x, y)] = 's';
     const [x, y] = W2(cel[k]), isla = { tipo: 'deco', x: 1e7, y: 1e7, cxy: [x, y], j: { h: 'centro' + n, deco: true, alto: !parque && !plaza, obra, nombre: '', afuera: af, adentro: [], terr: { h: new Array(NT).fill(0), m } } };
     if (obra && !OBRA) OBRA = isla; ISLAS.push(isla); }
-  jug.forEach((i, n) => { const q = cel[dias.length + nDeco + n]; i.cxy = W2(q); CN = Math.max(CN, Math.abs(q[0]) + 1, Math.abs(q[1]) + 1); }); }
+  // nivel 2 (jugadores): sus lotes van en su propia ciudad, desde el centro hacia afuera
+  const celJ = celdas(jug.length); CN_D = rD + 1; CN_J = 2;
+  jug.forEach((i, n) => { const q = celJ[n]; i.cxy = W2(q); CN_J = Math.max(CN_J, Math.abs(q[0]) + 1, Math.abs(q[1]) + 1); }); CN = CN_D; }
+/* ---------- dos niveles: 🎬 Días (Plaza Central + un lote por día) y 👾 Jugadores (los lotes de cada uno) ---------- */
+const capaDe = i => i.tipo === 'jug' ? 'jug' : 'dias', enNivel = i => !esCiudad() || capaDe(i) === NIVEL; // (nivelDe ya es el nivel de puntos de un lote)
+function irNivel(n, quieto) {
+  if (n !== 'dias' && n !== 'jug') return; NIVEL = n; CN = n === 'dias' ? CN_D : CN_J; window.PX_NIVZ = n === 'dias' ? 1.7 : 1; // el nivel de los días es más chico: se ve más de cerca
+  document.querySelectorAll('#niveles [data-nv]').forEach(b => { const on = b.dataset.nv === n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  if (!quieto && modo === 'mapa') { $('fade').classList.add('on'); setTimeout(() => { cam.x = 0; cam.y = 0; cam.z = zFit(); $('fade').classList.remove('on'); }, 220); toast(n === 'dias' ? '🎬 Nivel de los días: la Plaza Central y un lote por cada Reel' : `👾 Nivel de los jugadores: ${JUG.length} lotes · 🔎 para buscar`, 2400); }
+}
 function aplicarTema() {
   for (const i of ISLAS) { if (i.x0 === undefined) { i.x0 = i.x; i.y0 = i.y; } [i.x, i.y] = esCiudad() ? i.cxy : [i.x0, i.y0]; if (i.j) i.j._mini = null; }
   cam.x = 0; cam.y = 0; cam.z = zFit(); $('miIsla').textContent = '🏠 Mi lote';
@@ -2083,9 +2098,6 @@ function callesCiudad(t) {
   c.strokeStyle = 'rgba(53,224,255,.75)'; c.lineWidth = 1.6; c.setLineDash([8, 10]); c.lineDashOffset = -t / 3; c.beginPath();
   for (let k = -CN; k < CN; k++) { let a = Wp(k + 0.5, -N), b = Wp(k + 0.5, N); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); a = Wp(-N, k + 0.5); b = Wp(N, k + 0.5); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
   c.stroke(); c.setLineDash([]);
-  // borde de neón del barrio de los días de los Reels: adentro los días, afuera los lotes de los jugadores
-  if (RD) { const n = RD + 0.5, pts = [[-n, -n], [n, -n], [n, n], [-n, n]].map(([u, v]) => Wp(u, v)), ln = (col, w, dash) => { c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash); c.lineDashOffset = t / 2; c.beginPath(); pts.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.stroke(); };
-    ln('rgba(53,224,255,.35)', 14, []); ln('#FFE14D', 4, [18, 12]); c.setLineDash([]); }
   const COL = [ROSA, '#FFE14D', '#FFFFFF', '#00E676', '#FF9F1C', '#B8F4FF'];
   for (let n = 0; n < 26; n++) { const k = (n * 5) % (2 * CN) - CN + 0.5, s = ((t / (300 + (n % 5) * 60) + n * 0.37) % 1) * 2 * N - N, sent = n % 2 ? 1 : -1, eje = n % 3 === 0;
     const [x, y] = eje ? Wp(k + 0.12 * sent, s * sent) : Wp(s * sent, k - 0.12 * sent), col = COL[n % 6], b = Math.sin(t / 6 + n);
@@ -2382,6 +2394,7 @@ function buscar(tab) {
   if (busTab === 'jug') armarJug(); pinta();
 }
 $('bBus').onclick = buscar;
+document.querySelectorAll('#niveles [data-nv]').forEach(b => b.onclick = () => { if (modo === 'mapa' && !tween && b.dataset.nv !== NIVEL) irNivel(b.dataset.nv); });
 
 /* ---------- red: quién más está en el lote ----------
    Interfaz: NET.entrar(lote) · NET.salir() · NET.mover(x, y) · NET.emote(e) · NET.otros (lista para dibujar).
@@ -2718,7 +2731,7 @@ window.PX = { get me() { return { claim: { ord: yo.o, look: { regaloOk: !!yo.f }
 
 /* la Plaza Central se tiene que ver desde lejos: haces de luz, anillos de neón y un cartel que no se achica con el zoom */
 function faroPlaza(t) {
-  if (!PLAZA) return; const x = PLAZA.x, y = PLAZA.y, z = cam.z, rombo = (k, col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x, y - 115 * k); c.lineTo(x + 230 * k, y); c.lineTo(x, y + 115 * k); c.lineTo(x - 230 * k, y); c.closePath(); c.stroke(); };
+  if (!PLAZA || !enNivel(PLAZA)) return; /* la plaza está en el nivel de los días */ const x = PLAZA.x, y = PLAZA.y, z = cam.z, rombo = (k, col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x, y - 115 * k); c.lineTo(x + 230 * k, y); c.lineTo(x, y + 115 * k); c.lineTo(x - 230 * k, y); c.closePath(); c.stroke(); };
   c.globalCompositeOperation = 'lighter';
   for (let n = 0; n < 3; n++) { const a = Math.sin(t / 26 + n * 2.1) * 0.5, alto = 460, g = c.createLinearGradient(x, y - 40, x + Math.sin(a) * alto, y - 40 - alto); g.addColorStop(0, ['rgba(255,61,127,.55)', 'rgba(255,225,77,.5)', 'rgba(53,224,255,.5)'][n]); g.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = g; c.beginPath(); c.moveTo(x - 5, y - 40); c.lineTo(x + 5, y - 40); c.lineTo(x + Math.sin(a) * alto + 55, y - 40 - alto); c.lineTo(x + Math.sin(a) * alto - 55, y - 40 - alto); c.closePath(); c.fill(); }
@@ -2754,10 +2767,8 @@ function pantallaReel(P, t, cosas) { // la cartelera de la plaza: se dibuja de f
 function cartelesReel(t) { // en el mapa: el último día, el lote de quien ganó y el del destacado
   const z = cam.z, s = Math.min(16, Math.max(5, 7.5 / z)), bob = Math.sin(t / 8) * 2;
   const cart = (i, str, col, dy) => { if (!i) return; const w = str.length * s * 1.02 + s * 1.6, h = s * 2, x = i.x, y = i.y - dy - h + bob; F(c, x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 4, INK); F(c, x - w / 2, y - h / 2, w, h, col); txt(c, str, x, y + s * 0.1, s * 0.86, INK); c.fillStyle = INK; c.beginPath(); c.moveTo(x - s * 0.6, y + h / 2 + 2); c.lineTo(x + s * 0.6, y + h / 2 + 2); c.lineTo(x, y + h / 2 + 2 + s * 0.8); c.closePath(); c.fill(); };
-  // el barrio de los días de los Reels, marcado aparte de los lotes de los jugadores
-  if (esCiudad() && RD) { const [x, y] = Wp(-(RD + 0.5), -(RD + 0.5)); cart({ x, y }, 'DÍAS DE LOS REELS', '#35E0FF', 10); }
-  const u = diaLote(ULT.day); if (u) { c.strokeStyle = '#FFE14D'; c.lineWidth = 3; const p = (t / 60) % 1; c.globalAlpha = 1 - p; c.beginPath(); c.moveTo(u.x, u.y - 50 * (1 + p * 0.4)); c.lineTo(u.x + 100 * (1 + p * 0.4), u.y); c.lineTo(u.x, u.y + 50 * (1 + p * 0.4)); c.lineTo(u.x - 100 * (1 + p * 0.4), u.y); c.closePath(); c.stroke(); c.globalAlpha = 1; cart(u, 'ÚLTIMO REEL', '#FFE14D', 92); }
-  const g = loteDe(ULT.user), d = loteDe(destDe(ULT.day)); if (g) cart(g, '🏆 GANÓ HOY', '#FFE14D', 66); if (d && d !== g) cart(d, '⭐ DESTACADO', '#FF7AA8', 66);
+  const u = diaLote(ULT.day); if (u && enNivel(u)) { c.strokeStyle = '#FFE14D'; c.lineWidth = 3; const p = (t / 60) % 1; c.globalAlpha = 1 - p; c.beginPath(); c.moveTo(u.x, u.y - 50 * (1 + p * 0.4)); c.lineTo(u.x + 100 * (1 + p * 0.4), u.y); c.lineTo(u.x, u.y + 50 * (1 + p * 0.4)); c.lineTo(u.x - 100 * (1 + p * 0.4), u.y); c.closePath(); c.stroke(); c.globalAlpha = 1; cart(u, 'ÚLTIMO REEL', '#FFE14D', 92); }
+  const g = loteDe(ULT.user), d = loteDe(destDe(ULT.day)), ok = i => i && enNivel(i); if (ok(g)) cart(g, '🏆 GANÓ HOY', '#FFE14D', 66); if (ok(d) && d !== g) cart(d, '⭐ DESTACADO', '#FF7AA8', 66);
 }
 function irLote(i) { $('modal').hidden = true; if (!i) return; if (modo === 'isla') { if (dentro) { dentro = false; piso = 0; } NET.salir(); actual = i; abrirIsla(); } else if (!tween) entrar(i); }
 function reelHoy() {

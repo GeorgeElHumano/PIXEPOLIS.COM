@@ -219,7 +219,7 @@ const V = {
       <button class="btn main" style="width:100%">${ed ? 'Guardar cambios' : 'Publicar anuncio'}</button>${ed ? '<button type="button" class="btn" data-ad="nuevo" style="width:100%;margin-top:8px">Cancelar</button>' : ''}<div class="msg" id="adMsg"></div></form></div>
     <div class="card"><h2>ANUNCIOS · ${n(r.anuncios.length)}</h2>${r.anuncios.length ? `<table><tr><th>Anuncio</th><th class="n">7 días<br>vistas / toques</th></tr>${r.anuncios.map(fila).join('')}</table><p class="muted">Abajo de cada número: el total desde que se cargó.</p>` : '<div class="empty">Todavía no hay anuncios: todos los espacios dicen "¡ANUNCIÁ ACÁ!".</div>'}</div>
     <div class="card"><h2>CONTACTO PARA ANUNCIANTES</h2><p class="muted" style="margin-top:0">A dónde lleva "¡ANUNCIÁ ACÁ!". Ahora: <b style="word-break:break-all">${esc(r.contacto)}</b></p>
-      <form id="adCto"><input id="adCU" type="text" autocapitalize="none" placeholder="https://wa.me/595…" value="${esc(r.contacto)}" style="margin-bottom:8px"><button class="btn" style="width:100%">Guardar contacto</button><div class="msg" id="adCMsg"></div></form></div>`;
+      <form id="adCto"><input id="adCU" type="text" autocapitalize="none" placeholder="https://wa.me/595981187259" value="${esc(r.contacto)}" style="margin-bottom:8px"><button class="btn" style="width:100%">Guardar contacto</button><div class="msg" id="adCMsg"></div></form></div>`;
   },
   async ciudad() {
     const r = await api('GET', 'ciudad'); let est = null; try { est = await (await fetch('/live/estado', { cache: 'no-store' })).json(); } catch (e) {}

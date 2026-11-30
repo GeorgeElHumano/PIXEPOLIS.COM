@@ -196,8 +196,8 @@ async function stats(db, D, env) {
 /* Resumen diario de la ciudad: una sola notificación por persona y por día, a la tardecita (desde las 19 h de Paraguay),
    solo a quien tuvo algo nuevo en su lote desde el resumen anterior (visitas, ❤️ o regalitos). Las tablas son las del servidor en vivo (misma base). */
 const HORA_RESUMEN = 19, APERTURA = 1000;
-// a dónde lleva el "Anunciá acá" (se cambia desde el panel → Publi); por defecto, un mensaje directo a la cuenta
-const CONTACTO_ANUNCIOS = 'https://ig.me/m/somoslospixelitos';
+// a dónde lleva el "Anunciá acá" (se cambia desde el panel → Publi); por defecto, el WhatsApp de The BnKr Media con el mensaje ya escrito
+const CONTACTO_ANUNCIOS = 'https://wa.me/595981187259?text=Hola%21%20Quiero%20anunciar%20mi%20marca%20en%20Pix%C3%A9polis%20%F0%9F%93%A2';
 async function contactoAnuncios(db) { try { const r = await db.prepare("SELECT v FROM pushkv WHERE k='px:anuncioContacto'").first(); return (r && r.v) || CONTACTO_ANUNCIOS; } catch (e) { return CONTACTO_ANUNCIOS; } }
 const ciudadAbierta = async db => { try { return !!(await db.prepare("SELECT 1 FROM pushkv WHERE k='px:abierta'").first()); } catch (e) { return false; } };
 function textoResumen(n) {
@@ -535,7 +535,9 @@ export async function onRequest(ctx) {
        POST /api/anuncios/visto {ids}: suma una vista a cada uno. GET /api/anuncios/ir?id=: suma un toque y lleva a la marca. */
     if (path === 'anuncios' && M === 'GET') {
       const hoy = pyDay(), r = (await db.prepare("SELECT id, marca, texto, color FROM anuncios WHERE activo=1 AND (hasta IS NULL OR hasta='' OR hasta>=?) ORDER BY id").bind(hoy).all()).results || [];
-      return new Response(JSON.stringify({ lista: r, contacto: await contactoAnuncios(db) }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+      // alcance para el "Tu marca acá": seguidores en vivo y pixelitos reclamados
+      const sg = await seguidores(env).catch(() => null), pr = await db.prepare('SELECT COUNT(*) n FROM reclamos').first();
+      return new Response(JSON.stringify({ lista: r, contacto: await contactoAnuncios(db), alcance: { seguidores: sg, pixelitos: pr ? pr.n : 0 } }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
     }
     if (path === 'anuncios/visto' && M === 'POST') {
       const b = await req.json().catch(() => ({})), ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(x => Math.round(+x)).filter(x => x > 0))].slice(0, 12), dia = pyDay();
