@@ -1,0 +1,8 @@
+# Los juegos y los datos del día se revisan en cada visita (el navegador pregunta si cambiaron y, si no, usa su copia).
+# Sin esto quedaban guardados 4 horas y el sitio y la ciudad podían mostrar versiones distintas de un mismo juego.
+/juegos.js
+  Cache-Control: no-cache
+/juegos2.js
+  Cache-Control: no-cache
+/data.json
+  Cache-Control: no-cache

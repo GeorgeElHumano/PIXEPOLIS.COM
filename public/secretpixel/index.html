@@ -2820,7 +2820,7 @@ $('tutO').onclick = () => { if (tut && tut.n >= TUT.length) tutCerrar(); else tu
 if (!store.get('tut', 0)) setTimeout(tutIniciar, 900);
 
 aplicarTema();
-const __h = Math.floor(Date.now() / 36e5); for (const f of ['/juegos.js', '/juegos2.js']) await new Promise(ok => { const s = document.createElement('script'); s.src = f + '?h=' + __h; s.onload = s.onerror = ok; document.body.appendChild(s); });
+for (const f of ['/juegos.js?v=3', '/juegos2.js?v=3']) await new Promise(ok => { const s = document.createElement('script'); s.src = f; s.onload = s.onerror = ok; document.body.appendChild(s); });
 })();
 </script>
 </body></html>
