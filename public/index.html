@@ -363,6 +363,7 @@
       <div class="lbl" style="margin-top:0">POR RECLAMOS</div>
       <div data-st="metas"></div>
     </div>
+    <div data-anuncio="inicio"></div>
     <div class="card avisosCard">
       <h2>🔔 AVISOS</h2>
       <p class="muted" style="margin:0 0 10px">Te avisamos cuando sale el Reel nuevo, cuando llega ropa nueva a la tienda y cuánto falta para la próxima meta.</p>
@@ -493,6 +494,7 @@
       <div data-avisos></div>
       <p class="note" style="margin-top:14px"><button type="button" class="btn" id="verTuto" style="min-height:44px">Ver el tutorial otra vez</button></p>
     </div>
+    <div data-anuncio="mi"></div>
   </section>
   <div id="tuto" hidden><div class="tbox" role="dialog" aria-live="polite"><h3 id="tutoT"></h3><p id="tutoP"></p><div class="trow"><button type="button" id="tutoNo">Saltar</button><span id="tutoN"></span><button type="button" class="sig" id="tutoSi">Siguiente</button></div></div></div>
 
@@ -1956,7 +1958,7 @@ addEventListener('load', juegos2Card);
 <div id="juego" hidden><div class="jhead"><button type="button" id="jX" aria-label="Cerrar">✕</button><b id="jTit"></b></div><div id="jBody"></div></div>
 <script>
 // Los juegos se piden preguntando siempre al servidor si cambiaron (no-cache): así el sitio y la ciudad (/secretpixel) usan la misma versión apenas se publica.
-(async () => { for (const f of ['/juegos.js', '/juegos2.js']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw 0; const s = document.createElement('script'); s.textContent = await r.text() + '\n//# sourceURL=' + f; document.body.appendChild(s); } catch (e) { await new Promise(ok => { const s = document.createElement('script'); s.src = f; s.onload = s.onerror = ok; document.body.appendChild(s); }); } } try { if (window.juegosRender) juegosRender(); juegos2Card(); } catch (e) {} })();
+(async () => { for (const f of ['/juegos.js', '/juegos2.js', '/anuncios.js']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw 0; const s = document.createElement('script'); s.textContent = await r.text() + '\n//# sourceURL=' + f; document.body.appendChild(s); } catch (e) { await new Promise(ok => { const s = document.createElement('script'); s.src = f; s.onload = s.onerror = ok; document.body.appendChild(s); }); } } try { if (window.juegosRender) juegosRender(); juegos2Card(); } catch (e) {} })();
 </script>
 </body>
 </html>

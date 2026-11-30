@@ -57,8 +57,8 @@
   .btn.pk { background:var(--pink); color:#fff; }
   input[type=search], input[type=text], input[type=password] { width:100%; font:16px Inter, sans-serif; padding:10px 12px; border:3px solid var(--ink); border-radius:10px; }
   .empty { padding:18px; text-align:center; color:var(--mut); }
-  nav { position:fixed; left:0; right:0; bottom:0; z-index:5; background:#fff; border-top:3px solid var(--ink); display:grid; grid-template-columns:repeat(7,1fr); padding:6px 4px calc(6px + env(safe-area-inset-bottom)); }
-  nav a { text-align:center; text-decoration:none; color:var(--ink); font:700 10px Inter, sans-serif; padding:4px 0; border-radius:8px; position:relative; }
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:5; background:#fff; border-top:3px solid var(--ink); display:grid; grid-template-columns:repeat(8,1fr); padding:6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  nav a { text-align:center; text-decoration:none; color:var(--ink); font:700 9px Inter, sans-serif; letter-spacing:-.2px; padding:4px 0; border-radius:8px; position:relative; }
   nav a .ic { display:block; font-size:20px; line-height:1.2; }
   nav a.on { background:#FFF6C2; }
   nav a .bd { position:absolute; top:0; right:18%; background:var(--pink); color:#fff; border-radius:10px; font:800 10px Inter, sans-serif; padding:1px 5px; }
@@ -88,6 +88,7 @@
   <a href="#ventas" data-v="ventas"><span class="ic">🪙</span>Ventas</a>
   <a href="#juegos" data-v="juegos"><span class="ic">🕹️</span>Juegos</a>
   <a href="#ciudad" data-v="ciudad"><span class="ic">🏙️</span>Ciudad</a>
+  <a href="#publi" data-v="publi"><span class="ic">📢</span>Publi</a>
   <a href="#pedidos" data-v="pedidos"><span class="ic">📮</span>Pedidos<span class="bd" id="bdPed" hidden></span></a>
   <a href="#avisos" data-v="avisos"><span class="ic">🔔</span>Avisos</a>
 </nav>
@@ -163,7 +164,11 @@ const V = {
     const q = V._q || '';
     const r = await api('GET', 'fundadores?q=' + encodeURIComponent(q));
     setTimeout(() => { const i = $('fq'); if (i) { i.oninput = () => { clearTimeout(V._qt); V._qt = setTimeout(() => { V._q = i.value; show('fundadores', true); }, 350); }; } });
-    return `<div class="card"><h2>CUENTA DE PRUEBA</h2><p class="muted" style="margin-top:0">Para revisiones (por ejemplo Xsolla): crea un pixelito con un @ inventado y te da un link de 24 h para entrar y crear la contraseña. Las coins de prueba no son ventas.</p>
+    return `<div class="card"><h2>PIXEL COINS DE PRUEBA</h2><p class="muted" style="margin-top:0">Para probar compras (ropa y adornos de la ciudad) con una cuenta que ya reclamó su pixelito. No cuentan como ventas ni suman en Ventas.</p>
+      <form id="cmForm"><input id="cmH" type="text" autocapitalize="none" placeholder="@usuario" value="@georgeelhumano" style="margin-bottom:8px">
+      <label class="muted" for="cmC">Cuántas (hasta 5.000)</label><input id="cmC" type="text" inputmode="numeric" value="1000" style="margin:4px 0 10px">
+      <button class="btn main" style="width:100%">Cargar coins de prueba</button><div class="msg" id="cmMsg"></div></form></div>
+      <div class="card"><h2>CUENTA DE PRUEBA</h2><p class="muted" style="margin-top:0">Para revisiones (por ejemplo Xsolla): crea un pixelito con un @ inventado y te da un link de 24 h para entrar y crear la contraseña. Las coins de prueba no son ventas.</p>
       <form id="cpForm"><input id="cpH" type="text" autocapitalize="none" placeholder="@xsolla.prueba.pxp" value="@xsolla.prueba.pxp" style="margin-bottom:8px">
       <label class="muted" for="cpC">Pixel Coins de prueba</label><input id="cpC" type="text" inputmode="numeric" value="1000" style="margin:4px 0 10px">
       <button class="btn main" style="width:100%">Crear cuenta de prueba</button><div class="msg" id="cpMsg"></div></form></div>
@@ -196,6 +201,25 @@ const V = {
       <p class="muted">Cuenta las partidas terminadas. Las que se abandonan a la mitad no suman.</p></div>
     <div class="card"><h2>ÚLTIMOS 14 DÍAS</h2><table><tr><th>Día</th><th>Partidas</th><th class="n">Personas</th></tr>${r.dias.slice().reverse().map(d => `<tr><td>${dia(d.day)}</td><td><span style="display:inline-block;height:10px;min-width:2px;width:${Math.round(d.partidas / max * 120)}px;background:var(--grn);border-radius:3px;vertical-align:middle"></span> <b>${n(d.partidas)}</b></td><td class="n">${n(d.personas)}</td></tr>`).join('')}</table></div>
     <div class="card"><h2>LOS QUE MÁS JUEGAN</h2>${r.top.length ? `<table>${r.top.map((t, i) => `<tr><td>${i + 1}. <b>${esc(t.handle)}</b></td><td class="n">${n(t.partidas)} ${t.partidas === 1 ? 'partida' : 'partidas'}</td></tr>`).join('')}</table>` : '<div class="empty">Todavía no hay partidas contadas.</div>'}</div>`;
+  },
+  async publi() {
+    const r = await api('GET', 'anuncios'), ed = V._ed ? r.anuncios.find(a => a.id === V._ed) : null;
+    const fila = a => `<tr><td><b>${esc(a.marca)}</b> <span class="pill" style="background:${esc(a.color || '#FFE14D')}">&nbsp;&nbsp;</span>${a.activo ? '' : ' <span class="pill">PAUSADO</span>'}${a.hasta ? ` <span class="pill">hasta ${esc(a.hasta)}</span>` : ''}<br><span class="muted">${esc(a.texto || '')}</span><br><span class="muted" style="word-break:break-all">${esc(a.link || 'sin link: lleva al contacto')}</span>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn" data-ad="ed" data-id="${a.id}">Editar</button><button class="btn" data-ad="pausa" data-id="${a.id}">${a.activo ? 'Pausar' : 'Activar'}</button><button class="btn" data-ad="borrar" data-id="${a.id}">Borrar</button></div></td>
+      <td class="n">${n(a.vistas7)} / ${n(a.toques7)}<br><span class="muted">${n(a.vistas)} / ${n(a.toques)}</span></td></tr>`;
+    return `<div class="card"><h2>ESPACIOS PUBLICITARIOS</h2><p class="muted" style="margin-top:0">Los anuncios activos se reparten en todos los espacios y van rotando cada 20 segundos. Sin anuncios, cada espacio dice <b>"¡ANUNCIÁ ACÁ!"</b> y lleva al contacto de abajo.</p>
+      <p class="muted">Dónde aparecen: <b>inicio</b> de pixepolis.com, abajo de <b>todas las pestañas de Mi pixelito</b>, debajo de <b>cada juego</b> (en la web y en la ciudad), en la ciudad en el menú del <b>Arcade</b> y en el buscador de <b>Lotes</b>, y en <b>carteles 3D</b>: 2 en la Plaza Central y 1 en cada lote de los días.</p>
+      <p class="muted">Vistas en los últimos 30 días: <b>${n(r.vistas30)}</b>. Solo marcas aptas para todo público: muchos jugadores son chicos.</p></div>
+    <div class="card"><h2>${ed ? 'EDITAR ANUNCIO' : 'NUEVO ANUNCIO'}</h2><form id="adForm" data-id="${ed ? ed.id : ''}">
+      <label class="muted" for="adM">Marca (hasta 24 letras; en los carteles 3D se ven 14)</label><input id="adM" type="text" maxlength="24" value="${esc(ed ? ed.marca : '')}" style="margin:4px 0 10px">
+      <label class="muted" for="adT">Texto corto (hasta 90)</label><input id="adT" type="text" maxlength="90" value="${esc(ed ? ed.texto || '' : '')}" style="margin:4px 0 10px">
+      <label class="muted" for="adL">Link (https://…): Instagram, WhatsApp o su web</label><input id="adL" type="text" autocapitalize="none" placeholder="https://instagram.com/marca" value="${esc(ed ? ed.link || '' : '')}" style="margin:4px 0 10px">
+      <div style="display:flex;gap:10px;align-items:center;margin:0 0 10px"><label class="muted" for="adC">Color</label><input id="adC" type="color" value="${esc(ed ? ed.color || '#FFE14D' : '#FFE14D')}" style="width:56px;height:40px;border:3px solid var(--ink);border-radius:8px">
+      <label class="muted" for="adH" style="margin-left:auto">Hasta (opcional)</label><input id="adH" type="date" value="${esc(ed ? ed.hasta || '' : '')}" style="font:15px Inter,sans-serif;padding:6px;border:3px solid var(--ink);border-radius:8px"></div>
+      <button class="btn main" style="width:100%">${ed ? 'Guardar cambios' : 'Publicar anuncio'}</button>${ed ? '<button type="button" class="btn" data-ad="nuevo" style="width:100%;margin-top:8px">Cancelar</button>' : ''}<div class="msg" id="adMsg"></div></form></div>
+    <div class="card"><h2>ANUNCIOS · ${n(r.anuncios.length)}</h2>${r.anuncios.length ? `<table><tr><th>Anuncio</th><th class="n">7 días<br>vistas / toques</th></tr>${r.anuncios.map(fila).join('')}</table><p class="muted">Abajo de cada número: el total desde que se cargó.</p>` : '<div class="empty">Todavía no hay anuncios: todos los espacios dicen "¡ANUNCIÁ ACÁ!".</div>'}</div>
+    <div class="card"><h2>CONTACTO PARA ANUNCIANTES</h2><p class="muted" style="margin-top:0">A dónde lleva "¡ANUNCIÁ ACÁ!". Ahora: <b style="word-break:break-all">${esc(r.contacto)}</b></p>
+      <form id="adCto"><input id="adCU" type="text" autocapitalize="none" placeholder="https://wa.me/595…" value="${esc(r.contacto)}" style="margin-bottom:8px"><button class="btn" style="width:100%">Guardar contacto</button><div class="msg" id="adCMsg"></div></form></div>`;
   },
   async ciudad() {
     const r = await api('GET', 'ciudad'); let est = null; try { est = await (await fetch('/live/estado', { cache: 'no-store' })).json(); } catch (e) {}
@@ -270,6 +294,32 @@ document.addEventListener('click', async e => {
     if (a.dataset.a === 'off') { const sub = await reg.pushManager.getSubscription(); if (sub) { await api('POST', 'push/off', { ep: sub.endpoint }); await sub.unsubscribe(); } toast('Avisos desactivados acá'); }
     show('avisos', true);
   } catch (err) { toast(err.message || 'No se pudo'); }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ad]'); if (!b) return; const id = +b.dataset.id || 0;
+  try {
+    if (b.dataset.ad === 'ed') { V._ed = id; await show('publi', true); scrollTo(0, 0); return; }
+    if (b.dataset.ad === 'nuevo') { V._ed = 0; return show('publi', true); }
+    const r = await api('GET', 'anuncios'), a = r.anuncios.find(x => x.id === id); if (!a) return;
+    if (b.dataset.ad === 'pausa') { await api('POST', 'anuncios', { ...a, activo: !a.activo }); toast(a.activo ? 'Anuncio pausado' : 'Anuncio activo'); }
+    if (b.dataset.ad === 'borrar') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = '¿Seguro? Tocá otra vez'; return; } await api('POST', 'anuncios/borrar', { id }); toast('Anuncio borrado'); }
+    show('publi', true);
+  } catch (err) { toast(err.message || 'No se pudo'); }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'adForm') return; e.preventDefault();
+  try { await api('POST', 'anuncios', { id: +e.target.dataset.id || 0, marca: $('adM').value, texto: $('adT').value, link: $('adL').value, color: $('adC').value, hasta: $('adH').value }); V._ed = 0; toast('Anuncio guardado: ya se ve en todos los espacios'); show('publi', true); }
+  catch (err) { $('adMsg').textContent = err.message; }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'adCto') return; e.preventDefault();
+  try { await api('POST', 'anuncios/contacto', { url: $('adCU').value }); toast('Contacto guardado'); show('publi', true); } catch (err) { $('adCMsg').textContent = err.message; }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'cmForm') return; e.preventDefault();
+  try { const r = await api('POST', 'coins-prueba', { handle: $('cmH').value, coins: +String($('cmC').value).replace(/\D/g, '') || 0 });
+    $('cmMsg').style.color = 'var(--ink)'; $('cmMsg').innerHTML = `Listo: <b>${esc(r.handle)}</b> recibió ${n(r.coins)} coins de prueba. Ahora tiene <b>${n(r.saldo)}</b>.`; }
+  catch (err) { $('cmMsg').style.color = ''; $('cmMsg').textContent = err.message; }
 });
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'cpForm') return; e.preventDefault();

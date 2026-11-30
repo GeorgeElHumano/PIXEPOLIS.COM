@@ -88,6 +88,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS compartidos(handle TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL)`,
   // cuántas partidas terminó cada uno por juego y por día (solo para las estadísticas del panel)
   `CREATE TABLE IF NOT EXISTS juegos_n(juego TEXT NOT NULL, dia TEXT NOT NULL, handle TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(juego, dia, handle))`,
+  // espacios de publicidad ("Anunciá acá"): los anuncios que se cargan desde el panel y cuántas veces se vieron y se tocaron por día
+  `CREATE TABLE IF NOT EXISTS anuncios(id INTEGER PRIMARY KEY AUTOINCREMENT, marca TEXT NOT NULL, texto TEXT, link TEXT, color TEXT, activo INTEGER NOT NULL DEFAULT 1, hasta TEXT, t INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS anuncio_dia(id INTEGER NOT NULL, dia TEXT NOT NULL, vistas INTEGER NOT NULL DEFAULT 0, toques INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(id, dia))`,
 ];
 let ready = false;
 async function init(db) {
@@ -193,6 +196,9 @@ async function stats(db, D, env) {
 /* Resumen diario de la ciudad: una sola notificación por persona y por día, a la tardecita (desde las 19 h de Paraguay),
    solo a quien tuvo algo nuevo en su lote desde el resumen anterior (visitas, ❤️ o regalitos). Las tablas son las del servidor en vivo (misma base). */
 const HORA_RESUMEN = 19, APERTURA = 1000;
+// a dónde lleva el "Anunciá acá" (se cambia desde el panel → Publi); por defecto, un mensaje directo a la cuenta
+const CONTACTO_ANUNCIOS = 'https://ig.me/m/somoslospixelitos';
+async function contactoAnuncios(db) { try { const r = await db.prepare("SELECT v FROM pushkv WHERE k='px:anuncioContacto'").first(); return (r && r.v) || CONTACTO_ANUNCIOS; } catch (e) { return CONTACTO_ANUNCIOS; } }
 const ciudadAbierta = async db => { try { return !!(await db.prepare("SELECT 1 FROM pushkv WHERE k='px:abierta'").first()); } catch (e) { return false; } };
 function textoResumen(n) {
   const p = []; if (n.visitas) p.push(n.visitas === 1 ? '1 vecino pasó por tu lote' : `${n.visitas} vecinos pasaron por tu lote`); if (n.likes) p.push(`${n.likes} ❤️`); if (n.regalos) p.push(n.regalos === 1 ? '1 regalito para abrir' : `${n.regalos} regalitos para abrir`);
@@ -524,6 +530,25 @@ export async function onRequest(ctx) {
       for (const r of results) { let L = {}; try { L = JSON.parse(r.look); } catch (e) {} const o = {}; for (const k of ['shirt', 'pants', 'hair', 'skin']) if (L[k]) o[k] = L[k]; if (Object.keys(o).length) out[r.handle] = o; }
       return json({ looks: out, t: now() });
     }
+    /* ---------- publicidad ("Anunciá acá") ----------
+       GET /api/anuncios: los anuncios activos (sin el link: se va por /api/anuncios/ir para contar el toque) y el contacto para anunciar.
+       POST /api/anuncios/visto {ids}: suma una vista a cada uno. GET /api/anuncios/ir?id=: suma un toque y lleva a la marca. */
+    if (path === 'anuncios' && M === 'GET') {
+      const hoy = pyDay(), r = (await db.prepare("SELECT id, marca, texto, color FROM anuncios WHERE activo=1 AND (hasta IS NULL OR hasta='' OR hasta>=?) ORDER BY id").bind(hoy).all()).results || [];
+      return new Response(JSON.stringify({ lista: r, contacto: await contactoAnuncios(db) }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+    }
+    if (path === 'anuncios/visto' && M === 'POST') {
+      const b = await req.json().catch(() => ({})), ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(x => Math.round(+x)).filter(x => x > 0))].slice(0, 12), dia = pyDay();
+      if (ids.length) await db.batch(ids.map(id => db.prepare('INSERT INTO anuncio_dia(id, dia, vistas) SELECT ?1, ?2, 1 WHERE EXISTS (SELECT 1 FROM anuncios WHERE id=?1) ON CONFLICT(id, dia) DO UPDATE SET vistas=vistas+1').bind(id, dia)));
+      return json({ ok: true });
+    }
+    if (path === 'anuncios/ir' && M === 'GET') {
+      const id = Math.round(+url.searchParams.get('id') || 0), a = id ? await db.prepare('SELECT link FROM anuncios WHERE id=?').bind(id).first() : null;
+      if (a) await db.prepare('INSERT INTO anuncio_dia(id, dia, toques) VALUES(?,?,1) ON CONFLICT(id, dia) DO UPDATE SET toques=toques+1').bind(id, pyDay()).run();
+      const dest = a && /^https?:\/\//.test(a.link || '') ? a.link : await contactoAnuncios(db);
+      return Response.redirect(dest, 302);
+    }
+
     if (path === 'stats' && M === 'GET') {
       const st = await stats(db, D, env);
       ctx.waitUntil(metaCheck(db, st, env));
@@ -833,6 +858,39 @@ export async function onRequest(ctx) {
         const coins = Math.max(0, Math.min(5000, +b.coins || 0));
         if (coins) await acreditar(db, h, coins, 'pack', 'cuenta de prueba (prueba)', 'prueba-cuenta-' + h);
         return json({ ok: true, handle: h, url: r.url, coins });
+      }
+      // Pixel Coins de prueba para una cuenta que ya existe (para probar compras): no son ventas (ref prueba-…, fuera de las cuentas de plata)
+      if (sub === 'coins-prueba' && M === 'POST') {
+        const b = await req.json().catch(() => ({})); const h = handleOf(b.handle || ''), coins = Math.round(+b.coins || 0);
+        if (!HANDLE_RE.test(h)) return fail('Usuario no válido.');
+        if (!(coins >= 1 && coins <= 5000)) return fail('Entre 1 y 5.000 coins.');
+        if (!await db.prepare('SELECT 1 FROM reclamos WHERE handle=?').bind(h).first()) return fail(`${h} todavía no reclamó su pixelito.`, 404);
+        await acreditar(db, h, coins, 'pack', 'coins de prueba (prueba)', `prueba-coins-${h}-${now()}`);
+        const w = await db.prepare('SELECT coins FROM billetera WHERE handle=?').bind(h).first();
+        return json({ ok: true, handle: h, coins, saldo: w ? w.coins : coins });
+      }
+      // publicidad: lista con vistas y toques, alta, cambios, borrar y contacto para anunciantes
+      if (sub === 'anuncios' && M === 'GET') {
+        const d7 = pyDay(now() - 6 * 864e5), d30 = pyDay(now() - 29 * 864e5);
+        const ads = await all('SELECT a.*, COALESCE(SUM(d.vistas),0) vistas, COALESCE(SUM(d.toques),0) toques, COALESCE(SUM(CASE WHEN d.dia>=?1 THEN d.vistas END),0) vistas7, COALESCE(SUM(CASE WHEN d.dia>=?1 THEN d.toques END),0) toques7 FROM anuncios a LEFT JOIN anuncio_dia d ON d.id=a.id GROUP BY a.id ORDER BY a.activo DESC, a.id DESC', d7);
+        const lugar = await one("SELECT COALESCE(SUM(vistas),0) vistas FROM anuncio_dia WHERE dia>=?", d30);
+        return json({ anuncios: ads, contacto: await contactoAnuncios(db), vistas30: lugar.vistas || 0 });
+      }
+      if (sub === 'anuncios' && M === 'POST') {
+        const b = await req.json().catch(() => ({})), marca = String(b.marca || '').trim().slice(0, 24), texto = String(b.texto || '').trim().slice(0, 90), link = String(b.link || '').trim().slice(0, 300);
+        const color = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '#FFE14D', hasta = /^\d{4}-\d{2}-\d{2}$/.test(b.hasta || '') ? b.hasta : '', activo = b.activo === false ? 0 : 1;
+        if (!marca) return fail('Falta el nombre de la marca.');
+        if (link && !/^https?:\/\/[^\s]+\.[^\s]+/.test(link)) return fail('El link tiene que empezar con https:// (por ejemplo https://instagram.com/marca).');
+        if (b.id) await db.prepare('UPDATE anuncios SET marca=?, texto=?, link=?, color=?, activo=?, hasta=? WHERE id=?').bind(marca, texto, link, color, activo, hasta, +b.id).run();
+        else await db.prepare('INSERT INTO anuncios(marca, texto, link, color, activo, hasta, t) VALUES(?,?,?,?,?,?,?)').bind(marca, texto, link, color, activo, hasta, now()).run();
+        return json({ ok: true });
+      }
+      if (sub === 'anuncios/borrar' && M === 'POST') { const b = await req.json().catch(() => ({})); await db.batch([db.prepare('DELETE FROM anuncios WHERE id=?').bind(+b.id || 0), db.prepare('DELETE FROM anuncio_dia WHERE id=?').bind(+b.id || 0)]); return json({ ok: true }); }
+      if (sub === 'anuncios/contacto' && M === 'POST') {
+        const b = await req.json().catch(() => ({})), u = String(b.url || '').trim();
+        if (!/^https?:\/\/[^\s]+\.[^\s]+/.test(u)) return fail('Tiene que ser un link que empiece con https://');
+        await alertSchema(db); await db.prepare("INSERT INTO pushkv(k,v,t) VALUES('px:anuncioContacto',?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, t=excluded.t").bind(u, now()).run();
+        return json({ ok: true });
       }
       if (sub === 'difusion' && M === 'GET') {
         await pxSchema(db);

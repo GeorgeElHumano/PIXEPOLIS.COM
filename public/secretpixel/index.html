@@ -63,6 +63,8 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 .tabs2 { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; margin:10px 0 4px; }
 .tabs2 button { padding:6px 2px; min-height:40px; font-size:12px; box-shadow:none; border-width:2px; }
 .tabs2 button.on { background:var(--ink); color:#fff; }
+.tabs2.bt2 { grid-template-columns:1fr 1fr; }
+.tabs2.bt2 button { font-size:14px; min-height:46px; }
 .ed { text-align:left; } .ed h3, #mbox h3 { font:600 13px Inter, sans-serif; margin:12px 0 6px; text-align:left; }
 .sw { display:flex; flex-wrap:wrap; gap:8px; }
 .sw button { width:40px; height:40px; min-height:40px; padding:0; border-radius:50%; box-shadow:none; }
@@ -216,7 +218,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 <div id="rot" hidden><button data-r="-1" aria-label="Girar a la izquierda">◀</button><button data-r="0" aria-label="Vista del centro">●</button><button data-r="1" aria-label="Girar a la derecha">▶</button></div>
 <div id="joy" hidden><i></i></div>
 <button id="act" hidden><b>A</b><small id="actLbl">Saltar</small></button>
-<div id="lat"><button id="bBus" aria-label="Buscar un lote">🔎</button><button id="bPlaza" aria-label="Ir a la sala de Arcade">🕹️</button><button id="bReel" aria-label="Reel de hoy">🎬</button><button id="bRopa" aria-label="Mi armario">👕</button><button id="bReg" aria-label="Regalos y misiones">🎁</button><button id="bAvi" aria-label="Avisos de tu lote">🔔</button><button id="bLuz" aria-label="Día y noche"></button><button id="bSon" aria-label="Música" aria-pressed="false">🔇</button></div>
+<div id="lat"><button id="bBus" aria-label="Lotes de jugadores y de los días">🔎</button><button id="bPlaza" aria-label="Ir a la sala de Arcade">🕹️</button><button id="bReel" aria-label="Reel de hoy">🎬</button><button id="bRopa" aria-label="Mi armario">👕</button><button id="bReg" aria-label="Regalos y misiones">🎁</button><button id="bAvi" aria-label="Avisos de tu lote">🔔</button><button id="bLuz" aria-label="Día y noche"></button><button id="bSon" aria-label="Música" aria-pressed="false">🔇</button></div>
 <div id="juegosCard" hidden><button type="button" data-juego="baile"><small id="jrBaile"></small></button><button type="button" data-juego="memoria"><small id="jrMem"></small></button><p id="jLock"></p></div>
 <div id="juego" hidden><div class="jhead"><button type="button" id="jX" aria-label="Cerrar">✕</button><b id="jTit"></b></div><div id="jBody"></div></div>
 <button id="bChat" hidden aria-label="Chat de frases">💬</button><button id="bEmo" hidden aria-label="Emotes">😀</button><div id="emos" hidden></div>
@@ -1189,6 +1191,7 @@ function usar(o) {
     case 'chipa': burbuja('🍩 ¡ñam!', p.x, p.y); break;
     case 'cohete': estado[k] = t; burbuja('🚀 3, 2, 1…', p.x, p.y); break;
     case 'gol': burbuja('⚽', p.x, p.y); setTimeout(() => burbuja('¡GOOOL!', p.x, p.y - 0.4), 400); break;
+    case 'anuncio': if (window.PXAD) window.PXAD.abrir('cartel-' + (o.k || '')); else toast('📢 Espacio publicitario · escribinos a @somoslospixelitos', 2600); break;
     case 'arcade': $('fade').classList.add('on'); setTimeout(() => { entrarCasa(); $('fade').classList.remove('on'); }, 250); break;
     case 'jBaile': jugar('baile'); break;
     case 'jMem': jugar('memoria'); break;
@@ -1941,6 +1944,13 @@ Object.assign(OBJ3, {
 
 // la torre y el auto se dibujan más abajo (app3d_d), pero las islas de los días se arman acá: se anotan antes
 Object.assign(OBJ, { torre: ['Torre', -1, 6, 6, '', 'a'], auto: ['Auto', -1, 2, 1, '', 'a'] });
+/* cartel de publicidad: muestra el anuncio que toca (anuncios.js) o "¡ANUNCIÁ ACÁ!"; con A se abre */
+Object.assign(OBJ, { cartelAd: ['Cartel de publicidad', -1, 5, 1, 'anuncio', 'a'] });
+const adDe = o => window.PXAD ? window.PXAD.para('cartel-' + (o.k || '')) : { marca: '¡ANUNCIÁ ACÁ!', color: '#FFE14D', anuncio: false };
+Object.assign(OBJ3, { cartelAd: (t, s, o) => { const a = adDe(o), tx = (sinTilde(a.marca).replace(/[^A-Z0-9! ]/g, '').trim() || 'ANUNCIA ACA!').slice(0, 14), p = Math.min(1.7, 70 / (tx.length * 4));
+  const col = /^#[0-9a-f]{6}$/i.test(a.color || '') ? a.color : '#FFE14D', n = parseInt(col.slice(1), 16), claro = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 140, q = 0.55;
+  return [[3, 7, 0, 2, 2, 36, '#37474F'], [75, 7, 0, 2, 2, 36, '#37474F'], [2, 6.5, 13, 76, 3, 15, col], [2, 6.3, 12, 76, 3.4, 1, INK], [2, 6.3, 28, 76, 3.4, 1, INK], [22, 6.5, 29, 36, 3, 6, INK]]
+    .concat(letras(tx, 40 - tx.length * 4 * p / 2 + p / 2, 9.5, 20.5 + p * 2.5, p, claro ? INK : '#FFFFFF'), letras('PUBLICIDAD', 40 - 40 * q / 2 + q / 2, 9.5, 32 + q * 2.5, q, '#FFE14D')); } });
 function diaJ(is) { // arma la isla 3D de un día del Reel según su acción
   const C = AF.cols, Rw = AF.rows, h = new Array(NT).fill(0), m = new Array(NT).fill('g'), af = [], r = rng('dia' + is.day);
   const put = (id, x, y, ex) => af.push({ id, x, y, ...ex }), piso = (x, y, col, ex) => put('piso', x, y, { col, ...ex });
@@ -1963,6 +1973,8 @@ function diaJ(is) { // arma la isla 3D de un día del Reel según su acción
     put('cartelDia', 6, 2, { txt: textoCartel(is.label), col: CONF3[is.day % CONF3.length] }); for (let x = 6; x < 12; x++) for (let y = 5; y < 9; y++) piso(x, y, '', { anim: 1 });
     put('guirnalda', 2, 1); put('guirnalda', 12, 1); [[4, 4], [13, 4], [3, 8], [14, 8]].forEach(([x, y]) => put('globos', x, y)); put('torta', 13, 6); put('banco', 4, 6); put('banco', 7, 10); put('banco', 10, 10); put('farol', 5, 9); put('farol', 12, 9);
     for (let k = 0; k < 7; k++) { const x = 1 + Math.floor(r() * 16), y = 1 + Math.floor(r() * 10); if (!ocupada(af, x, y) && !(x > 4 && x < 13 && y > 1 && y < 10)) put(['arbol', 'flores', 'arbusto', 'palmera'][k % 4], x, y); } j.marip = 4; }
+  // cartel de publicidad ("Anunciá acá") en un rincón libre del lote del día
+  for (const [x, y] of [[1, 1], [12, 1], [1, 10], [12, 10], [6, 1], [6, 10], [1, 6], [12, 6]]) if ([0, 1, 2, 3, 4].every(k => !ocupada(af, x + k, y))) { put('cartelAd', x, y, { k: 'dia' + is.day }); break; }
   j.terr = { h, m };
   // los pixelitos reclamados de ese día pasean por la isla
   const libres = []; for (let y = 1; y < Rw - 1; y++) for (let x = 1; x < C - 1; x++) if (!ocupada(af, x, y)) libres.push([x, y]);
@@ -2041,10 +2053,10 @@ const esCiudad = () => tema === 'ciudad';
 /* ---------- posiciones: manzanas en diagonal; centro = días, anillo de torres (crece con los seguidores) y los vecinos ---------- */
 const CDX = 111, CDY = 55.5, SEG = DATA.total || 577, TORRES = Math.floor(SEG / 100);
 function celdas(n) { const out = [[0, 0]]; for (let r = 1; out.length < n; r++) { const ring = []; for (let u = -r; u <= r; u++) for (let v = -r; v <= r; v++) if (Math.max(Math.abs(u), Math.abs(v)) === r) ring.push([u, v]); ring.sort((a, b) => Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0])); out.push(...ring); } return out; }
-let CN = 6, OBRA = null;
+let CN = 6, OBRA = null, RD = 0;
 { const dias = ISLAS.filter(i => i.tipo === 'reel'), jug = ISLAS.filter(i => i.tipo === 'jug');
   const RES = new Set(['0,0', '1,0', '0,1', '1,1']); // la Plaza Central ocupa las 4 manzanas del centro
-  let rD = 1; while ((2 * rD + 1) ** 2 - 4 < dias.length + 8) rD++; const nDeco = (2 * rD + 1) ** 2 - 4 - dias.length, cel = celdas(dias.length + nDeco + jug.length + 90).filter(q => !RES.has(q[0] + ',' + q[1]));
+  let rD = 1; while ((2 * rD + 1) ** 2 - 4 < dias.length + 8) rD++; RD = rD; const nDeco = (2 * rD + 1) ** 2 - 4 - dias.length, cel = celdas(dias.length + nDeco + jug.length + 90).filter(q => !RES.has(q[0] + ',' + q[1]));
   const W2 = ([u, v]) => [(u - v) * CDX, (u + v) * CDY]; let ts = 0;
   dias.forEach((i, n) => { i.cxy = W2(cel[n]); });
   ISLAS.push({ tipo: 'plaza', x: 1e7, y: 1e7, cxy: W2([0.5, 0.5]), j: { h: 'plaza', deco: true, plaza: true, g: [38, 34], alto: true, nombre: 'Plaza Central', afuera: [], adentro: [], arriba: [], terr: { h: [], m: [] } } });
@@ -2071,6 +2083,9 @@ function callesCiudad(t) {
   c.strokeStyle = 'rgba(53,224,255,.75)'; c.lineWidth = 1.6; c.setLineDash([8, 10]); c.lineDashOffset = -t / 3; c.beginPath();
   for (let k = -CN; k < CN; k++) { let a = Wp(k + 0.5, -N), b = Wp(k + 0.5, N); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); a = Wp(-N, k + 0.5); b = Wp(N, k + 0.5); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
   c.stroke(); c.setLineDash([]);
+  // borde de neón del barrio de los días de los Reels: adentro los días, afuera los lotes de los jugadores
+  if (RD) { const n = RD + 0.5, pts = [[-n, -n], [n, -n], [n, n], [-n, n]].map(([u, v]) => Wp(u, v)), ln = (col, w, dash) => { c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash); c.lineDashOffset = t / 2; c.beginPath(); pts.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.stroke(); };
+    ln('rgba(53,224,255,.35)', 14, []); ln('#FFE14D', 4, [18, 12]); c.setLineDash([]); }
   const COL = [ROSA, '#FFE14D', '#FFFFFF', '#00E676', '#FF9F1C', '#B8F4FF'];
   for (let n = 0; n < 26; n++) { const k = (n * 5) % (2 * CN) - CN + 0.5, s = ((t / (300 + (n % 5) * 60) + n * 0.37) % 1) * 2 * N - N, sent = n % 2 ? 1 : -1, eje = n % 3 === 0;
     const [x, y] = eje ? Wp(k + 0.12 * sent, s * sent) : Wp(s * sent, k - 0.12 * sent), col = COL[n % 6], b = Math.sin(t / 6 + n);
@@ -2336,13 +2351,35 @@ $('bReg').onclick = () => { regalos(); const b = document.createElement('button'
 /* ---------- buscador, ranking y lote al azar ---------- */
 const likesDe = j => j.likes + (misLikes.has(j.h) ? 1 : 0);
 function irA(j) { $('modal').hidden = true; if (modo !== 'mapa' || tween) return; const i = ISLAS.find(q => q.j === j); if (i) entrar(i); }
-function buscar() {
-  const top = JUG.slice().sort((a, b) => likesDe(b) - likesDe(a)).slice(0, 10);
-  modal(`<h2>BUSCAR UN LOTE</h2><input id="busIn" maxlength="30" autocomplete="off" autocapitalize="off" placeholder="@usuario o nombre del lote" aria-label="Buscar por usuario o nombre"><div id="busRes" class="lista"></div><button class="big" id="busAzar">🎲 Visitar un lote al azar</button><h2 style="margin-top:14px">MÁS QUERIDOS ❤️</h2><div class="lista" id="busTop"></div><button data-x>Cerrar</button>`);
-  const fila = (j, n) => `<button data-h="${escH(j.h)}"><span>${n ? `<i>${n}</i>` : ''}<b>${escH(j.h)}</b><small>${escH(j.nombre)}</small></span><em>❤️ ${likesDe(j)}</em></button>`, engancha = e => e.querySelectorAll('[data-h]').forEach(b => b.onclick = () => irA(JUG.find(j => j.h === b.dataset.h)));
-  $('busTop').innerHTML = top.map((j, k) => fila(j, k + 1)).join(''); engancha($('busTop'));
-  $('busIn').oninput = () => { const q = $('busIn').value.trim().toLowerCase().replace(/^@/, ''); const r = q.length < 2 ? [] : JUG.filter(j => j.h.toLowerCase().includes(q) || j.nombre.toLowerCase().includes(q)).slice(0, 6); $('busRes').innerHTML = q.length < 2 ? '' : r.length ? r.map(j => fila(j)).join('') : '<p class="mut">No hay ningún lote con ese nombre. Solo aparecen los que ya reclamaron su pixelito.</p>'; engancha($('busRes')); };
-  $('busAzar').onclick = () => { const l = JUG.filter(j => j !== yo); irA(l[Math.floor(Math.random() * l.length)]); };
+/* ---------- buscador: lotes de los jugadores y lotes de los días, por separado ---------- */
+let busTab = 'jug', busOrden = 'likes', busVer = 40;
+function buscar(tab) {
+  if (tab === 'jug' || tab === 'dia') busTab = tab; busVer = 40; // desde el botón llega el evento del toque, no una pestaña
+  const dias = ISLAS.filter(i => i.tipo === 'reel').sort((a, b) => b.is.day - a.is.day), otros = JUG.filter(j => j !== yo);
+  modal(`<h2>LOTES</h2><div class="tabs2 bt2"><button data-bt="jug">👾 Jugadores · ${JUG.length}</button><button data-bt="dia">🎬 Días · ${dias.length}</button></div><div id="busBox"></div><div data-anuncio="ciudad-lotes"></div><button data-x>Cerrar</button>`);
+  const fila = (j, n) => `<button data-h="${escH(j.h)}"><span>${n ? `<i>${n}</i>` : ''}<b>${escH(j.h)}${j === yo ? ' (vos)' : ''}</b><small>${escH(j.nombre)}</small></span><em>❤️ ${likesDe(j)}</em></button>`;
+  const engancha = e => e.querySelectorAll('[data-h]').forEach(b => b.onclick = () => irA(JUG.find(j => j.h === b.dataset.h)));
+  const pinta = () => {
+    $('mbox').querySelectorAll('[data-bt]').forEach(b => b.classList.toggle('on', b.dataset.bt === busTab));
+    if (busTab === 'dia') { // un lote por cada día de los Reels, el más nuevo arriba
+      $('busBox').innerHTML = `<p class="mut">Cada día de los Reels tiene su lote, con su escenario y su juego.</p><div class="lista">${dias.map(i => `<button data-dia="${i.is.day}"><span><b>Día ${i.is.day}${i.is.day === ULT.day ? ' · ¡nuevo!' : ''}</b><small>${escH(i.is.label || '')}</small></span><em>▶</em></button>`).join('')}</div>`;
+      $('busBox').querySelectorAll('[data-dia]').forEach(b => b.onclick = () => { $('modal').hidden = true; const i = dias.find(q => q.is.day === +b.dataset.dia); if (i && modo === 'mapa' && !tween) entrar(i); });
+      return; }
+    const q = (($('busIn') || {}).value || '').trim().toLowerCase().replace(/^@/, '');
+    const ORD = { likes: (a, b) => likesDe(b) - likesDe(a), nuevos: (a, b) => (b.o || 0) - (a.o || 0), az: (a, b) => a.h.localeCompare(b.h) };
+    const lista = JUG.filter(j => !q || j.h.toLowerCase().includes(q) || (j.nombre || '').toLowerCase().includes(q)).sort(ORD[busOrden]);
+    $('busRes').innerHTML = (lista.length ? lista.slice(0, busVer).map((j, k) => fila(j, busOrden === 'likes' && !q ? k + 1 : 0)).join('') : '<p class="mut">No hay ningún lote con ese nombre. Solo aparecen los que ya reclamaron su pixelito.</p>')
+      + (lista.length > busVer ? `<button class="big" id="busMas">Ver más (${lista.length - busVer})</button>` : '');
+    $('busCuenta').textContent = q ? `${lista.length} ${lista.length === 1 ? 'lote' : 'lotes'}` : `${JUG.length} lotes de jugadores`;
+    engancha($('busRes')); const m = $('busMas'); if (m) m.onclick = () => { busVer += 40; pinta(); };
+    $('mbox').querySelectorAll('[data-or]').forEach(b => b.classList.toggle('on', b.dataset.or === busOrden));
+  };
+  const armarJug = () => { $('busBox').innerHTML = `<input id="busIn" maxlength="30" autocomplete="off" autocapitalize="off" placeholder="Buscá por @usuario o nombre del lote" aria-label="Buscar por usuario o nombre"><div class="chips iz" style="margin:8px 0"><button data-or="likes">❤️ Más queridos</button><button data-or="nuevos">🆕 Nuevos</button><button data-or="az">A-Z</button></div><p class="mut" id="busCuenta"></p><div id="busRes" class="lista"></div><button class="big" id="busAzar">🎲 Visitar un lote al azar</button>`;
+    $('busIn').oninput = () => { busVer = 40; pinta(); };
+    $('busBox').querySelectorAll('[data-or]').forEach(b => b.onclick = () => { busOrden = b.dataset.or; busVer = 40; pinta(); });
+    $('busAzar').onclick = () => irA(otros[Math.floor(Math.random() * otros.length)]); };
+  $('mbox').querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { busTab = b.dataset.bt; busVer = 40; if (busTab === 'jug') armarJug(); pinta(); });
+  if (busTab === 'jug') armarJug(); pinta();
 }
 $('bBus').onclick = buscar;
 
@@ -2627,6 +2664,8 @@ if (PLAZA) { const [C, R] = PLAZA.j.g, id = (x, y) => y * C + x, m = new Array(C
   P1('banco', 27, 22); P1('banco', 30, 29); P1('carpincho', 33, 27); P1('perro', 25, 26); P1('tobogan', 34, 24); P1('arbusto', 25, 29); P1('arbusto', 34, 29);
   for (const [x, y] of [[25, 1], [36, 1], [25, 8], [36, 8], [26, 12], [35, 12], [30, 14]]) P1('arbol', x, y); for (const [x, y] of [[27, 6], [30, 7], [33, 6], [28, 10], [33, 10], [26, 3], [35, 4]]) P1('flores', x, y);
   P1('pantalla', 20, 30);
+  // dos carteles de publicidad ("Anunciá acá") en lugares libres de la plaza
+  { let n = 0; for (const [x, y] of [[3, 11], [30, 16], [5, 33], [29, 33], [3, 6], [30, 19], [8, 13], [26, 17]]) { if (n >= 2) break; if ([0, 1, 2, 3, 4].every(k => x + k < C && !ocupada(af, x + k, y))) { P1('cartelAd', x, y, { k: 'plaza' + n }); n++; } } }
   P1('banco', 28, 8); P1('banco', 31, 8); P1('banco', 29, 12); P1('holo', 31, 11); P1('kiosco', 26, 14); P1('parada', 33, 14);
   Object.assign(PLAZA.j, { plano: true, terr: { h: new Array(C * R).fill(0), m }, afuera: af,
     adentro: [{ id: 'maqDash', x: 2, y: 2 }, { id: 'maqSalto', x: 5, y: 2 }, { id: 'maqCarrera', x: 8, y: 2 }, { id: 'maqBuscar', x: 11, y: 2 }, { id: 'maqBaile', x: 14, y: 2 }, { id: 'maqMem', x: 17, y: 2 }, { id: 'maqDeco', x: 0, y: 5 }, { id: 'maqDeco', x: 0, y: 7 }, { id: 'maqDeco', x: 0, y: 9 }, { id: 'maqDeco', x: 19, y: 5 }, { id: 'maqDeco', x: 19, y: 7 }, { id: 'maqDeco', x: 19, y: 9 }, { id: 'sofa', x: 8, y: 9 }, { id: 'planta', x: 0, y: 12 }, { id: 'planta', x: 19, y: 12 }, { id: 'alfombra', x: 9, y: 5 }, { id: 'alfombra', x: 10, y: 5 }, { id: 'cuadro', x: 9, y: 0 }, { id: 'cuadro2', x: 11, y: 0 }] });
@@ -2635,7 +2674,7 @@ function irPlaza() { if (PLAZA && modo === 'mapa' && !tween) entrar(PLAZA); }
 function irArcade() { if (!PLAZA || modo !== 'mapa' || tween) return; $('hint').classList.add('off'); animar({ x: PLAZA.x, y: PLAZA.y - 20, z: 3.2 }, 650, () => { $('fade').classList.add('on'); actual = PLAZA; modo = 'isla'; dentro = false; abrirIsla(); entrarCasa(); setTimeout(() => $('fade').classList.remove('on'), 250); }); }
 function jugar(cual) { $('modal').hidden = true; if (window.juegos2 && window.juegos2.abrir(cual)) return; const b = document.querySelector(`#juegosCard [data-juego="${cual}"]`); if (!b || !b.onclick) return toast('Los juegos no cargaron en esta vista'); b.click(); }
 function menuJuegos() { const nuevos = (window.juegos2 ? window.juegos2.lista : []).map(j => [j.k, j.e, j.n, window.juegos2.record(j.k)]), todos = nuevos.concat([['baile', '🕺', 'Copiá el baile', ($('jrBaile').textContent || '').replace(/^.*?: /, '') || '—'], ['memoria', '🃏', 'Memoria', ($('jrMem').textContent || '').replace(/^.*?: /, '') || '—']]);
-  modal(`<h2>ARCADE</h2><p class="mut">Solo para divertirse: no dan coins. Todos tienen música 🎵</p><div class="lista">${todos.map(([k, e, n, r]) => `<button data-jg="${k}"><span><b>${e} ${n}</b><small>Récord: ${escH(String(r))}</small></span><em>▶</em></button>`).join('')}</div><button class="big" data-x>Cerrar</button>`);
+  modal(`<h2>ARCADE</h2><p class="mut">Solo para divertirse: no dan coins. Todos tienen música 🎵</p><div class="lista">${todos.map(([k, e, n, r]) => `<button data-jg="${k}"><span><b>${e} ${n}</b><small>Récord: ${escH(String(r))}</small></span><em>▶</em></button>`).join('')}</div><div data-anuncio="ciudad-arcade"></div><button class="big" data-x>Cerrar</button>`);
   $('mbox').querySelectorAll('[data-jg]').forEach(b => b.onclick = () => jugar(b.dataset.jg)); }
 $('bPlaza').onclick = irArcade;
 // en la ciudad de verdad: botón para volver a pixepolis.com (Mi pixelito, ropa, tienda) sin que te mande de vuelta a la ciudad
@@ -2715,6 +2754,8 @@ function pantallaReel(P, t, cosas) { // la cartelera de la plaza: se dibuja de f
 function cartelesReel(t) { // en el mapa: el último día, el lote de quien ganó y el del destacado
   const z = cam.z, s = Math.min(16, Math.max(5, 7.5 / z)), bob = Math.sin(t / 8) * 2;
   const cart = (i, str, col, dy) => { if (!i) return; const w = str.length * s * 1.02 + s * 1.6, h = s * 2, x = i.x, y = i.y - dy - h + bob; F(c, x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 4, INK); F(c, x - w / 2, y - h / 2, w, h, col); txt(c, str, x, y + s * 0.1, s * 0.86, INK); c.fillStyle = INK; c.beginPath(); c.moveTo(x - s * 0.6, y + h / 2 + 2); c.lineTo(x + s * 0.6, y + h / 2 + 2); c.lineTo(x, y + h / 2 + 2 + s * 0.8); c.closePath(); c.fill(); };
+  // el barrio de los días de los Reels, marcado aparte de los lotes de los jugadores
+  if (esCiudad() && RD) { const [x, y] = Wp(-(RD + 0.5), -(RD + 0.5)); cart({ x, y }, 'DÍAS DE LOS REELS', '#35E0FF', 10); }
   const u = diaLote(ULT.day); if (u) { c.strokeStyle = '#FFE14D'; c.lineWidth = 3; const p = (t / 60) % 1; c.globalAlpha = 1 - p; c.beginPath(); c.moveTo(u.x, u.y - 50 * (1 + p * 0.4)); c.lineTo(u.x + 100 * (1 + p * 0.4), u.y); c.lineTo(u.x, u.y + 50 * (1 + p * 0.4)); c.lineTo(u.x - 100 * (1 + p * 0.4), u.y); c.closePath(); c.stroke(); c.globalAlpha = 1; cart(u, 'ÚLTIMO REEL', '#FFE14D', 92); }
   const g = loteDe(ULT.user), d = loteDe(destDe(ULT.day)); if (g) cart(g, '🏆 GANÓ HOY', '#FFE14D', 66); if (d && d !== g) cart(d, '⭐ DESTACADO', '#FF7AA8', 66);
 }
@@ -2822,7 +2863,7 @@ $('tutO').onclick = () => { if (tut && tut.n >= TUT.length) tutCerrar(); else tu
 if (!store.get('tut', 0)) setTimeout(tutIniciar, 900);
 
 aplicarTema();
-for (const f of ['/juegos.js', '/juegos2.js']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw 0; const s = document.createElement('script'); s.textContent = await r.text() + '\n//# sourceURL=' + f; document.body.appendChild(s); } catch (e) { await new Promise(ok => { const s = document.createElement('script'); s.src = f; s.onload = s.onerror = ok; document.body.appendChild(s); }); } }
+for (const f of ['/juegos.js', '/juegos2.js', '/anuncios.js']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw 0; const s = document.createElement('script'); s.textContent = await r.text() + '\n//# sourceURL=' + f; document.body.appendChild(s); } catch (e) { await new Promise(ok => { const s = document.createElement('script'); s.src = f; s.onload = s.onerror = ok; document.body.appendChild(s); }); } }
 })();
 </script>
 </body></html>
