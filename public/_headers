@@ -1,5 +1,5 @@
-# Los juegos y los datos del día se revisan en cada visita (el navegador pregunta si cambiaron y, si no, usa su copia).
-# Sin esto quedaban guardados 4 horas y el sitio y la ciudad podían mostrar versiones distintas de un mismo juego.
+# Los juegos y los datos del día no deberían quedar guardados en el navegador.
+# Ojo: Cloudflare pisa esto con su "Browser Cache TTL" de 4 horas para los .js; por eso el sitio y la ciudad los piden con fetch no-cache (ver index.html).
 /juegos.js
   Cache-Control: no-cache
 /juegos2.js
