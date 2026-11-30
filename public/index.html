@@ -127,6 +127,10 @@
   .stage.pegado::before { content:''; position:absolute; left:0; right:0; bottom:100%; height:120px; background:#1FB6FF; pointer-events:none; }
   .stage .scene { width:auto; height:min(22vh, calc((min(100vw, 460px) - 40px) * .75)); margin:0 auto; box-shadow:5px 5px 0 var(--ink); }
   #vMine .card, #packs { scroll-margin-top:calc(22vh + 150px); }
+  #abrio { display:block; margin:0 0 16px; padding:14px 12px; text-align:center; text-decoration:none; color:var(--ink); background:linear-gradient(#FFE14D,#FFC300); border:4px solid var(--ink); border-radius:14px; box-shadow:6px 6px 0 var(--ink); font-size:14px; }
+  #abrio[hidden] { display:none; }
+  #abrio b { display:block; font:12px/1.6 'Press Start 2P', monospace; margin:4px 0; }
+  #abrio span { font-weight:700; }
   /* pestañas de Mi pixelito: debajo del pixelito, siempre a la vista. Se ve una sección por vez */
   .mtabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; margin:8px -10px 0; }
   .mtabs button { min-width:0; min-height:48px; padding:5px 0 4px; border:3px solid var(--ink); border-radius:10px; background:#fff; color:var(--ink); font:800 8.5px Inter, sans-serif; letter-spacing:-.35px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:1px; box-shadow:2px 2px 0 var(--ink); overflow:hidden; }
@@ -385,6 +389,7 @@
     </div>
   </section>
 
+  <a id="abrio" href="/secretpixel/" hidden>🏙️ <b>¡PIXÉPOLIS CLUB ABRIÓ!</b><span>Entrá a la ciudad con tu pixelito →</span></a>
   <section id="vMine" hidden>
     <div class="stage">
       <canvas class="scene" id="mineScene" width="400" height="300"></canvas>
@@ -1371,7 +1376,7 @@ $('eBack').onclick = () => route(null);
 
 async function refreshCount() {
   const s = await API.stats().catch(() => null); if (!s) return;
-  homeIslas = s.islas || [];
+  homeIslas = s.islas || []; $('abrio').hidden = !s.abierta;
   const next = METAS.find(([n]) => s.total < n);
   const q = quedan(s), rec = META_REGALO - q;
   // se pinta en la portada y en "Mi pixelito" (PIXÉPOLIS EN NÚMEROS)

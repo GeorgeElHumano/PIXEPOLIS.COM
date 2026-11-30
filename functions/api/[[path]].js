@@ -192,7 +192,8 @@ async function stats(db, D, env) {
 }
 /* Resumen diario de la ciudad: una sola notificación por persona y por día, a la tardecita (desde las 19 h de Paraguay),
    solo a quien tuvo algo nuevo en su lote desde el resumen anterior (visitas, ❤️ o regalitos). Las tablas son las del servidor en vivo (misma base). */
-const HORA_RESUMEN = 19;
+const HORA_RESUMEN = 19, APERTURA = 1000;
+const ciudadAbierta = async db => { try { return !!(await db.prepare("SELECT 1 FROM pushkv WHERE k='px:abierta'").first()); } catch (e) { return false; } };
 function textoResumen(n) {
   const p = []; if (n.visitas) p.push(n.visitas === 1 ? '1 vecino pasó por tu lote' : `${n.visitas} vecinos pasaron por tu lote`); if (n.likes) p.push(`${n.likes} ❤️`); if (n.regalos) p.push(n.regalos === 1 ? '1 regalito para abrir' : `${n.regalos} regalitos para abrir`);
   return p.length ? { title: 'Novedades en tu lote 🏠', body: p.join(' · ') } : null;
@@ -230,6 +231,11 @@ async function metaCheck(db, st, env) {
       if (up) await difundir(db, 'reel', `¡Salió el Reel del día ${st.day}! 🎬`, 'Mirá qué hicieron los pixelitos y quién ganó el sorteo.', { url: 'https://www.instagram.com/somoslospixelitos/' });
     }
     if (!st.enVivo) return;
+    // Apertura de Pixépolis Club: al llegar a los 1.000 seguidores la ciudad se abre sola para todos (queda anotado y no se vuelve a cerrar aunque baje el número) y sale el aviso
+    if (st.total >= APERTURA) {
+      const nueva = await db.prepare("INSERT OR IGNORE INTO pushkv(k,v,t) VALUES('px:abierta','1',?) RETURNING k").bind(Date.now()).first();
+      if (nueva) { await difundir(db, 'novedades', '¡Abrió Pixépolis Club! 🏙️', 'Llegamos a los 1.000. Entrá a la ciudad con tu pixelito: tu lote te está esperando.', { key: 'abrio', url: '/secretpixel/' }); await alert(db, 'meta', '¡1.000 seguidores! Pixépolis Club se abrió sola', 'La ciudad ya está abierta para todos. Falta subir el Reel de apertura y pasarla a la portada.', { key: 'abrio', every: 3650 * 864e5, url: '/admin/#ciudad' }); }
+    }
     const METAS_PX = [[1000, '¡abre Pixépolis Club!'], [2500, 'evento especial en los Reels']];
     const nx = METAS_PX.find(([n]) => st.total < n);
     if (nx) for (const th of [100, 50, 10]) {
@@ -444,7 +450,8 @@ async function igHandle(env, db, D, payload, origin, av) {
    Todos juegan el mismo tablero / la misma secuencia del día (semilla = fecha de Paraguay).
    baile: pasos seguidos (más es mejor). memoria6/8/12: milisegundos (menos es mejor). */
 const JUEGOS = { // max: gana el número más alto · min y top: marcas creíbles
-  dash: { max: true, min: 1, top: 100000 }, salto: { max: true, min: 1, top: 5000 }, carrera: { max: true, min: 1, top: 100000 }, buscar: { max: true, min: 1, top: 2000 },
+  // dash.desde = cuando salió el Dash con portales (30/11/2026): las marcas de antes eran de un juego más fácil y no cuentan en los tops
+  dash: { max: true, min: 1, top: 100000, desde: 1796057600000 }, salto: { max: true, min: 1, top: 5000 }, carrera: { max: true, min: 1, top: 100000 }, buscar: { max: true, min: 1, top: 2000 },
   nado: { max: false, min: 60, top: 900 }, torre: { max: true, min: 1, top: 2000 }, ramo: { max: true, min: 1, top: 5000 }, snacks: { max: true, min: 1, top: 5000 }, conga: { max: true, min: 1, top: 167 }, penales: { max: true, min: 1, top: 2000 }, touch: { max: true, min: 1, top: 200000 },
   baile: { max: true, min: 1, top: 500 }, memoria6: { max: false, min: 6 * 500, top: 30 * 60e3 }, memoria8: { max: false, min: 8 * 500, top: 30 * 60e3 }, memoria12: { max: false, min: 12 * 500, top: 30 * 60e3 } };
 function semilla(str) { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = (h + 0x6D2B79F5) | 0; let x = Math.imul(h ^ (h >>> 15), 1 | h); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
@@ -464,17 +471,17 @@ async function juegosInfo(db, D, handle) {
   }
   const mios = {}, top = {};
   if (handle) {
-    const { results: m } = await db.prepare('SELECT juego, dia, valor FROM juegos WHERE handle=?').bind(handle).all();
-    for (const r of m) { const g = JUEGOS[r.juego]; if (!g) continue; const o = mios[r.juego] || (mios[r.juego] = {}); if (r.dia === dia) o.hoy = r.valor; if (o.siempre == null || (g.max ? r.valor > o.siempre : r.valor < o.siempre)) o.siempre = r.valor; }
+    const { results: m } = await db.prepare('SELECT juego, dia, valor, t FROM juegos WHERE handle=?').bind(handle).all();
+    for (const r of m) { const g = JUEGOS[r.juego]; if (!g || r.t < (g.desde || 0)) continue; const o = mios[r.juego] || (mios[r.juego] = {}); if (r.dia === dia) o.hoy = r.valor; if (o.siempre == null || (g.max ? r.valor > o.siempre : r.valor < o.siempre)) o.siempre = r.valor; }
   }
   // top del día (5) y top 3 de todos los tiempos de cada juego, en un solo viaje a la base
   const ks = Object.keys(JUEGOS), res = await db.batch(ks.flatMap(k => [topHoy(db, k, dia), topSiempre(db, k)])), historico = {};
   ks.forEach((k, i) => { top[k] = res[2 * i].results || []; historico[k] = res[2 * i + 1].results || []; });
   return { dia, pixelitos, mios, top, historico };
 }
-const topHoy = (db, k, dia) => db.prepare(`SELECT handle, valor FROM juegos WHERE juego=? AND dia=? ORDER BY valor ${JUEGOS[k].max ? 'DESC' : 'ASC'}, t ASC LIMIT 5`).bind(k, dia);
+const topHoy = (db, k, dia) => db.prepare(`SELECT handle, valor FROM juegos WHERE juego=? AND dia=? AND t>=? ORDER BY valor ${JUEGOS[k].max ? 'DESC' : 'ASC'}, t ASC LIMIT 5`).bind(k, dia, JUEGOS[k].desde || 0);
 // de todos los tiempos: la mejor marca de cada persona (nadie ocupa dos puestos); si empatan, va primero quien la hizo antes
-const topSiempre = (db, k) => db.prepare(`SELECT handle, ${JUEGOS[k].max ? 'MAX' : 'MIN'}(valor) valor FROM juegos WHERE juego=? GROUP BY handle ORDER BY valor ${JUEGOS[k].max ? 'DESC' : 'ASC'}, MIN(t) ASC LIMIT 3`).bind(k);
+const topSiempre = (db, k) => db.prepare(`SELECT handle, ${JUEGOS[k].max ? 'MAX' : 'MIN'}(valor) valor FROM juegos WHERE juego=? AND t>=? GROUP BY handle ORDER BY valor ${JUEGOS[k].max ? 'DESC' : 'ASC'}, MIN(t) ASC LIMIT 3`).bind(k, JUEGOS[k].desde || 0);
 
 /* ---------- rutas ---------- */
 export async function onRequest(ctx) {
@@ -520,7 +527,7 @@ export async function onRequest(ctx) {
     if (path === 'stats' && M === 'GET') {
       const st = await stats(db, D, env);
       ctx.waitUntil(metaCheck(db, st, env));
-      return json({ ...st, islas: D.islas });
+      return json({ ...st, islas: D.islas, abierta: await ciudadAbierta(db) });
     }
     if (path === 'ig-estado' && M === 'GET') {
       const n = await seguidores(env);
@@ -555,7 +562,7 @@ export async function onRequest(ctx) {
       // cada partida terminada suma 1 al contador (también las que no dejan marca); tope por persona para que nadie lo infle
       await db.prepare('INSERT INTO juegos_n(juego, dia, handle, n) VALUES(?,?,?,1) ON CONFLICT(juego, dia, handle) DO UPDATE SET n=n+1 WHERE juegos_n.n < 500').bind(b.juego, dia, h).run();
       if (!Number.isFinite(v) || v < g.min || v > g.top) return fail('Marca inválida.');
-      await db.prepare(`INSERT INTO juegos(handle, juego, dia, valor, t) VALUES(?,?,?,?,?) ON CONFLICT(handle, juego, dia) DO UPDATE SET valor=excluded.valor, t=excluded.t WHERE excluded.valor ${g.max ? '>' : '<'} juegos.valor`).bind(h, b.juego, dia, v, now()).run();
+      await db.prepare(`INSERT INTO juegos(handle, juego, dia, valor, t) VALUES(?,?,?,?,?) ON CONFLICT(handle, juego, dia) DO UPDATE SET valor=excluded.valor, t=excluded.t WHERE excluded.valor ${g.max ? '>' : '<'} juegos.valor OR juegos.t < ?`).bind(h, b.juego, dia, v, now(), g.desde || 0).run();
       return json(await juegosInfo(db, D, h));
     }
 

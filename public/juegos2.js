@@ -132,8 +132,10 @@
       el.hidden = false;
     } catch (err) {}
   }
-  function record(juego, valor, mayor = true) { const m = guardado.get('rec', {}), v = m[juego], mejor = v == null || (mayor ? valor > v : valor < v); if (mejor && valor > 0) { m[juego] = valor; guardado.set('rec', m); } if (P_.guardarJuego) P_.guardarJuego(juego, valor); setTimeout(pintarTops, 1500); if (window.juegos2 && window.juegos2.alTerminar) window.juegos2.alTerminar(); return { mejor: mejor && valor > 0, rec: m[juego] == null ? null : m[juego] }; }
-  const recDe = j => guardado.get('rec', {})[j];
+  // el Dash con portales es otro juego: su récord guardado en el teléfono arranca de cero (clave propia); en el servidor sigue siendo 'dash'
+  const LK = j => j === 'dash' ? 'dash#3' : j;
+  function record(juego, valor, mayor = true) { const m = guardado.get('rec', {}), v = m[LK(juego)], mejor = v == null || (mayor ? valor > v : valor < v); if (mejor && valor > 0) { m[LK(juego)] = valor; guardado.set('rec', m); } if (P_.guardarJuego) P_.guardarJuego(juego, valor); setTimeout(pintarTops, 1500); if (window.juegos2 && window.juegos2.alTerminar) window.juegos2.alTerminar(); return { mejor: mejor && valor > 0, rec: m[LK(juego)] == null ? null : m[LK(juego)] }; }
+  const recDe = j => guardado.get('rec', {})[LK(j)];
   function cartelFin(c, W, H, l1, l2, nuevo) { c.fillStyle = 'rgba(11,16,48,.78)'; c.fillRect(0, 0, W, H); T(c, l1, W / 2, H / 2 - 44, 20, AMA); T(c, l2, W / 2, H / 2 - 8, 11, '#FFFFFF'); if (nuevo) T(c, '¡NUEVO RÉCORD!', W / 2, H / 2 + 22, 11, ROSA); T(c, 'TOCÁ PARA JUGAR OTRA VEZ', W / 2, H / 2 + 58, 8, CIAN); }
 
   /* =================== PIXEL DASH ===================

@@ -31,7 +31,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS avisos_visto(handle TEXT PRIMARY KEY, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS mision_refs(handle TEXT NOT NULL, dia TEXT NOT NULL, k TEXT NOT NULL, ref TEXT NOT NULL, PRIMARY KEY(handle, dia, k, ref))`,
 ];
-let listo = false;
+let listo = false, abiertaT = 0, abiertaV = false;
+// la ciudad se abre sola: el sitio anota 'px:abierta' cuando los seguidores llegan a 1.000 (misma base). Se vuelve a mirar cada minuto hasta que abre.
+async function abiertaSola(db) { if (abiertaV || Date.now() - abiertaT < 60e3) return abiertaV; abiertaT = Date.now(); try { abiertaV = !!(await db.prepare("SELECT 1 FROM pushkv WHERE k='px:abierta'").first()); } catch (e) {} return abiertaV; }
 async function base(env) { if (!listo) { await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))); listo = true; } return env.DB; }
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -128,7 +130,8 @@ export default {
     const u = new URL(req.url), p = u.pathname.split('/').filter(Boolean).map(decodeURIComponent), db = await base(env);
     if (p[0] === 'live') p.shift(); // publicado vive en pixepolis.com/live/* (igual que NOX)
     // hasta la apertura (ABIERTO=1) solo entran el admin y los invitados a probar (PRUEBA="@a,@b")
-    const pasa = h => !!env.DEV || env.ABIERTO === '1' || [env.ADMIN || '@georgeelhumano', ...String(env.PRUEBA || '').split(',')].map(x => x.trim().toLowerCase()).filter(Boolean).includes(h);
+    const abierto = env.ABIERTO === '1' || await abiertaSola(db); // ABIERTO=1 a mano, o la apertura automática que anota el sitio al llegar a los 1.000 seguidores
+    const pasa = h => !!env.DEV || abierto || [env.ADMIN || '@georgeelhumano', ...String(env.PRUEBA || '').split(',')].map(x => x.trim().toLowerCase()).filter(Boolean).includes(h);
     const body = req.method === 'GET' ? {} : await req.json().catch(() => ({}));
     const yo = async () => { const h = await quien(env, body.t || u.searchParams.get('t'), body.dev || u.searchParams.get('dev')); return h && pasa(h) ? h : null; };
     try {
@@ -158,7 +161,7 @@ export default {
         // los regalitos sin abrir son sorpresa: solo los ve el dueño
         return json({ handle: p[1], visitas: filas.length, lista: filas.map(f => ({ de: f.de, s: f.sticker, g: f.regalo == null ? null : (yoH === p[1] || f.abierto || f.de === yoH) ? f.regalo : -1, abierto: !!f.abierto, t: f.t })) });
       }
-      if (p[0] === 'estado') return json({ abierto: env.ABIERTO === '1', invitados: String(env.PRUEBA || '').split(',').map(x => x.trim()).filter(Boolean).length });
+      if (p[0] === 'estado') return json({ abierto, invitados: String(env.PRUEBA || '').split(',').map(x => x.trim()).filter(Boolean).length });
       if (p[0] === 'ranking') return json({ top: (await db.prepare('SELECT k.handle, COUNT(*) likes, l.nombre FROM lote_likes k LEFT JOIN lotes l ON l.handle = k.handle GROUP BY k.handle ORDER BY likes DESC, k.handle LIMIT 10').all()).results });
       const h = await yo(); if (!h) return json({ error: 'sesion' }, 401);
       if (p[0] === 'lote' && req.method === 'PUT') {
