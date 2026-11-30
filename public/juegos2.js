@@ -99,6 +99,7 @@
     cv.width = Math.round(W * esc * dpr); cv.height = Math.round(alto * esc * dpr); cv.style.cssText = `display:block;width:${cssW}px;height:${alto * esc}px;margin:0 auto;border:4px solid ${INK};border-radius:12px;box-shadow:6px 6px 0 ${INK};touch-action:none;background:#0B1030;image-rendering:pixelated`;
     cv.setAttribute('role', 'img'); body.appendChild(cv);
     const info = document.createElement('p'); info.style.cssText = 'margin:14px 0 0;text-align:center;font:600 14px Inter,sans-serif;color:#14121F;background:#fff;border:4px solid #14121F;border-radius:10px;padding:10px'; body.appendChild(info);
+    topsEl = document.createElement('div'); topsEl.hidden = true; topsEl.style.cssText = 'margin:14px 0 0;text-align:left;font:600 14px Inter,sans-serif;color:#14121F;background:#fff;border:4px solid #14121F;border-radius:10px;padding:10px 12px'; body.appendChild(topsEl); pintarTops();
     const c = cv.getContext('2d'); c.setTransform(esc * dpr, 0, 0, esc * dpr, 0, 0); c.imageSmoothingEnabled = false;
     const token = vivo = {}; const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * alto]; };
     const J = { c, cv, W, H: alto, info, pos, sigue: () => vivo === token && !ov.hidden, teclas: new Set(), tapSiempre: false, jugando: null };
@@ -118,7 +119,20 @@
   const T = (c, s, x, y, sz, col, al = 'center') => { c.font = `${sz}px "Press Start 2P", monospace`; c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = Math.max(3, sz / 3); c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); };
   function estrellas(c, W, H, t, n = 40) { c.fillStyle = '#FFFFFF'; for (let i = 0; i < n; i++) { const x = (i * 137.5 - t * (0.004 + (i % 3) * 0.004)) % W, y = (i * 71.3) % H; c.globalAlpha = 0.3 + (i % 5) * 0.14; c.fillRect((x + W) % W, y, i % 7 ? 2 : 3, i % 7 ? 2 : 3); } c.globalAlpha = 1; }
   function siluetas(c, W, base, t, vel, col, neon) { for (let i = 0; i < 14; i++) { const bw = 30 + (i * 37) % 34, bh = 40 + (i * 53) % 90, x = ((i * 58 - t * vel) % (W + 120) + W + 120) % (W + 120) - 60; c.fillStyle = col; c.fillRect(Math.round(x), base - bh, bw, bh); c.fillStyle = neon[i % neon.length]; c.fillRect(Math.round(x), base - bh, bw, 2); for (let wy = 8; wy < bh - 6; wy += 10) for (let wx = 5; wx < bw - 6; wx += 9) if ((wx + wy + i) % 3) c.fillRect(Math.round(x) + wx, base - bh + wy, 3, 4); } }
-  function record(juego, valor, mayor = true) { const m = guardado.get('rec', {}), v = m[juego], mejor = v == null || (mayor ? valor > v : valor < v); if (mejor && valor > 0) { m[juego] = valor; guardado.set('rec', m); } if (P_.guardarJuego) P_.guardarJuego(juego, valor); if (window.juegos2 && window.juegos2.alTerminar) window.juegos2.alTerminar(); return { mejor: mejor && valor > 0, rec: m[juego] == null ? null : m[juego] }; }
+  // Récords del juego abierto: top 3 de todos los tiempos y top 5 de hoy (los trae el servidor; en el prototipo sin servidor no se muestra)
+  let actual = null, topsEl = null;
+  async function pintarTops() {
+    const k = actual, el = topsEl; if (!k || !el || P_.DEMO || !LISTA[k]) return;
+    try {
+      const r = await (await fetch('/api/juegos/top?juego=' + encodeURIComponent(k), { cache: 'no-store' })).json(); if (r.error || el !== topsEl) return;
+      const yoH = P_.me && P_.me.pixelito && P_.me.pixelito.handle, f = LISTA[k][3], e = P_.esc || (x => String(x).replace(/[&<>"]/g, ''));
+      const lista = a => '<ol class="jtop5">' + a.map(x => `<li${x.handle === yoH ? ' class="yo"' : ''}><span>${e(x.handle)}</span><b>${e(f(x.valor))}</b></li>`).join('') + '</ol>';
+      const tit = t => `<div style="font:10px 'Press Start 2P',monospace;color:#FF3D7F;margin:2px 0 4px">${t}</div>`;
+      el.innerHTML = tit('🏆 TOP 3 DE TODOS LOS TIEMPOS') + (r.siempre.length ? lista(r.siempre) : '<p style="margin:4px 0;font-weight:400">Todavía nadie dejó su marca. ¡Sé el primero!</p>') + (r.hoy.length ? '<div style="height:12px"></div>' + tit('HOY') + lista(r.hoy) : '');
+      el.hidden = false;
+    } catch (err) {}
+  }
+  function record(juego, valor, mayor = true) { const m = guardado.get('rec', {}), v = m[juego], mejor = v == null || (mayor ? valor > v : valor < v); if (mejor && valor > 0) { m[juego] = valor; guardado.set('rec', m); } if (P_.guardarJuego) P_.guardarJuego(juego, valor); setTimeout(pintarTops, 1500); if (window.juegos2 && window.juegos2.alTerminar) window.juegos2.alTerminar(); return { mejor: mejor && valor > 0, rec: m[juego] == null ? null : m[juego] }; }
   const recDe = j => guardado.get('rec', {})[j];
   function cartelFin(c, W, H, l1, l2, nuevo) { c.fillStyle = 'rgba(11,16,48,.78)'; c.fillRect(0, 0, W, H); T(c, l1, W / 2, H / 2 - 44, 20, AMA); T(c, l2, W / 2, H / 2 - 8, 11, '#FFFFFF'); if (nuevo) T(c, '¡NUEVO RÉCORD!', W / 2, H / 2 + 22, 11, ROSA); T(c, 'TOCÁ PARA JUGAR OTRA VEZ', W / 2, H / 2 + 58, 8, CIAN); }
 
@@ -507,7 +521,7 @@
   const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'] };
   // cada isla tiene SU juego temático (pedido de George, 29/11/2026): la rutina diaria arma uno nuevo para cada acción nueva, no se reusan los del Arcade
   const juegoDe = act => POR_ACCION[act] || null;
-  window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; LISTA[k][2](variante); return true; },
+  window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; actual = k; LISTA[k][2](variante); return true; },
     // juego del día según la acción del Reel: { k, variante, e, n } o null si ese día todavía no tiene
     deAccion(act) { const a = juegoDe(act); if (!a) return null; if (a[0] === 'baile') return { k: 'baile', e: '🕺', n: 'Copiá el baile' }; return { k: a[0], variante: a[1], e: LISTA[a[0]][0], n: a[1] === 'hostal' ? 'Construí el hostal' : a[0] === 'torre' ? 'Torre de Babel' : LISTA[a[0]][1] }; } };
 })();

@@ -66,9 +66,11 @@
     b.dataset.juego === 'baile' ? baile() : memoria();
   });
   function topHtml(j) {
-    const t = (info.top || {})[j] || [];
-    if (!t.length) return '<p class="muted" style="margin:6px 0 0">Nadie jugó todavía hoy. ¡Sé el primero!</p>';
-    return '<ol class="jtop5">' + t.map(r => `<li${P_.me && r.handle === P_.me.pixelito.handle ? ' class="yo"' : ''}><span>${esc(r.handle)}</span><b>${fmtVal(j, r.valor)}</b></li>`).join('') + '</ol>';
+    const fila = r => `<li${P_.me && r.handle === P_.me.pixelito.handle ? ' class="yo"' : ''}><span>${esc(r.handle)}</span><b>${fmtVal(j, r.valor)}</b></li>`;
+    const t = (info.top || {})[j] || [], h = (info.historico || {})[j] || [];
+    const hoy = t.length ? '<ol class="jtop5">' + t.map(fila).join('') + '</ol>' : '<p class="muted" style="margin:6px 0 0">Nadie jugó todavía hoy. ¡Sé el primero!</p>';
+    // top 3 de todos los tiempos: la mejor marca de cada persona desde que existe el juego
+    return hoy + (h.length ? '<div class="lbl">🏆 TOP 3 DE TODOS LOS TIEMPOS</div><ol class="jtop5">' + h.map(fila).join('') + '</ol>' : '');
   }
 
   /* ---------- sonido (8 bits) ---------- */

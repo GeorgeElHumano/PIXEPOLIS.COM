@@ -16,6 +16,7 @@
 //   GET  /api/ig               verificación del webhook de Instagram (Meta)
 //   POST /api/ig               mensajes de Instagram: responde a RECLAMAR con el link
 //   GET  /api/juegos?t=        minijuegos (Memoria y Copiá el baile): pixelitos del día, tus récords y el top del día
+//   GET  /api/juegos/top?juego= top 5 de hoy y top 3 de todos los tiempos de un juego
 //   POST /api/juegos           {t, juego, valor}  guarda tu marca (solo por diversión: sin coins ni premios); cada partida terminada suma al contador del panel
 //   GET  /api/admin/...        panel de administración (solo @georgeelhumano): resumen, reclamos, ventas y avisos push
 //
@@ -29,8 +30,12 @@ import { ALERT_TYPES, alertSchema, alert, once, vapid, pyDay, pyDayStart, PX_TYP
 
 const LINK_HOURS = 24;
 const ADMIN = env => handleOf(env.ADMIN || 'georgeelhumano'); // cuenta de administrador (panel /admin/)
-// Tienda: 15 trajes (los mismos ids que en public/index.html). Los primeros META_REGALO en reclamar reciben REGALO_COINS Pixel Coins.
-const TRAJES = ['cowboy', 'astronauta', 'pirata', 'chef', 'bombero', 'mago', 'caballero', 'ninja', 'rockero', 'surfista', 'explorador', 'heroe', 'navidad', 'vampiro', 'robot'];
+// Tienda: 57 trajes (los mismos ids que en public/index.html). Los primeros META_REGALO en reclamar reciben REGALO_COINS Pixel Coins.
+const TRAJES = ['cowboy', 'astronauta', 'pirata', 'chef', 'bombero', 'mago', 'caballero', 'ninja', 'rockero', 'surfista', 'explorador', 'heroe', 'navidad', 'vampiro', 'robot',
+  // tanda del 30/11/2026: 42 trajes nuevos, diseños propios (ver public/index.html)
+  'bosque', 'cientifico', 'cyborg', 'turista', 'detective', 'aviador', 'alien', 'escuadronrojo', 'escuadronazul', 'escuadronverde', 'escuadronamarillo', 'escuadronrosa',
+  'crack', 'crackdiez', 'golero', 'corredor', 'karateca', 'basquet', 'skater', 'zombi', 'bruja', 'esqueleto', 'hada', 'sirena', 'rey', 'princesa', 'vikingo', 'faraon', 'samurai',
+  'dino', 'unicornio', 'tiburon', 'gato', 'abeja', 'medico', 'granjero', 'tipico', 'dj', 'gamer', 'payaso', 'buceo', 'pijama'];
 const META_REGALO = 1000;
 const WORD = /\breclamar\b/i;
 const RESET = /\b(restablecer|recuperar|reset)\b/i; // restablecer contraseña
@@ -462,12 +467,14 @@ async function juegosInfo(db, D, handle) {
     const { results: m } = await db.prepare('SELECT juego, dia, valor FROM juegos WHERE handle=?').bind(handle).all();
     for (const r of m) { const g = JUEGOS[r.juego]; if (!g) continue; const o = mios[r.juego] || (mios[r.juego] = {}); if (r.dia === dia) o.hoy = r.valor; if (o.siempre == null || (g.max ? r.valor > o.siempre : r.valor < o.siempre)) o.siempre = r.valor; }
   }
-  for (const [k, g] of Object.entries(JUEGOS)) {
-    const { results: t } = await db.prepare(`SELECT handle, valor FROM juegos WHERE juego=? AND dia=? ORDER BY valor ${g.max ? 'DESC' : 'ASC'}, t ASC LIMIT 5`).bind(k, dia).all();
-    top[k] = t;
-  }
-  return { dia, pixelitos, mios, top };
+  // top del día (5) y top 3 de todos los tiempos de cada juego, en un solo viaje a la base
+  const ks = Object.keys(JUEGOS), res = await db.batch(ks.flatMap(k => [topHoy(db, k, dia), topSiempre(db, k)])), historico = {};
+  ks.forEach((k, i) => { top[k] = res[2 * i].results || []; historico[k] = res[2 * i + 1].results || []; });
+  return { dia, pixelitos, mios, top, historico };
 }
+const topHoy = (db, k, dia) => db.prepare(`SELECT handle, valor FROM juegos WHERE juego=? AND dia=? ORDER BY valor ${JUEGOS[k].max ? 'DESC' : 'ASC'}, t ASC LIMIT 5`).bind(k, dia);
+// de todos los tiempos: la mejor marca de cada persona (nadie ocupa dos puestos); si empatan, va primero quien la hizo antes
+const topSiempre = (db, k) => db.prepare(`SELECT handle, ${JUEGOS[k].max ? 'MAX' : 'MIN'}(valor) valor FROM juegos WHERE juego=? GROUP BY handle ORDER BY valor ${JUEGOS[k].max ? 'DESC' : 'ASC'}, MIN(t) ASC LIMIT 3`).bind(k);
 
 /* ---------- rutas ---------- */
 export async function onRequest(ctx) {
@@ -526,6 +533,13 @@ export async function onRequest(ctx) {
       return json(r, r.error ? 502 : 200);
     }
 
+    // récords de un juego: top 5 de hoy y top 3 de todos los tiempos (lo usan los juegos al abrirse y al terminar una partida)
+    if (path === 'juegos/top' && M === 'GET') {
+      const k = url.searchParams.get('juego') || '';
+      if (!JUEGOS[k]) return fail('Ese juego no existe.', 404);
+      const [h, s] = await db.batch([topHoy(db, k, pyDay()), topSiempre(db, k)]);
+      return json({ juego: k, hoy: h.results || [], siempre: s.results || [] });
+    }
     if (path === 'juegos' && M === 'GET') {
       const h = await byToken(db, url.searchParams.get('t'));
       return json(await juegosInfo(db, D, h));

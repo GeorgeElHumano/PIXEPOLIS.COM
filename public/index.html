@@ -156,6 +156,10 @@
   .gift .btn { margin-top:10px; }
   .gift .chips { margin-top:10px; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .pzbox { border:3px solid var(--ink); border-radius:10px; background:#FFF8D6; padding:12px; margin:12px 0 4px; }
+  .grupos { display:flex; gap:6px; overflow-x:auto; margin-top:12px; padding-bottom:4px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  .grupos::-webkit-scrollbar { display:none; }
+  .grupos button { flex:0 0 auto; font:700 13px Inter, sans-serif; padding:8px 12px; min-height:40px; border-radius:20px; border:3px solid var(--ink); background:#fff; color:var(--ink); cursor:pointer; white-space:nowrap; }
+  .grupos button.on { background:var(--yel); }
   .trajes #pzBox { grid-column:1 / -1; }
   .trajes #pzBox .pzbox { margin:2px 0 6px; animation:pzIn .18s ease-out; }
   @keyframes pzIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
@@ -403,6 +407,7 @@
       <div class="coinbar" id="coinBar"></div>
       <div class="gift" id="giftBox"></div>
       <p class="note" style="margin-top:12px">Cada traje trae 4 piezas: <b>gorra, remera, pantalón y zapatos</b>. Se compran con <b>Pixel Coins</b>: 100 cada pieza o 300 el traje completo. Tocá un traje para probarte sus piezas y combinarlas con las de otros.</p>
+      <div class="grupos" id="grupos"></div>
       <div class="trajes" id="trajes"></div>
       <div id="pzBox"></div>
       <div class="lbl">PAQUETES DE PIXEL COINS</div>
@@ -551,7 +556,7 @@ function nameTag(c, s, cx, cy, sz, t, founder, maxW, stroke) {
   c.textAlign = 'center';
 }
 /* ================= pixelito detallado (16×28), mismas proporciones que el de 6×11 ================= */
-/* ================= trajes de la tienda (15). Cada uno tiene 4 piezas: cabeza (c), torso (t), piernas (p) y pies (f) ================= */
+/* ================= trajes de la tienda (los 15 clásicos; los nuevos van más abajo). Cada uno tiene 4 piezas: cabeza (c), torso (t), piernas (p) y pies (f) ================= */
 const G = '#FFC300';
 const piernas = (R, col) => { const d = shade(col, 0.8); R(4, 21, 3, 5, col); R(9, 21, 3, 5, col); R(6, 21, 1, 5, d); R(11, 21, 1, 5, d); };
 const TR = {
@@ -634,6 +639,226 @@ const TR = {
     p: R => { piernas(R, '#78909C'); R(4, 23, 3, 1, '#455A64'); R(9, 23, 3, 1, '#455A64'); },
     f: R => { R(4, 25, 3, 1, '#CFD8DC'); R(9, 25, 3, 1, '#CFD8DC'); R(5, 26, 1, 1, '#CFD8DC'); R(10, 26, 1, 1, '#CFD8DC'); R(3, 27, 4, 1, '#546E7A'); R(9, 27, 4, 1, '#546E7A'); } },
 };
+/* ================= trajes nuevos (42). Todos diseños propios de Pixépolis: disfraces por género, sin personajes ni marcas de nadie. `g` = grupo en la tienda ================= */
+const capucha = (R, col, dark) => { R(2, -1, 12, 3, col); R(3, -2, 10, 1, col); R(2, 2, 1, 9, col); R(13, 2, 1, 9, dark); R(13, -1, 1, 3, dark); };
+const enterito = (col, belly, extra) => ({ base: col, sleeve: 'full', fn: (R, L) => { R(5, 13, 6, 8, belly); R(6, 12, 4, 1, belly); R(7, 11, 2, 1, '#CFD8DC'); if (extra) extra(R, L); } });
+const botines = (R, media, bota) => { R(4, 24, 3, 2, media); R(9, 24, 3, 2, media); R(4, 24, 3, 1, '#FFFFFF'); R(9, 24, 3, 1, '#FFFFFF'); R(3, 26, 4, 2, bota); R(9, 26, 4, 2, bota); R(3, 27, 1, 1, '#FFEB3B'); R(6, 27, 1, 1, '#FFEB3B'); R(9, 27, 1, 1, '#FFEB3B'); R(12, 27, 1, 1, '#FFEB3B'); };
+const escuadron = (n, col, dark, light) => ({ n: 'Escuadrón ' + n, g: 'equipo', cubre: true,
+  c: R => { R(2, -1, 12, 12, col); R(13, -1, 1, 12, dark); R(3, -1, 7, 1, light); R(3, 3, 10, 4, '#111827'); R(4, 4, 3, 1, '#60A5FA'); R(4, 5, 1, 1, '#60A5FA'); R(6, 8, 4, 2, '#CBD5E1'); R(6, 9, 4, 1, '#94A3B8'); R(7, 0, 2, 2, '#FFFFFF'); R(7, -3, 2, 2, '#FFFFFF'); R(7, -4, 1, 1, light); },
+  t: { base: col, sleeve: 'full', fn: R => { R(3, 11, 2, 1, '#FFFFFF'); R(11, 11, 2, 1, '#FFFFFF'); R(6, 13, 4, 4, '#FFFFFF'); R(7, 14, 2, 2, col); R(7, 14, 1, 1, light); R(3, 19, 10, 1, '#111827'); R(7, 19, 2, 1, '#22D3EE'); } },
+  p: R => { piernas(R, col); R(4, 21, 1, 5, '#FFFFFF'); R(11, 21, 1, 5, '#FFFFFF'); },
+  f: R => { R(4, 24, 3, 2, '#FFFFFF'); R(9, 24, 3, 2, '#FFFFFF'); R(4, 24, 3, 1, dark); R(9, 24, 3, 1, dark); R(3, 26, 4, 2, '#FFFFFF'); R(9, 26, 4, 2, '#FFFFFF'); R(3, 27, 4, 1, '#CBD5E1'); R(9, 27, 4, 1, '#CBD5E1'); } });
+Object.assign(TR, {
+  /* ---- cine y aventura ---- */
+  bosque: { n: 'Arquero del bosque', g: 'aventura', tapaPelo: true,
+    back: R => { R(12, 7, 3, 7, '#6D4C41'); R(12, 7, 3, 1, '#4E342E'); R(12, 5, 1, 2, '#ECEFF1'); R(14, 4, 1, 3, '#ECEFF1'); R(12, 4, 1, 1, '#E53935'); R(14, 3, 1, 1, '#E53935'); },
+    c: R => { capucha(R, '#2E7D32', '#1B5E20'); R(3, 2, 10, 1, '#1B5E20'); R(12, -4, 1, 3, '#E53935'); R(13, -5, 1, 2, '#EF5350'); },
+    t: { base: '#388E3C', sleeve: 'full', fn: R => { R(5, 11, 6, 1, '#66BB6A'); R(7, 12, 2, 1, '#66BB6A'); for (let i = 0; i < 7; i++) R(4 + i, 11 + i, 1, 1, '#5D4037'); R(3, 18, 10, 1, '#5D4037'); R(7, 18, 2, 1, G); } },
+    p: R => piernas(R, '#6D4C41'),
+    top: R => [3, 5, 7, 9, 11].forEach(x => R(x, 21, 1, 1, '#388E3C')),
+    f: R => { R(4, 24, 3, 2, '#4E342E'); R(9, 24, 3, 2, '#4E342E'); R(4, 24, 3, 1, '#8D6E63'); R(9, 24, 3, 1, '#8D6E63'); R(3, 26, 4, 2, '#4E342E'); R(9, 26, 4, 2, '#4E342E'); } },
+  cientifico: { n: 'Científico chiflado', g: 'aventura',
+    c: R => { R(3, 4, 10, 1, '#5D4037'); R(4, 3, 3, 4, '#90A4AE'); R(9, 3, 3, 4, '#90A4AE'); R(5, 4, 1, 2, '#76FF03'); R(10, 4, 1, 2, '#76FF03'); R(7, 4, 2, 1, '#5D4037'); },
+    t: { base: '#FAFAFA', sleeve: 'full', fn: R => { R(7, 11, 2, 4, '#7E57C2'); R(6, 11, 1, 3, '#E0E0E0'); R(9, 11, 1, 3, '#E0E0E0'); R(9, 15, 3, 3, '#E0E0E0'); R(9, 14, 1, 2, '#E53935'); R(11, 14, 1, 2, '#2F80ED'); R(4, 17, 2, 2, '#76FF03'); R(5, 19, 1, 1, '#76FF03'); [16, 18].forEach(y => R(7, y, 1, 1, '#9E9E9E')); } },
+    p: R => piernas(R, '#455A64'),
+    f: R => { R(4, 24, 3, 2, '#FDD835'); R(9, 24, 3, 2, '#FDD835'); R(3, 26, 4, 2, '#FDD835'); R(9, 26, 4, 2, '#FDD835'); R(3, 27, 4, 1, '#F9A825'); R(9, 27, 4, 1, '#F9A825'); } },
+  cyborg: { n: 'Cyborg', g: 'aventura',
+    c: (R, hy, L, o) => { R(8, 2, 5, 6, '#90A4AE'); R(12, 2, 1, 6, '#607D8B'); R(8, 2, 5, 1, '#CFD8DC'); R(9, 4, 3, 3, '#263238'); R(10, 5, 1, 1, o.blink ? '#263238' : '#00E5FF'); R(8, 7, 1, 1, '#455A64'); R(13, 3, 1, 3, '#607D8B'); R(14, 2, 1, 2, '#00E5FF'); },
+    t: { base: '#37474F', sleeve: 'full', fn: R => { R(5, 12, 6, 5, '#546E7A'); R(7, 13, 2, 2, '#00E5FF'); R(7, 13, 1, 1, '#B2EBF2'); R(5, 17, 1, 3, '#FF7043'); R(10, 17, 1, 3, '#FFCA28'); R(12, 11, 1, 3, '#B0BEC5'); R(5, 12, 6, 1, '#78909C'); } },
+    p: R => { R(4, 21, 3, 5, '#263238'); R(9, 21, 3, 5, '#90A4AE'); R(9, 23, 3, 1, '#455A64'); R(11, 21, 1, 5, '#607D8B'); R(6, 21, 1, 5, '#1B2327'); },
+    f: R => { R(3, 26, 4, 2, '#212121'); R(9, 26, 4, 2, '#78909C'); R(9, 27, 4, 1, '#455A64'); R(10, 26, 1, 1, '#00E5FF'); } },
+  turista: { n: 'Turista', g: 'aventura',
+    c: (R, hy) => { R(3, hy - 2, 10, 3, '#F2D38A'); R(4, hy - 3, 8, 1, '#F2D38A'); R(1, hy + 1, 14, 1, '#E0B95B'); R(3, hy, 10, 1, '#FF4081'); R(4, 5, 3, 2, INK); R(9, 5, 3, 2, INK); R(7, 5, 2, 1, INK); R(4, 5, 1, 1, '#90A4AE'); R(9, 5, 1, 1, '#90A4AE'); },
+    t: { base: '#FF7043', sleeve: 'short', fn: (R, L) => { [[4, 12], [10, 12], [4, 18], [10, 18], [7, 19]].forEach(([x, y]) => { R(x, y, 2, 2, '#FFF59D'); R(x, y, 1, 1, '#FFFFFF'); }); R(6, 11, 4, 1, L.k); R(5, 11, 1, 4, '#3E2723'); R(10, 11, 1, 4, '#3E2723'); R(6, 14, 4, 3, '#424242'); R(7, 15, 2, 1, '#90CAF9'); R(9, 14, 1, 1, '#E53935'); } },
+    p: (R, L) => { R(3, 21, 4, 3, '#D7C29E'); R(9, 21, 4, 3, '#D7C29E'); R(6, 21, 1, 3, '#BCA36B'); R(12, 21, 1, 3, '#BCA36B'); R(4, 24, 2, 2, L.k); R(10, 24, 2, 2, L.k); },
+    top: R => { R(3, 20, 10, 1, '#7E57C2'); R(6, 20, 4, 2, '#9575CD'); R(7, 21, 2, 1, '#FFD54F'); },
+    f: R => { R(4, 25, 3, 1, '#FAFAFA'); R(9, 25, 3, 1, '#FAFAFA'); R(3, 26, 4, 2, '#FAFAFA'); R(9, 26, 4, 2, '#FAFAFA'); R(3, 27, 4, 1, '#6D4C41'); R(9, 27, 4, 1, '#6D4C41'); R(4, 26, 2, 1, '#6D4C41'); R(10, 26, 2, 1, '#6D4C41'); } },
+  detective: { n: 'Detective', g: 'aventura',
+    c: (R, hy) => { R(4, hy - 4, 8, 4, '#6D4C41'); R(5, hy - 5, 6, 1, '#6D4C41'); R(11, hy - 4, 1, 4, '#5D4037'); R(4, hy - 1, 8, 1, '#3E2723'); R(1, hy, 14, 1, '#5D4037'); R(2, hy + 1, 12, 1, '#4E342E'); },
+    t: { base: '#C8A97A', sleeve: 'full', fn: R => { R(7, 11, 2, 3, '#FAFAFA'); R(7, 12, 2, 2, '#B71C1C'); R(5, 11, 2, 3, '#A88B5C'); R(9, 11, 2, 3, '#A88B5C'); R(3, 17, 10, 1, '#8D6E4A'); R(7, 17, 2, 1, '#5D4037'); [[5, 15], [10, 15], [5, 19], [10, 19]].forEach(([x, y]) => R(x, y, 1, 1, '#5D4037')); } },
+    p: R => { piernas(R, '#37474F'); R(3, 21, 10, 2, '#C8A97A'); R(12, 21, 1, 2, '#A88B5C'); R(7, 21, 2, 2, '#A88B5C'); },
+    f: R => { R(3, 26, 4, 2, '#4E342E'); R(9, 26, 4, 2, '#4E342E'); R(3, 26, 2, 1, '#8D6E63'); R(9, 26, 2, 1, '#8D6E63'); } },
+  aviador: { n: 'Aviador', g: 'aventura', tapaPelo: true,
+    c: R => { R(3, -1, 10, 3, '#6D4C41'); R(4, -2, 8, 1, '#6D4C41'); R(2, 1, 1, 8, '#6D4C41'); R(13, 1, 1, 8, '#5D4037'); R(3, 2, 10, 1, '#5D4037'); R(4, 0, 3, 2, '#B0BEC5'); R(9, 0, 3, 2, '#B0BEC5'); R(5, 0, 1, 1, '#81D4FA'); R(10, 0, 1, 1, '#81D4FA'); R(7, 0, 2, 1, '#3E2723'); },
+    t: { base: '#795548', sleeve: 'full', fn: R => { R(4, 11, 8, 2, '#F5E6C8'); R(6, 12, 4, 2, '#FAFAFA'); R(9, 14, 2, 4, '#FAFAFA'); R(9, 18, 2, 1, '#E0E0E0'); R(7, 14, 1, 6, '#BCAAA4'); R(3, 20, 10, 1, '#4E342E'); R(4, 15, 2, 1, G); } },
+    p: R => { piernas(R, '#8D7B5A'); R(4, 22, 2, 2, '#7A6A4C'); R(10, 22, 2, 2, '#7A6A4C'); },
+    f: R => { R(4, 24, 3, 2, '#3E2723'); R(9, 24, 3, 2, '#3E2723'); R(4, 24, 3, 1, '#F5E6C8'); R(9, 24, 3, 1, '#F5E6C8'); R(3, 26, 4, 2, '#3E2723'); R(9, 26, 4, 2, '#3E2723'); } },
+  alien: { n: 'Extraterrestre', g: 'aventura', cubre: true,
+    c: (R, hy, L, o) => { const V = '#7CD957', D = '#5FB342'; R(2, -1, 12, 11, V); R(3, -2, 10, 1, V); R(1, 1, 1, 6, V); R(14, 1, 1, 6, D); R(13, 0, 1, 10, D); R(4, 10, 8, 1, V); if (o.blink) { R(4, 5, 3, 1, '#111111'); R(9, 5, 3, 1, '#111111'); } else { R(4, 3, 3, 4, '#111111'); R(9, 3, 3, 4, '#111111'); R(4, 3, 1, 1, '#FFFFFF'); R(9, 3, 1, 1, '#FFFFFF'); } R(7, 8, 2, 1, '#3E7C2A'); R(4, -4, 1, 2, V); R(4, -5, 1, 1, '#FFEB3B'); R(11, -4, 1, 2, V); R(11, -5, 1, 1, '#FFEB3B'); },
+    t: { base: '#B0BEC5', sleeve: 'full', fn: R => { R(4, 11, 8, 1, '#7E57C2'); R(6, 14, 4, 3, '#7E57C2'); R(5, 15, 6, 1, '#FFD54F'); R(3, 19, 10, 1, '#7E57C2'); R(7, 19, 2, 1, '#FFD54F'); } },
+    p: R => { piernas(R, '#B0BEC5'); R(4, 23, 3, 1, '#7E57C2'); R(9, 23, 3, 1, '#7E57C2'); },
+    f: R => { R(3, 25, 4, 3, '#7E57C2'); R(9, 25, 4, 3, '#7E57C2'); R(3, 27, 4, 1, '#5E35B1'); R(9, 27, 4, 1, '#5E35B1'); R(4, 25, 1, 1, '#FFD54F'); R(10, 25, 1, 1, '#FFD54F'); } },
+  /* ---- Escuadrón Pixel: el mismo traje en cinco colores para armar equipo ---- */
+  escuadronrojo: escuadron('rojo', '#E53935', '#B71C1C', '#FF8A80'),
+  escuadronazul: escuadron('azul', '#1E63D6', '#0D47A1', '#82B1FF'),
+  escuadronverde: escuadron('verde', '#2EAD4B', '#1B7A32', '#B9F6CA'),
+  escuadronamarillo: escuadron('amarillo', '#FBC02D', '#C79100', '#FFF59D'),
+  escuadronrosa: escuadron('rosa', '#F0569A', '#B8246A', '#FFC1DD'),
+  /* ---- deportes ---- */
+  crack: { n: 'Crack rayado', g: 'deporte',
+    c: R => { R(3, 2, 10, 1, '#E53935'); R(13, 2, 1, 1, '#B71C1C'); },
+    t: { base: '#FFFFFF', sleeve: 'short', fn: (R, L) => { [3, 7, 11].forEach(x => R(x, 11, 2, 10, '#E53935')); R(6, 11, 4, 1, '#1E3A8A'); R(7, 12, 2, 1, L.k); R(7, 11, 2, 1, L.k); } },
+    p: (R, L) => { R(3, 21, 4, 3, '#1E3A8A'); R(9, 21, 4, 3, '#1E3A8A'); R(3, 23, 4, 1, '#FFFFFF'); R(9, 23, 4, 1, '#FFFFFF'); R(4, 24, 2, 2, L.k); R(10, 24, 2, 2, L.k); },
+    f: R => botines(R, '#E53935', '#212121') },
+  crackdiez: { n: 'Crack 10', g: 'deporte',
+    c: R => { R(3, 2, 10, 1, '#FFD600'); R(13, 2, 1, 1, '#C79100'); },
+    t: { base: '#6A1B9A', sleeve: 'short', fn: (R, L) => { for (let i = 0; i < 10; i++) R(3 + i, 20 - i, 1, 1, '#FFD600'); for (let i = 0; i < 9; i++) R(4 + i, 20 - i, 1, 1, '#FFD600'); R(6, 11, 4, 1, '#FFD600'); R(7, 11, 2, 1, L.k); } },
+    p: (R, L) => { R(3, 21, 4, 3, '#FFD600'); R(9, 21, 4, 3, '#FFD600'); R(3, 23, 4, 1, '#6A1B9A'); R(9, 23, 4, 1, '#6A1B9A'); R(4, 24, 2, 2, L.k); R(10, 24, 2, 2, L.k); },
+    f: R => botines(R, '#6A1B9A', '#FAFAFA') },
+  golero: { n: 'Golero', g: 'deporte',
+    c: (R, hy) => { R(3, hy - 1, 10, 3, '#2E7D32'); R(4, hy - 2, 8, 1, '#2E7D32'); R(0, hy + 1, 5, 1, '#1B5E20'); R(7, hy - 1, 2, 1, '#C6FF00'); },
+    t: { base: '#C6FF00', sleeve: 'full', fn: R => { R(3, 11, 10, 2, '#212121'); R(6, 11, 4, 1, '#C6FF00'); R(8, 14, 1, 5, '#212121'); R(7, 15, 1, 1, '#212121'); R(7, 18, 3, 1, '#212121'); R(3, 20, 10, 1, '#9E9D24'); } },
+    p: R => { piernas(R, '#212121'); R(4, 23, 3, 1, '#616161'); R(9, 23, 3, 1, '#616161'); },
+    f: R => botines(R, '#C6FF00', '#212121') },
+  corredor: { n: 'Piloto de carreras', g: 'deporte', cubre: true,
+    c: R => { R(2, -1, 12, 12, '#E53935'); R(13, -1, 1, 12, '#B71C1C'); R(3, -2, 10, 1, '#E53935'); R(7, -2, 2, 5, '#FFFFFF'); R(3, 4, 10, 3, '#1F2937'); R(4, 4, 4, 1, '#93C5FD'); R(6, 9, 4, 1, '#B71C1C'); R(3, 8, 1, 1, '#FFFFFF'); R(4, 9, 1, 1, '#FFFFFF'); R(3, 10, 1, 1, '#FFFFFF'); },
+    t: { base: '#E53935', sleeve: 'full', fn: R => { R(3, 11, 1, 10, '#FFFFFF'); R(12, 11, 1, 10, '#FFFFFF'); R(6, 11, 4, 1, '#212121'); [[5, 13], [7, 13], [6, 14], [8, 14]].forEach(([x, y]) => R(x, y, 1, 1, '#FFFFFF')); [[6, 13], [8, 13], [5, 14], [7, 14]].forEach(([x, y]) => R(x, y, 1, 1, '#212121')); R(9, 16, 2, 2, '#FFD54F'); R(3, 19, 10, 1, '#212121'); } },
+    p: R => { piernas(R, '#E53935'); R(4, 21, 1, 5, '#FFFFFF'); R(11, 21, 1, 5, '#FFFFFF'); },
+    f: R => { R(4, 24, 3, 2, '#212121'); R(9, 24, 3, 2, '#212121'); R(3, 26, 4, 2, '#212121'); R(9, 26, 4, 2, '#212121'); R(3, 26, 4, 1, '#E53935'); R(9, 26, 4, 1, '#E53935'); } },
+  karateca: { n: 'Karateca', g: 'deporte',
+    c: R => { R(3, 2, 10, 1, '#FAFAFA'); R(7, 2, 2, 1, '#E53935'); R(13, 2, 2, 1, '#FAFAFA'); R(14, 3, 1, 2, '#FAFAFA'); },
+    t: { base: '#FAFAFA', sleeve: 'full', fn: (R, L) => { R(6, 11, 4, 1, L.k); R(7, 12, 2, 1, L.k); R(5, 11, 1, 3, '#CFD8DC'); R(6, 13, 1, 2, '#CFD8DC'); R(10, 11, 1, 3, '#CFD8DC'); R(9, 13, 1, 2, '#CFD8DC'); R(7, 15, 2, 1, '#CFD8DC'); R(3, 18, 10, 2, '#212121'); R(7, 18, 2, 2, '#424242'); R(6, 20, 1, 1, '#212121'); R(9, 20, 1, 1, '#212121'); } },
+    p: (R, L) => { R(3, 21, 4, 4, '#FAFAFA'); R(9, 21, 4, 4, '#FAFAFA'); R(6, 21, 1, 4, '#CFD8DC'); R(12, 21, 1, 4, '#CFD8DC'); R(4, 25, 2, 1, L.k); R(10, 25, 2, 1, L.k); },
+    f: (R, L) => { R(3, 26, 4, 2, L.k); R(9, 26, 4, 2, L.k); R(3, 27, 4, 1, shade(L.k, 0.86)); R(9, 27, 4, 1, shade(L.k, 0.86)); } },
+  basquet: { n: 'Basquetbolista', g: 'deporte',
+    c: R => { R(3, 2, 10, 1, '#FF6F00'); R(13, 2, 1, 1, '#E65100'); },
+    t: { base: '#FF6F00', sleeve: 'none', fn: (R, L) => { R(6, 11, 4, 2, L.k); R(3, 11, 1, 10, '#FFFFFF'); R(12, 11, 1, 10, '#FFFFFF'); R(6, 14, 4, 1, '#FFFFFF'); R(6, 15, 1, 1, '#FFFFFF'); R(6, 16, 4, 1, '#FFFFFF'); R(9, 17, 1, 1, '#FFFFFF'); R(6, 18, 4, 1, '#FFFFFF'); } },
+    p: (R, L) => { R(3, 21, 4, 4, '#FF6F00'); R(9, 21, 4, 4, '#FF6F00'); R(3, 24, 4, 1, '#FFFFFF'); R(9, 24, 4, 1, '#FFFFFF'); R(6, 21, 1, 4, '#E65100'); R(12, 21, 1, 4, '#E65100'); R(4, 25, 2, 1, L.k); R(10, 25, 2, 1, L.k); },
+    f: R => { R(4, 25, 3, 1, '#FAFAFA'); R(9, 25, 3, 1, '#FAFAFA'); R(3, 26, 4, 2, '#FAFAFA'); R(9, 26, 4, 2, '#FAFAFA'); R(3, 27, 4, 1, '#212121'); R(9, 27, 4, 1, '#212121'); R(5, 26, 1, 1, '#FF6F00'); R(10, 26, 1, 1, '#FF6F00'); } },
+  skater: { n: 'Skater', g: 'deporte',
+    c: (R, hy) => { R(3, hy - 2, 10, 4, '#26A69A'); R(4, hy - 3, 8, 1, '#26A69A'); R(3, hy + 1, 10, 1, '#00796B'); R(12, hy - 2, 1, 3, '#00897B'); R(5, hy - 2, 2, 1, '#80CBC4'); },
+    t: { base: '#37474F', sleeve: 'full', fn: R => { R(4, 11, 8, 1, '#263238'); R(6, 12, 1, 3, '#FFFFFF'); R(9, 12, 1, 3, '#FFFFFF'); R(5, 16, 6, 3, '#263238'); R(7, 13, 2, 2, '#FFEB3B'); R(3, 20, 10, 1, '#263238'); } },
+    p: R => { R(3, 21, 4, 5, '#8D6E63'); R(9, 21, 4, 5, '#8D6E63'); R(6, 21, 1, 5, '#6D4C41'); R(12, 21, 1, 5, '#6D4C41'); R(3, 22, 1, 2, '#CFD8DC'); },
+    f: R => { R(2, 26, 5, 2, '#212121'); R(9, 26, 5, 2, '#212121'); R(2, 27, 5, 1, '#FAFAFA'); R(9, 27, 5, 1, '#FAFAFA'); R(4, 26, 1, 1, '#FAFAFA'); R(11, 26, 1, 1, '#FAFAFA'); } },
+  /* ---- de miedo ---- */
+  zombi: { n: 'Zombi', g: 'miedo', cubre: true,
+    c: (R, hy, L, o) => { const V = '#8BC34A', D = '#689F38'; R(3, 2, 10, 9, V); R(12, 3, 1, 8, D); R(3, 0, 10, 2, L.h); R(3, 2, 2, 1, L.h); R(9, 2, 3, 1, L.h); if (o.blink) { R(5, 6, 2, 1, INK); R(9, 5, 3, 1, INK); } else { R(5, 5, 2, 2, '#FFFFFF'); R(6, 6, 1, 1, INK); R(9, 4, 3, 3, '#FFFFFF'); R(10, 5, 1, 1, INK); } R(6, 8, 5, 1, '#33691E'); R(7, 8, 1, 1, '#FFFFFF'); R(9, 8, 1, 1, '#FFFFFF'); R(4, 3, 1, 1, '#33691E'); R(3, 9, 2, 1, '#33691E'); },
+    t: { base: '#6D4C41', sleeve: 'full', fn: R => { const V = '#8BC34A'; R(6, 11, 4, 1, V); R(4, 13, 2, 1, V); R(9, 16, 2, 2, V); R(7, 12, 1, 4, '#B71C1C'); R(8, 15, 1, 2, '#B71C1C'); R(10, 13, 1, 2, '#4E342E'); [3, 6, 9, 12].forEach(x => R(x, 20, 1, 1, '#4E342E')); } },
+    p: R => { piernas(R, '#455A64'); R(9, 24, 3, 2, '#8BC34A'); R(4, 23, 2, 1, '#8BC34A'); },
+    f: R => { R(3, 26, 4, 2, '#3E2723'); R(9, 26, 4, 2, '#8BC34A'); R(9, 27, 4, 1, '#689F38'); } },
+  bruja: { n: 'Bruja', g: 'miedo', alto: 10,
+    c: R => { R(0, 0, 16, 2, '#212121'); for (let k = 0; k < 9; k++) { const w = Math.max(2, 8 - k); R(8 - w / 2 - Math.max(0, k - 5), -1 - k, w, 1, '#2B2B2B'); } R(4, -1, 8, 1, '#7CB342'); R(7, -1, 2, 1, G); },
+    t: { base: '#4A148C', sleeve: 'full', fn: R => { R(5, 11, 6, 1, '#212121'); [12, 14, 16].forEach(y => R(7, y, 2, 1, '#7CB342')); R(3, 18, 10, 1, '#212121'); R(7, 18, 2, 1, G); } },
+    p: R => { R(3, 21, 10, 4, '#4A148C'); R(2, 23, 12, 2, '#4A148C'); R(12, 21, 1, 4, '#311B92'); [2, 4, 6, 8, 10, 12].forEach(x => R(x, 25, 1, 1, '#4A148C')); [3, 5, 7, 9, 11, 13].forEach(x => R(x, 25, 1, 1, '#7CB342')); },
+    f: R => { R(3, 26, 4, 2, '#212121'); R(9, 26, 4, 2, '#212121'); R(2, 27, 1, 1, '#212121'); R(13, 27, 1, 1, '#212121'); R(1, 26, 1, 1, '#212121'); R(14, 26, 1, 1, '#212121'); R(5, 26, 1, 1, '#7CB342'); R(10, 26, 1, 1, '#7CB342'); } },
+  esqueleto: { n: 'Esqueleto', g: 'miedo', cubre: true,
+    c: (R, hy, L, o) => { const W = '#F5F5F5'; R(3, 0, 10, 9, W); R(4, -1, 8, 1, W); R(12, 1, 1, 7, '#CFCFCF'); R(5, 9, 6, 2, W); R(4, 4, 3, 3, '#111111'); R(9, 4, 3, 3, '#111111'); if (!o.blink) { R(5, 5, 1, 1, '#00E5FF'); R(10, 5, 1, 1, '#00E5FF'); } R(7, 7, 2, 1, '#111111'); [6, 8, 10].forEach(x => R(x, 9, 1, 2, '#9E9E9E')); },
+    t: { base: '#1B1B1B', sleeve: 'full', fn: R => { const W = '#F5F5F5'; R(7, 11, 2, 9, W); [12, 14, 16].forEach(y => { R(4, y, 8, 1, W); R(4, y, 1, 2, W); R(11, y, 1, 2, W); }); R(5, 19, 6, 1, W); } },
+    p: R => { const W = '#F5F5F5'; piernas(R, '#1B1B1B'); R(5, 21, 1, 5, W); R(10, 21, 1, 5, W); R(4, 23, 3, 1, W); R(9, 23, 3, 1, W); },
+    f: R => { R(3, 26, 4, 2, '#1B1B1B'); R(9, 26, 4, 2, '#1B1B1B'); [3, 5, 9, 11].forEach(x => R(x, 27, 1, 1, '#F5F5F5')); R(4, 26, 2, 1, '#F5F5F5'); R(10, 26, 2, 1, '#F5F5F5'); } },
+  /* ---- fantasía e historia ---- */
+  hada: { n: 'Hada', g: 'fantasia',
+    back: R => { const A = 'rgba(179,229,252,.9)', B = 'rgba(248,187,208,.9)'; R(0, 8, 3, 7, A); R(13, 8, 3, 7, A); R(0, 15, 2, 4, B); R(14, 15, 2, 4, B); R(0, 7, 2, 1, '#81D4FA'); R(14, 7, 2, 1, '#81D4FA'); },
+    c: (R, hy) => { R(3, hy, 10, 1, '#66BB6A'); [4, 7, 10].forEach((x, i) => { R(x, hy - 1, 2, 2, ['#FF80AB', '#FFF176', '#CE93D8'][i]); R(x, hy - 1, 1, 1, '#FFFFFF'); }); },
+    t: { base: '#F48FB1', sleeve: 'none', fn: (R, L) => { R(5, 11, 6, 1, L.k); R(5, 14, 1, 1, '#FFFFFF'); R(10, 16, 1, 1, '#FFFFFF'); R(8, 13, 1, 1, '#FFF176'); R(3, 18, 10, 1, '#EC407A'); R(3, 19, 10, 2, '#F48FB1'); } },
+    p: (R, L) => { R(4, 23, 2, 3, L.k); R(10, 23, 2, 3, L.k); R(2, 21, 12, 2, '#F48FB1'); [2, 5, 8, 11].forEach(x => R(x, 23, 3, 1, '#F06292')); [3, 6, 9, 12].forEach(x => R(x, 24, 1, 1, '#F06292')); },
+    f: R => { R(3, 26, 4, 2, '#66BB6A'); R(9, 26, 4, 2, '#66BB6A'); R(3, 26, 1, 1, '#FFF176'); R(12, 26, 1, 1, '#FFF176'); } },
+  sirena: { n: 'Sirena', g: 'fantasia',
+    c: (R, hy) => { R(4, hy, 8, 1, '#80DEEA'); R(7, hy - 2, 2, 2, '#FF8A65'); R(6, hy - 1, 4, 1, '#FF8A65'); R(4, hy - 1, 1, 1, '#FFFFFF'); R(11, hy - 1, 1, 1, '#FFFFFF'); },
+    t: { base: '#BA68C8', sleeve: 'none', fn: (R, L) => { R(3, 15, 10, 6, L.k); R(12, 15, 1, 6, shade(L.k, 0.86)); R(3, 11, 10, 1, L.k); R(4, 12, 3, 2, '#CE93D8'); R(9, 12, 3, 2, '#CE93D8'); R(7, 12, 2, 3, L.k); R(7, 12, 2, 1, '#FFFFFF'); R(3, 19, 10, 2, '#26A69A'); [4, 7, 10].forEach(x => R(x, 19, 1, 1, '#80CBC4')); } },
+    p: R => { R(3, 21, 10, 2, '#26A69A'); R(4, 23, 8, 2, '#26A69A'); R(5, 25, 6, 1, '#26A69A'); R(12, 21, 1, 2, '#00796B'); R(11, 23, 1, 2, '#00796B'); [[4, 21], [7, 21], [10, 21], [5, 23], [8, 23], [6, 25]].forEach(([x, y]) => R(x, y, 1, 1, '#80CBC4')); },
+    f: R => { R(6, 26, 4, 1, '#26A69A'); R(2, 26, 4, 2, '#4DD0E1'); R(10, 26, 4, 2, '#4DD0E1'); R(2, 27, 3, 1, '#00ACC1'); R(11, 27, 3, 1, '#00ACC1'); } },
+  rey: { n: 'Realeza', g: 'fantasia',
+    back: R => { R(1, 10, 14, 16, '#B71C1C'); R(14, 10, 1, 16, '#7F0000'); R(1, 25, 14, 1, '#FAFAFA'); [3, 7, 11].forEach(x => R(x, 25, 1, 1, '#212121')); },
+    c: (R, hy) => { R(4, hy - 3, 8, 3, G); R(4, hy - 4, 1, 1, G); R(7, hy - 5, 2, 2, G); R(11, hy - 4, 1, 1, G); R(4, hy - 1, 8, 1, '#E0A800'); R(5, hy - 2, 1, 1, '#E53935'); R(8, hy - 2, 1, 1, '#2F80ED'); R(10, hy - 2, 1, 1, '#27AE60'); R(7, hy - 5, 1, 1, '#FFF3A0'); },
+    t: { base: '#7B1FA2', sleeve: 'full', fn: R => { R(3, 11, 10, 2, '#FAFAFA'); [[4, 12], [7, 11], [10, 12]].forEach(([x, y]) => R(x, y, 1, 1, '#212121')); R(7, 13, 2, 1, G); R(7, 14, 2, 2, G); R(7, 14, 1, 1, '#FFF3A0'); R(3, 18, 10, 1, G); } },
+    p: R => { piernas(R, '#4A148C'); R(4, 25, 3, 1, G); R(9, 25, 3, 1, G); },
+    f: R => { R(3, 26, 4, 2, '#B71C1C'); R(9, 26, 4, 2, '#B71C1C'); R(3, 26, 4, 1, G); R(9, 26, 4, 1, G); } },
+  princesa: { n: 'Gala de palacio', g: 'fantasia',
+    c: (R, hy) => { R(4, hy, 8, 1, '#CFD8DC'); R(7, hy - 2, 2, 2, '#CFD8DC'); R(5, hy - 1, 1, 1, '#CFD8DC'); R(10, hy - 1, 1, 1, '#CFD8DC'); R(7, hy - 1, 2, 1, '#F06292'); R(7, hy - 2, 1, 1, '#FFFFFF'); },
+    t: { base: '#F8BBD0', sleeve: 'short', fn: (R, L) => { R(6, 11, 4, 1, L.k); R(7, 12, 2, 6, '#F48FB1'); R(7, 12, 2, 1, '#FFF3A0'); R(3, 18, 10, 1, '#EC407A'); R(7, 17, 2, 3, '#EC407A'); R(5, 14, 1, 1, '#FFFFFF'); R(10, 15, 1, 1, '#FFFFFF'); } },
+    p: R => { R(2, 21, 12, 5, '#F8BBD0'); R(1, 23, 14, 3, '#F8BBD0'); R(1, 25, 14, 1, '#F48FB1'); R(5, 21, 1, 5, '#F48FB1'); R(10, 21, 1, 5, '#F48FB1'); R(13, 23, 1, 2, '#F06292'); R(3, 23, 1, 1, '#FFFFFF'); R(8, 22, 1, 1, '#FFFFFF'); },
+    f: R => { R(3, 26, 4, 2, '#B3E5FC'); R(9, 26, 4, 2, '#B3E5FC'); R(4, 26, 1, 1, '#FFFFFF'); R(10, 26, 1, 1, '#FFFFFF'); } },
+  vikingo: { n: 'Vikingo', g: 'fantasia',
+    c: (R, hy, L) => { R(3, hy - 2, 10, 4, '#90A4AE'); R(4, hy - 3, 8, 1, '#B0BEC5'); R(3, hy + 1, 10, 1, '#607D8B'); R(7, hy + 2, 2, 3, '#607D8B'); R(1, hy - 2, 2, 2, '#F5E6C8'); R(0, hy - 4, 2, 2, '#F5E6C8'); R(13, hy - 2, 2, 2, '#F5E6C8'); R(14, hy - 4, 2, 2, '#F5E6C8'); R(3, 7, 1, 3, L.h); R(12, 7, 1, 3, L.h); R(4, 9, 8, 2, L.h); R(5, 11, 6, 1, L.h); R(7, 12, 2, 1, L.h); R(6, 8, 4, 1, '#B23A1E'); },
+    t: { base: '#6D4C41', sleeve: 'short', fn: R => { R(3, 11, 10, 2, '#D7CCC8'); [3, 6, 9, 12].forEach(x => R(x, 12, 1, 1, '#A1887F')); for (let i = 0; i < 6; i++) { R(4 + i, 13 + i, 1, 1, '#3E2723'); R(11 - i, 13 + i, 1, 1, '#3E2723'); } R(7, 15, 2, 2, '#B0BEC5'); R(3, 19, 10, 1, '#3E2723'); R(7, 19, 2, 1, '#B0BEC5'); } },
+    p: R => { piernas(R, '#5D4037'); R(4, 23, 3, 1, '#D7CCC8'); R(9, 23, 3, 1, '#D7CCC8'); },
+    f: R => { R(3, 25, 4, 1, '#D7CCC8'); R(9, 25, 4, 1, '#D7CCC8'); R(3, 26, 4, 2, '#795548'); R(9, 26, 4, 2, '#795548'); R(3, 27, 4, 1, '#4E342E'); R(9, 27, 4, 1, '#4E342E'); } },
+  faraon: { n: 'Faraón', g: 'fantasia', tapaPelo: true,
+    c: R => { const A = '#1565C0'; R(2, -1, 12, 3, A); R(3, -2, 10, 1, A); [3, 5, 7, 9, 11].forEach(x => R(x, -1, 1, 3, G)); R(1, 2, 2, 10, A); R(13, 2, 2, 10, A); [3, 5, 7, 9, 11].forEach(y => { R(1, y, 2, 1, G); R(13, y, 2, 1, G); }); R(7, -3, 2, 2, G); R(8, -4, 1, 1, '#E53935'); R(7, 10, 2, 2, A); R(7, 11, 2, 1, G); R(4, 5, 1, 1, INK); R(11, 5, 1, 1, INK); },
+    t: { base: '#FAFAFA', sleeve: 'none', fn: R => { R(3, 11, 10, 3, G); R(4, 12, 8, 1, '#1565C0'); R(5, 13, 6, 1, '#E53935'); R(6, 14, 4, 1, G); R(3, 19, 10, 1, G); R(7, 19, 2, 2, '#1565C0'); } },
+    p: (R, L) => { R(4, 24, 2, 2, L.k); R(10, 24, 2, 2, L.k); R(3, 21, 10, 3, '#FAFAFA'); R(12, 21, 1, 3, '#E0E0E0'); R(7, 21, 2, 4, G); R(7, 22, 2, 1, '#1565C0'); },
+    f: (R, L) => { R(3, 26, 4, 2, L.k); R(9, 26, 4, 2, L.k); R(3, 27, 4, 1, G); R(9, 27, 4, 1, G); R(4, 26, 1, 1, G); R(10, 26, 1, 1, G); } },
+  samurai: { n: 'Samurái', g: 'fantasia', tapaPelo: true,
+    c: (R, hy) => { const A = '#B71C1C', D = '#7F0000'; R(3, -2, 10, 4, A); R(4, -3, 8, 1, A); R(1, 1, 2, 5, D); R(13, 1, 2, 5, D); [2, 4].forEach(y => { R(1, y, 2, 1, G); R(13, y, 2, 1, G); }); R(2, 1, 12, 1, '#212121'); R(5, -5, 1, 3, G); R(10, -5, 1, 3, G); R(6, -3, 4, 1, G); R(4, -6, 1, 2, G); R(11, -6, 1, 2, G); },
+    t: { base: '#B71C1C', sleeve: 'full', fn: R => { [12, 14, 16].forEach(y => { R(4, y, 8, 1, '#212121'); [4, 6, 8, 10].forEach(x => R(x, y + 1, 1, 1, G)); }); R(1, 10, 3, 2, '#7F0000'); R(12, 10, 3, 2, '#7F0000'); R(1, 11, 3, 1, G); R(12, 11, 3, 1, G); R(3, 18, 10, 2, '#212121'); R(7, 18, 2, 2, G); } },
+    p: R => { R(3, 21, 4, 5, '#263238'); R(9, 21, 4, 5, '#263238'); R(3, 21, 4, 2, '#B71C1C'); R(9, 21, 4, 2, '#B71C1C'); R(3, 22, 4, 1, G); R(9, 22, 4, 1, G); R(6, 23, 1, 3, '#1B2327'); R(12, 23, 1, 3, '#1B2327'); },
+    f: R => { R(3, 26, 4, 2, '#FAFAFA'); R(9, 26, 4, 2, '#FAFAFA'); R(5, 26, 1, 2, '#212121'); R(10, 26, 1, 2, '#212121'); R(3, 27, 4, 1, '#8D6E63'); R(9, 27, 4, 1, '#8D6E63'); } },
+  /* ---- enteritos de animales ---- */
+  dino: { n: 'Dino', g: 'animal', tapaPelo: true,
+    back: R => { R(14, 19, 2, 2, '#66BB6A'); R(15, 17, 1, 2, '#66BB6A'); R(15, 16, 1, 1, '#FF7043'); },
+    c: R => { capucha(R, '#66BB6A', '#43A047'); R(4, -1, 2, 2, '#FFFFFF'); R(5, 0, 1, 1, INK); R(10, -1, 2, 2, '#FFFFFF'); R(10, 0, 1, 1, INK); [3, 5, 7, 9, 11].forEach(x => R(x, 2, 1, 1, '#FFFFFF')); R(7, -4, 2, 2, '#FF7043'); R(4, -3, 2, 1, '#FF7043'); R(10, -3, 2, 1, '#FF7043'); },
+    t: enterito('#66BB6A', '#FFF59D'),
+    p: R => piernas(R, '#66BB6A'),
+    f: R => { R(2, 26, 5, 2, '#66BB6A'); R(9, 26, 5, 2, '#66BB6A'); [2, 4, 6, 9, 11, 13].forEach(x => R(x, 27, 1, 1, '#FFFFFF')); } },
+  unicornio: { n: 'Unicornio', g: 'animal', tapaPelo: true,
+    back: R => { R(14, 19, 2, 1, '#FF5252'); R(14, 20, 2, 1, '#FFEE58'); R(14, 21, 2, 1, '#42A5F5'); },
+    c: R => { capucha(R, '#FAFAFA', '#E1E1E1'); R(7, -5, 2, 3, G); R(7, -6, 1, 1, '#FFF3A0'); R(3, -4, 2, 2, '#FAFAFA'); R(11, -4, 2, 2, '#FAFAFA'); R(4, -3, 1, 1, '#F8BBD0'); R(11, -3, 1, 1, '#F8BBD0'); ['#FF5252', '#FFB300', '#FFEE58', '#66BB6A', '#42A5F5', '#AB47BC'].forEach((c, i) => R(13 + (i % 2), -1 + i * 2, 1 + (i % 2 ? 0 : 1), 2, c)); R(4, 0, 2, 1, INK); R(10, 0, 2, 1, INK); R(3, 1, 1, 1, '#F8BBD0'); R(12, 1, 1, 1, '#F8BBD0'); },
+    t: enterito('#FAFAFA', '#FCE4EC', R => { R(7, 15, 2, 2, '#F48FB1'); R(3, 11, 1, 10, '#FFFFFF'); R(12, 11, 1, 10, '#E1E1E1'); }),
+    p: R => piernas(R, '#F5F5F5'),
+    f: R => { R(3, 26, 4, 2, '#F48FB1'); R(9, 26, 4, 2, '#F48FB1'); R(3, 26, 4, 1, '#F8BBD0'); R(9, 26, 4, 1, '#F8BBD0'); } },
+  tiburon: { n: 'Tiburón', g: 'animal', tapaPelo: true,
+    back: R => { R(14, 18, 2, 2, '#78909C'); R(15, 16, 1, 2, '#78909C'); R(15, 20, 1, 2, '#78909C'); },
+    c: R => { capucha(R, '#78909C', '#546E7A'); [3, 5, 7, 9, 11].forEach(x => R(x, 2, 1, 1, '#FFFFFF')); R(4, -1, 1, 1, INK); R(11, -1, 1, 1, INK); R(7, -5, 2, 4, '#78909C'); R(8, -6, 1, 1, '#78909C'); R(8, -5, 1, 4, '#546E7A'); },
+    t: enterito('#78909C', '#ECEFF1', R => { [14, 15, 16].forEach(y => { R(3, y, 1, 1, '#546E7A'); R(12, y, 1, 1, '#546E7A'); }); }),
+    p: R => piernas(R, '#78909C'),
+    f: R => { R(3, 26, 4, 2, '#546E7A'); R(9, 26, 4, 2, '#546E7A'); R(3, 27, 4, 1, '#37474F'); R(9, 27, 4, 1, '#37474F'); } },
+  gato: { n: 'Michi', g: 'animal', tapaPelo: true,
+    back: R => { R(15, 11, 1, 9, '#455A64'); R(14, 19, 2, 2, '#455A64'); R(15, 10, 1, 1, '#ECEFF1'); },
+    c: R => { capucha(R, '#455A64', '#37474F'); R(3, -4, 3, 3, '#455A64'); R(10, -4, 3, 3, '#455A64'); R(4, -3, 1, 2, '#F48FB1'); R(11, -3, 1, 2, '#F48FB1'); R(4, 0, 2, 1, '#C6FF00'); R(10, 0, 2, 1, '#C6FF00'); R(7, 1, 2, 1, '#F48FB1'); },
+    t: enterito('#455A64', '#ECEFF1'),
+    p: R => piernas(R, '#455A64'),
+    f: R => { R(3, 26, 4, 2, '#ECEFF1'); R(9, 26, 4, 2, '#ECEFF1'); [4, 6, 10, 12].forEach(x => R(x, 27, 1, 1, '#F48FB1')); } },
+  abeja: { n: 'Abejita', g: 'animal',
+    back: R => { const W = 'rgba(255,255,255,.85)'; R(0, 9, 3, 8, W); R(13, 9, 3, 8, W); R(0, 8, 2, 1, 'rgba(187,222,251,.95)'); R(14, 8, 2, 1, 'rgba(187,222,251,.95)'); R(0, 13, 3, 1, 'rgba(187,222,251,.95)'); R(13, 13, 3, 1, 'rgba(187,222,251,.95)'); },
+    c: (R, hy) => { R(3, hy, 10, 1, '#212121'); R(4, hy - 3, 1, 3, '#212121'); R(11, hy - 3, 1, 3, '#212121'); R(3, hy - 4, 2, 1, '#FFD600'); R(11, hy - 4, 2, 1, '#FFD600'); },
+    t: { base: '#FFD600', sleeve: 'short', fn: (R, L) => { R(3, 13, 10, 2, '#212121'); R(3, 17, 10, 2, '#212121'); R(6, 11, 4, 1, L.k); } },
+    p: R => piernas(R, '#212121'),
+    f: R => { R(3, 26, 4, 2, '#FFD600'); R(9, 26, 4, 2, '#FFD600'); R(3, 27, 4, 1, '#212121'); R(9, 27, 4, 1, '#212121'); } },
+  /* ---- oficios, fiesta y casa ---- */
+  medico: { n: 'Doc', g: 'vida',
+    c: (R, hy) => { R(3, hy - 1, 10, 3, '#26A69A'); R(4, hy - 2, 8, 1, '#26A69A'); R(3, hy + 1, 10, 1, '#00897B'); R(4, 7, 8, 3, '#B2DFDB'); R(3, 7, 1, 1, '#FFFFFF'); R(12, 7, 1, 1, '#FFFFFF'); R(4, 8, 8, 1, '#80CBC4'); },
+    t: { base: '#26A69A', sleeve: 'short', fn: (R, L) => { R(6, 11, 4, 1, L.k); R(7, 12, 2, 1, L.k); R(9, 15, 3, 3, '#00897B'); R(10, 14, 1, 2, '#E53935'); R(5, 11, 1, 5, '#37474F'); R(10, 11, 1, 2, '#37474F'); R(5, 16, 2, 1, '#37474F'); R(6, 17, 2, 2, '#B0BEC5'); } },
+    p: R => piernas(R, '#26A69A'),
+    f: R => { R(3, 26, 4, 2, '#FAFAFA'); R(9, 26, 4, 2, '#FAFAFA'); R(4, 26, 1, 1, '#B0BEC5'); R(10, 26, 1, 1, '#B0BEC5'); R(3, 27, 4, 1, '#CFD8DC'); R(9, 27, 4, 1, '#CFD8DC'); } },
+  granjero: { n: 'Granjero', g: 'vida',
+    c: (R, hy) => { R(4, hy - 3, 8, 3, '#F2D38A'); R(5, hy - 4, 6, 1, '#F2D38A'); R(0, hy, 16, 1, '#E0B95B'); R(1, hy + 1, 14, 1, '#C99A3C'); R(4, hy - 1, 8, 1, '#E53935'); R(10, 8, 3, 1, '#F2D38A'); },
+    t: { base: '#E53935', sleeve: 'short', fn: R => { [13, 17].forEach(y => R(3, y, 10, 1, '#B71C1C')); R(4, 11, 1, 10, '#B71C1C'); R(11, 11, 1, 10, '#B71C1C'); R(5, 13, 6, 8, '#3F6FB5'); R(5, 11, 1, 2, '#3F6FB5'); R(10, 11, 1, 2, '#3F6FB5'); R(5, 13, 1, 1, G); R(10, 13, 1, 1, G); R(7, 15, 2, 2, '#2F5FA8'); } },
+    p: R => { piernas(R, '#3F6FB5'); R(9, 23, 2, 2, '#FF7043'); },
+    f: R => { const B = '#5D4037'; R(4, 24, 3, 2, B); R(9, 24, 3, 2, B); R(3, 26, 4, 2, B); R(9, 26, 4, 2, B); R(3, 27, 4, 1, '#3E2723'); R(9, 27, 4, 1, '#3E2723'); } },
+  tipico: { n: 'Típico paraguayo', g: 'vida',
+    c: (R, hy) => { R(4, hy - 3, 8, 3, '#F7E7B0'); R(5, hy - 4, 6, 1, '#F7E7B0'); R(1, hy, 14, 1, '#E8D08A'); R(2, hy + 1, 12, 1, '#D4B96A'); R(4, hy - 1, 3, 1, '#D52B1E'); R(7, hy - 1, 2, 1, '#FFFFFF'); R(9, hy - 1, 3, 1, '#0038A8'); },
+    t: { base: '#FAFAFA', sleeve: 'full', fn: R => { R(7, 11, 2, 10, '#F0F0F0'); [12, 14, 16].forEach(y => { R(6, y, 1, 1, '#B0BEC5'); R(9, y, 1, 1, '#B0BEC5'); }); R(10, 11, 3, 10, '#8E1B1B'); R(10, 11, 1, 10, '#212121'); R(12, 11, 1, 10, '#FAFAFA'); R(3, 18, 7, 1, '#D52B1E'); R(3, 19, 7, 1, '#0038A8'); R(5, 11, 4, 1, '#D52B1E'); R(6, 12, 2, 1, '#D52B1E'); } },
+    p: R => piernas(R, '#212121'),
+    f: R => { R(4, 24, 3, 2, '#3E2723'); R(9, 24, 3, 2, '#3E2723'); R(3, 26, 4, 2, '#3E2723'); R(9, 26, 4, 2, '#3E2723'); R(3, 26, 2, 1, '#6D4C41'); R(9, 26, 2, 1, '#6D4C41'); } },
+  dj: { n: 'DJ', g: 'vida',
+    c: (R, hy) => { R(3, hy - 1, 10, 1, '#212121'); R(2, hy - 1, 1, 4, '#212121'); R(13, hy - 1, 1, 4, '#212121'); R(1, 3, 2, 5, '#00E5FF'); R(13, 3, 2, 5, '#00E5FF'); R(1, 4, 1, 3, '#212121'); R(14, 4, 1, 3, '#212121'); R(4, 5, 3, 2, '#FF4081'); R(9, 5, 3, 2, '#FF4081'); R(7, 5, 2, 1, '#FF4081'); R(4, 5, 3, 1, '#FF80AB'); R(9, 5, 3, 1, '#FF80AB'); },
+    t: { base: '#1A1A2E', sleeve: 'full', fn: R => { R(6, 11, 4, 1, '#FF4081'); [2, 4, 3, 5, 2, 3].forEach((h, i) => R(5 + i, 19 - h, 1, h, ['#00E5FF', '#76FF03', '#FFEA00', '#FF4081', '#00E5FF', '#76FF03'][i])); R(3, 20, 10, 1, '#00E5FF'); } },
+    p: R => { piernas(R, '#1A1A2E'); R(4, 21, 1, 5, '#00E5FF'); R(11, 21, 1, 5, '#FF4081'); },
+    f: R => { R(2, 26, 5, 2, '#FAFAFA'); R(9, 26, 5, 2, '#FAFAFA'); R(2, 27, 5, 1, '#00E5FF'); R(9, 27, 5, 1, '#FF4081'); R(4, 26, 1, 1, '#FF4081'); R(11, 26, 1, 1, '#00E5FF'); } },
+  gamer: { n: 'Gamer', g: 'vida',
+    c: (R, hy) => { R(3, hy - 1, 10, 1, '#37474F'); R(2, hy - 1, 1, 5, '#37474F'); R(13, hy - 1, 1, 5, '#37474F'); R(1, 4, 2, 4, '#7C4DFF'); R(13, 4, 2, 4, '#7C4DFF'); R(2, 8, 1, 2, '#37474F'); R(3, 9, 3, 1, '#37474F'); R(5, 9, 1, 1, '#76FF03'); },
+    t: { base: '#7C4DFF', sleeve: 'full', fn: R => { const P = '#FF4081'; R(4, 11, 8, 1, '#651FFF'); R(5, 13, 2, 1, P); R(8, 13, 2, 1, P); R(5, 14, 5, 1, P); R(6, 15, 3, 1, P); R(7, 16, 1, 1, P); R(5, 13, 1, 1, '#FF80AB'); R(5, 18, 6, 2, '#651FFF'); R(3, 20, 10, 1, '#651FFF'); } },
+    p: R => { piernas(R, '#455A64'); R(4, 25, 3, 1, '#263238'); R(9, 25, 3, 1, '#263238'); R(4, 21, 1, 4, '#76FF03'); R(11, 21, 1, 4, '#76FF03'); },
+    f: R => { R(3, 26, 4, 2, '#76FF03'); R(9, 26, 4, 2, '#76FF03'); R(3, 27, 4, 1, '#212121'); R(9, 27, 4, 1, '#212121'); R(4, 26, 2, 1, '#FAFAFA'); R(10, 26, 2, 1, '#FAFAFA'); } },
+  payaso: { n: 'Payaso', g: 'vida', tapaPelo: true,
+    c: R => { R(1, -2, 4, 6, '#FF5252'); R(5, -3, 3, 4, '#FFEB3B'); R(8, -3, 3, 4, '#66BB6A'); R(11, -2, 4, 6, '#42A5F5'); R(1, 4, 2, 3, '#FF5252'); R(13, 4, 2, 3, '#42A5F5'); R(7, -6, 2, 3, '#AB47BC'); R(6, -4, 4, 1, '#AB47BC'); R(7, -7, 2, 1, '#FFFFFF'); R(7, 6, 2, 2, '#FF1744'); R(7, 6, 1, 1, '#FF8A80'); },
+    t: { base: '#FFEB3B', sleeve: 'full', fn: R => { [[4, 14, '#FF5252'], [10, 13, '#42A5F5'], [6, 17, '#66BB6A'], [10, 18, '#FF5252'], [4, 19, '#42A5F5']].forEach(([x, y, c]) => R(x, y, 2, 2, c)); R(3, 11, 10, 1, '#FAFAFA'); [3, 5, 7, 9, 11].forEach(x => R(x, 12, 1, 1, '#FAFAFA')); R(7, 14, 2, 2, '#AB47BC'); } },
+    p: R => { R(3, 21, 4, 5, '#FF5252'); R(9, 21, 4, 5, '#42A5F5'); R(3, 23, 4, 1, '#FFFFFF'); R(9, 23, 4, 1, '#FFFFFF'); R(6, 21, 1, 5, '#D32F2F'); R(12, 21, 1, 5, '#1E88E5'); },
+    f: R => { R(1, 26, 6, 2, '#FF1744'); R(9, 26, 6, 2, '#FF1744'); R(1, 26, 2, 1, '#FF8A80'); R(13, 26, 2, 1, '#FF8A80'); R(1, 27, 6, 1, '#B71C1C'); R(9, 27, 6, 1, '#B71C1C'); } },
+  buceo: { n: 'Buzo de mar', g: 'vida',
+    c: R => { R(3, 3, 10, 5, '#00ACC1'); R(4, 4, 8, 3, 'rgba(179,240,255,.55)'); R(4, 4, 2, 1, 'rgba(255,255,255,.9)'); R(2, 4, 1, 2, '#212121'); R(13, 4, 1, 2, '#212121'); R(14, -2, 1, 9, '#FFEB3B'); R(13, 7, 2, 1, '#FFEB3B'); R(14, -3, 1, 1, '#FF7043'); },
+    t: { base: '#212121', sleeve: 'full', fn: R => { R(3, 13, 10, 1, '#00ACC1'); R(5, 14, 6, 1, '#00ACC1'); R(7, 15, 2, 1, '#00ACC1'); R(7, 11, 1, 2, '#B0BEC5'); R(4, 11, 1, 2, '#FFEB3B'); R(11, 11, 1, 2, '#FFEB3B'); R(3, 20, 10, 1, '#00ACC1'); } },
+    p: R => { piernas(R, '#212121'); R(4, 21, 1, 5, '#00ACC1'); R(11, 21, 1, 5, '#00ACC1'); },
+    f: R => { R(1, 26, 6, 2, '#FFEB3B'); R(9, 26, 6, 2, '#FFEB3B'); R(1, 27, 6, 1, '#FBC02D'); R(9, 27, 6, 1, '#FBC02D'); R(3, 26, 1, 1, '#FBC02D'); R(12, 26, 1, 1, '#FBC02D'); } },
+  pijama: { n: 'Pijama', g: 'vida',
+    c: (R, hy) => { R(3, hy - 1, 10, 2, '#5C6BC0'); R(4, hy - 2, 8, 1, '#5C6BC0'); R(11, hy - 3, 4, 2, '#5C6BC0'); R(14, hy - 1, 1, 3, '#5C6BC0'); R(13, hy + 2, 2, 2, '#FAFAFA'); R(3, hy + 1, 10, 1, '#FAFAFA'); R(5, hy - 1, 1, 1, '#FFF59D'); R(9, hy - 2, 1, 1, '#FFF59D'); },
+    t: { base: '#9FA8DA', sleeve: 'full', fn: R => { [4, 6, 9, 11].forEach(x => R(x, 11, 1, 10, '#5C6BC0')); R(7, 11, 2, 10, '#C5CAE9'); [13, 16, 19].forEach(y => R(7, y, 1, 1, '#FAFAFA')); R(5, 11, 2, 1, '#FAFAFA'); R(9, 11, 2, 1, '#FAFAFA'); R(10, 15, 2, 2, '#FFF59D'); } },
+    p: R => { piernas(R, '#9FA8DA'); R(5, 21, 1, 5, '#5C6BC0'); R(10, 21, 1, 5, '#5C6BC0'); },
+    f: R => { R(3, 26, 4, 2, '#FAFAFA'); R(9, 26, 4, 2, '#FAFAFA'); [3, 5, 9, 11].forEach(x => R(x, 24, 1, 2, '#FAFAFA')); R(4, 27, 1, 1, '#F48FB1'); R(10, 27, 1, 1, '#F48FB1'); R(3, 26, 1, 1, INK); R(5, 26, 1, 1, INK); R(9, 26, 1, 1, INK); R(11, 26, 1, 1, INK); } },
+});
+// grupos de la tienda (los 15 de siempre no tienen `g`: van en "clásicos")
+const GRUPOS = [['', 'Todos'], ['clasico', 'Clásicos'], ['aventura', 'Aventura'], ['equipo', 'Escuadrón'], ['deporte', 'Deportes'], ['miedo', 'De miedo'], ['fantasia', 'Fantasía'], ['animal', 'Animales'], ['vida', 'Oficios y fiesta']];
 const TRAJES = Object.keys(TR);
 function drawHD(c, L, X, Y, u, o) {
   const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(X + x * u, Y + y * u, w * u, h * u); };
@@ -1105,7 +1330,8 @@ $('simUser').addEventListener('keydown', e => { if (e.key === 'Enter') simSend()
 const curIsla = () => { const d = look.isla || me.pixelito.day; return me.islas.find(i => i.day === d) || me.islas.find(i => i.day === me.pixelito.day) || me.islas[me.islas.length - 1] || null; };
 // probando: piezas que te estás probando (vista previa), por lugar: { c: 'cowboy', f: 'pirata' }
 // sel: el traje abierto en la tienda. look.ropa: lo que tenés puesto (solo piezas tuyas)
-let probando = {}, sel = null, giftConfirm = null;
+let probando = {}, sel = null, giftConfirm = null, grupo = '';
+const enGrupo = () => TRAJES.filter(id => !grupo || (TR[id].g || 'clasico') === grupo);
 // tuyas: las 4 piezas del traje de regalo + las que compraste con Pixel Coins
 const esTuya = (k, id) => !!id && (id === look.regalo || ((me && me.armario) || []).includes(`${id}-${k}`));
 const tuyas = () => TRAJES.filter(id => SLOTS.split('').every(k => esTuya(k, id)));
@@ -1148,14 +1374,16 @@ function renderShop() {
   const base = { ...curMe(true).L, traje: null }, c = me.claim, total = me.stats ? me.stats.total : 0;
   const pu = puesto();
   $('trajes').after($('pzBox')); // lo sacamos de la grilla antes de redibujarla
-  $('trajes').innerHTML = TRAJES.map(id => {
+  const VIS = enGrupo();
+  $('grupos').innerHTML = GRUPOS.map(([k, n]) => `<button type="button" class="${k === grupo ? 'on' : ''}" data-gr="${k}">${n}${k ? '' : ' · ' + TRAJES.length}</button>`).join('');
+  $('trajes').innerHTML = VIS.map(id => {
     const mio = tuyas().includes(id), algo = algunaTuya(id), on = sel === id, prueba = SLOTS.split('').some(k => probando[k] === id);
     const tag = mio ? '<span class="tg b">TUYO</span>' : prueba ? '<span class="tg y">PROBANDO</span>' : algo ? '<span class="tg b">TENÉS PIEZAS</span>' : '<span class="tg">300 COINS</span>';
     return `<button class="traje ${on ? 'on' : ''} ${mio ? 'mio' : ''}" data-tr="${id}"><canvas width="54" height="117" data-tt="${id}"></canvas><div class="tn">${TR[id].n}</div><div class="tp">300 · pieza 100</div>${tag}</button>`;
   }).join('');
   // las partes se abren justo debajo de la fila del traje tocado (3 por fila)
-  if (sel) { const i = TRAJES.indexOf(sel), fin = Math.min(TRAJES.length - 1, Math.floor(i / 3) * 3 + 2); document.querySelector(`[data-tr="${TRAJES[fin]}"]`).after($('pzBox')); }
-  TRAJES.forEach(id => { const cv = document.querySelector(`[data-tt="${id}"]`), x = cv.getContext('2d'); x.clearRect(0, 0, 54, 117); drawHD(x, { ...base, traje: { c: id, t: id, p: id, f: id } }, 3, 30, 3, {}); });
+  if (sel && VIS.includes(sel)) { const i = VIS.indexOf(sel), fin = Math.min(VIS.length - 1, Math.floor(i / 3) * 3 + 2); document.querySelector(`[data-tr="${VIS[fin]}"]`).after($('pzBox')); }
+  VIS.forEach(id => { const cv = document.querySelector(`[data-tt="${id}"]`), x = cv.getContext('2d'); x.clearRect(0, 0, 54, 117); drawHD(x, { ...base, traje: { c: id, t: id, p: id, f: id } }, 3, 30, 3, {}); });
   // piezas del traje abierto
   let z = '';
   if (sel) {
@@ -1213,6 +1441,8 @@ document.addEventListener('click', e => {
   if (op && DEMO) { e.preventDefault(); route(new URL(op.dataset.open).searchParams.get('t')); return; }
   const b = e.target.closest('button[data-k]');
   if (b && me) { const k = b.dataset.k; look[k] = b.dataset.v || (k in DEF ? DEF[k] : null); changed(); return; }
+  const gr = e.target.closest('[data-gr]');
+  if (gr) { grupo = gr.dataset.gr; if (sel && !enGrupo().includes(sel)) sel = null; const x = $('grupos').scrollLeft; renderShop(); $('grupos').scrollLeft = x; return; }
   const tj = e.target.closest('[data-tr]');
   if (tj && me) {
     const id = tj.dataset.tr, antes = tj.getBoundingClientRect().top;
