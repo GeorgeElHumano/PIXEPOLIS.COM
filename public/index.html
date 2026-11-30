@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Reclamá tu pixelito · Pixépolis Club</title>
 <meta name="description" content="1 seguidor = 1 pixelito. Reclamá el tuyo y reservá tu lugar en Pixépolis Club.">
 <meta name="theme-color" content="#1FB6FF">
@@ -33,7 +33,7 @@
      LAYOUT: una columna para celular, tarjetas con borde grueso y sombra dura */
   :root { --sky:#1FB6FF; --ink:#14121F; --yel:#FFE14D; --pink:#FF3D7F; --grn:#27AE60; --blue:#2F80ED; color-scheme:light; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; min-width:0; }
-  html, body { margin:0; }
+  html, body { margin:0; touch-action:pan-x pan-y; -webkit-text-size-adjust:100%; }
   body { background:linear-gradient(#1FB6FF 0, #4CC7FF 45%, #80D8FF 100%); color:var(--ink); font-family:Inter, system-ui, sans-serif; min-height:100vh; }
   body.bar-on { padding-bottom:96px; }
   main { max-width:460px; margin:0 auto; padding:18px 16px 40px; }
@@ -122,11 +122,31 @@
   .who-big .h { font-weight:800; font-size:18px; color:var(--blue); margin-top:8px; word-break:break-all; }
   .who-big .d { color:#555; font-size:13px; margin-top:4px; line-height:1.4; }
   .badge { display:inline-block; font:10px/1 'Press Start 2P', monospace; background:var(--yel); border:3px solid var(--ink); padding:7px 9px; border-radius:6px; margin-top:10px; }
-  .stage { position:sticky; top:0; z-index:4; margin:0 -16px 16px; padding:10px 16px 12px; background:#1FB6FF; box-shadow:0 6px 0 rgba(20,18,31,.18); }
+  .stage { position:sticky; top:0; z-index:4; margin:0 -16px 16px; padding:8px 16px 8px; background:#1FB6FF; box-shadow:0 6px 0 rgba(20,18,31,.18); }
   /* en iPhone (Safari nuevo) la página se ve detrás de la barra de estado: tapamos ese hueco con el mismo celeste */
   .stage.pegado::before { content:''; position:absolute; left:0; right:0; bottom:100%; height:120px; background:#1FB6FF; pointer-events:none; }
-  .stage .scene { width:auto; height:min(30vh, calc((min(100vw, 460px) - 40px) * .75)); margin:0 auto; box-shadow:5px 5px 0 var(--ink); }
-  #stepIsla, #shareCard, #stepLook { scroll-margin-top:calc(30vh + 90px); }
+  .stage .scene { width:auto; height:min(22vh, calc((min(100vw, 460px) - 40px) * .75)); margin:0 auto; box-shadow:5px 5px 0 var(--ink); }
+  #vMine .card, #packs { scroll-margin-top:calc(22vh + 150px); }
+  /* pestañas de Mi pixelito: debajo del pixelito, siempre a la vista. Se ve una sección por vez */
+  .mtabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; margin:8px -10px 0; }
+  .mtabs button { min-width:0; min-height:48px; padding:5px 0 4px; border:3px solid var(--ink); border-radius:10px; background:#fff; color:var(--ink); font:800 8.5px Inter, sans-serif; letter-spacing:-.35px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:1px; box-shadow:2px 2px 0 var(--ink); overflow:hidden; }
+  .mtabs button[hidden] { display:none; }
+  .mtabs button i { font-style:normal; font-size:18px; line-height:1.15; }
+  .mtabs button.on { background:var(--yel); transform:translate(1px,1px); box-shadow:1px 1px 0 var(--ink); }
+  .mtabs button.guia { animation:guia .7s ease-in-out infinite alternate; background:#FFE3EE; }
+  @keyframes guia { to { transform:translateY(-4px); box-shadow:2px 6px 0 var(--pink); } }
+  #vMine [data-sec] { display:none; }
+  #vMine[data-tab="look"] [data-sec="look"], #vMine[data-tab="ropa"] [data-sec="ropa"], #vMine[data-tab="isla"] [data-sec="isla"], #vMine[data-tab="juegos"] [data-sec="juegos"], #vMine[data-tab="tienda"] [data-sec="tienda"], #vMine[data-tab="share"] [data-sec="share"], #vMine[data-tab="mas"] [data-sec="mas"] { display:block; }
+  #vMine [data-sec][hidden] { display:none !important; }
+  /* tutorial corto para quien entra por primera vez */
+  #tuto { position:fixed; left:0; right:0; bottom:0; z-index:40; padding:0 12px calc(12px + env(safe-area-inset-bottom)); pointer-events:none; }
+  #tuto .tbox { pointer-events:auto; max-width:436px; margin:0 auto; background:#fff; border:4px solid var(--ink); border-radius:14px; box-shadow:6px 6px 0 var(--ink); padding:14px 14px 12px; animation:pzIn .2s ease-out; }
+  #tuto h3 { margin:0 0 6px; font:11px/1.5 'Press Start 2P', monospace; color:var(--pink); }
+  #tuto p { margin:0 0 12px; font-size:15px; line-height:1.4; }
+  #tuto .trow { display:flex; align-items:center; gap:10px; }
+  #tuto .trow span { flex:1; font:800 12px Inter, sans-serif; color:#777; }
+  #tuto button { font:800 14px Inter, sans-serif; min-height:44px; padding:8px 16px; border:3px solid var(--ink); border-radius:10px; cursor:pointer; background:#fff; color:var(--ink); }
+  #tuto button.sig { background:var(--yel); box-shadow:3px 3px 0 var(--ink); }
   .stage-txt { text-align:center; margin-top:8px; color:#fff; font-weight:800; text-shadow:0 2px 0 rgba(0,0,0,.25); word-break:break-all; }
   .fz { display:inline-block; -webkit-text-stroke:1px var(--ink); animation:hop 1.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .fz { animation:none; } }
@@ -370,8 +390,17 @@
       <canvas class="scene" id="mineScene" width="400" height="300"></canvas>
       <div class="stage-txt"><b id="mNum"></b> <span id="mHandle"></span> <span id="mBadge"></span></div>
       <div class="stage-sub" id="mDay"></div>
+      <nav class="mtabs" id="mTabs" aria-label="Secciones de tu pixelito">
+        <button type="button" data-tab="look"><i>🎨</i>Pixelito</button>
+        <button type="button" data-tab="ropa"><i>👕</i>Ropa</button>
+        <button type="button" data-tab="isla"><i>🏝️</i>Isla</button>
+        <button type="button" data-tab="juegos"><i>🎮</i>Juegos</button>
+        <button type="button" data-tab="tienda"><i>🪙</i>Tienda</button>
+        <button type="button" data-tab="share" id="tabShare"><i>📣</i>Compartir</button>
+        <button type="button" data-tab="mas"><i>📊</i>Más</button>
+      </nav>
     </div>
-    <div class="card" id="juegosCard">
+    <div class="card" id="juegosCard" data-sec="juegos">
       <h2>🎮 JUEGOS</h2>
       <p class="muted" style="margin:0 0 12px">Jugá con tu pixelito. Es solo por diversión: cada día hay un desafío nuevo, igual para todos.</p>
       <div class="jlist">
@@ -387,7 +416,7 @@
       <div class="jlist" id="jDias"></div>
       <p class="note" id="jLock">🔒 Reclamá tu pixelito para jugar.</p>
     </div>
-    <div class="card" id="stepLook">
+    <div class="card" id="stepLook" data-sec="look">
       <h2 id="lookTitle">PASO 1 · ARMÁ TU PIXELITO</h2>
       <p class="pronto">🏝️ <b>Muy pronto lanzamos Pixépolis Club:</b> un mundo donde vas a poder interactuar con otras personas y mostrarles tu pixelito. Armalo ahora: cuando lo reclamás, <b>los colores que elijas (piel, pelo, ropa y pantalón) se ven así en los próximos Reels</b>.</p>
       <div class="lbl first">PIEL</div><div class="sw" id="oSkin"></div>
@@ -400,29 +429,34 @@
       <p class="note">★ = como salió en el video.</p>
       <p class="note" id="crownNote">✨ Los primeros 1.000 en reclamar son Fundadores: su @ salta con los colores del logo, arriba de la cabeza, y reciben 300 Pixel Coins.</p>
       <div class="gap"></div>
-      <button class="btn" id="toIsla">Listo, ahora elegí tu isla ↓</button>
+      <button class="btn" id="toIsla">Listo, ahora elegí tu isla →</button>
     </div>
-    <div class="card" id="shopCard">
-      <h2 id="shopTit">TIENDA · MUY PRONTO</h2>
+    <div class="card" id="shopCard" data-sec="ropa">
+      <h2>ROPA Y TRAJES</h2>
       <div class="coinbar" id="coinBar"></div>
       <div class="gift" id="giftBox"></div>
       <p class="note" style="margin-top:12px">Cada traje trae 4 piezas: <b>gorra, remera, pantalón y zapatos</b>. Se compran con <b>Pixel Coins</b>: 100 cada pieza o 300 el traje completo. Tocá un traje para probarte sus piezas y combinarlas con las de otros.</p>
       <div class="grupos" id="grupos"></div>
       <div class="trajes" id="trajes"></div>
       <div id="pzBox"></div>
+      <p class="note" style="margin-top:12px">¿Te faltan Pixel Coins? Están en la pestaña <b>🪙 Tienda</b>.</p>
+    </div>
+    <div class="card" id="coinsCard" data-sec="tienda">
+      <h2 id="shopTit">TIENDA · MUY PRONTO</h2>
+      <div class="coinbar" id="coinBar2"></div>
       <div class="lbl">PAQUETES DE PIXEL COINS</div>
       <div class="packs" id="packs"></div>
       <p class="note" style="margin-top:6px" id="packNote">Pixel Coins: muy pronto. Los paquetes grandes traen coins de regalo.</p>
       <p class="note">Lo que compres se ve en la web y en el video diario de Los Pixelitos. Las Pixel Coins son la moneda del juego y solo se usan dentro de Pixépolis.</p>
       <p class="note"><b>Si sos menor de edad, pedile a un adulto antes de comprar.</b></p>
     </div>
-    <div class="card" id="stepIsla">
+    <div class="card" id="stepIsla" data-sec="isla">
       <h2 id="islaTitle">PASO 2 · TU ISLA</h2>
       <p class="muted" style="margin:0 0 12px">Cada isla es un día de los Reels, con lo que pidió el comentario ganador. Tu pixelito vive en la que elijas.</p>
       <div class="islas" id="islas"></div>
       <div class="nav"><button id="isPrev" aria-label="Isla anterior">‹</button><button id="isNext" aria-label="Isla siguiente">›</button></div>
     </div>
-    <div class="card" id="shareCard" hidden>
+    <div class="card" id="shareCard" data-sec="share" hidden>
       <h2>MOSTRALO EN TU HISTORIA</h2>
       <div class="tabs"><button id="tImg" class="on">IMAGEN</button><button id="tVid">VIDEO</button></div>
       <div id="paneImg">
@@ -437,7 +471,7 @@
       </div>
       <div class="status" id="shareMsg">Etiquetá a @somoslospixelitos 💛</div>
     </div>
-    <div class="card">
+    <div class="card" data-sec="mas">
       <h2>PIXÉPOLIS EN NÚMEROS</h2>
       <div class="stats">
         <div class="st"><b data-st="seg">…</b><span data-st="segL">seguidores</span></div>
@@ -448,12 +482,14 @@
       <div class="lbl" style="margin-top:0">POR RECLAMOS</div>
       <div data-st="metas"></div>
     </div>
-    <div class="card avisosCard">
+    <div class="card avisosCard" data-sec="mas">
       <h2>🔔 AVISOS</h2>
       <p class="muted" style="margin:0 0 10px">Te avisamos cuando sale el Reel nuevo, cuando llega ropa nueva a la tienda y cuánto falta para la próxima meta.</p>
       <div data-avisos></div>
+      <p class="note" style="margin-top:14px"><button type="button" class="btn" id="verTuto" style="min-height:44px">Ver el tutorial otra vez</button></p>
     </div>
   </section>
+  <div id="tuto" hidden><div class="tbox" role="dialog" aria-live="polite"><h3 id="tutoT"></h3><p id="tutoP"></p><div class="trow"><button type="button" id="tutoNo">Saltar</button><span id="tutoN"></span><button type="button" class="sig" id="tutoSi">Siguiente</button></div></div></div>
 
   <div id="comp" hidden role="dialog" aria-modal="true" aria-labelledby="compT">
     <div class="compBox">
@@ -1223,6 +1259,44 @@ const realApi = {
 /* ================= vistas ================= */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+/* ---------- pestañas de Mi pixelito ---------- */
+const TABS = ['look', 'ropa', 'isla', 'juegos', 'tienda', 'share', 'mas'];
+const tabGuardada = () => { try { const k = sessionStorage.getItem('pxTab'); return TABS.includes(k) && k !== 'share' ? k : ''; } catch (e) { return ''; } };
+function irTab(k, quieto) {
+  if (!TABS.includes(k) || (k === 'share' && $('tabShare').hidden)) k = 'look';
+  $('vMine').dataset.tab = k; try { sessionStorage.setItem('pxTab', k); } catch (e) {}
+  document.querySelectorAll('#mTabs button').forEach(b => { const on = b.dataset.tab === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  // la sección nueva arranca justo debajo del pixelito
+  if (!quieto) { const y = $('vMine').getBoundingClientRect().top + scrollY; if (scrollY > y) window.scrollTo(0, y); }
+  if (k === 'isla') { const on = document.querySelector('.isla.on'); if (on) $('islas').scrollLeft = on.offsetLeft - $('islas').offsetLeft - 4; }
+}
+$('mTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { irTab(b.dataset.tab); if (!$('tuto').hidden) tutoFin(); } });
+/* ---------- tutorial corto (una sola vez por dispositivo; se puede repetir desde Más) ---------- */
+const TUTO = [
+  ['', '¡HOLA! 👋', 'Este es tu pixelito. Lo ves siempre acá arriba, y con las pestañas de abajo vas a cada sección.'],
+  ['look', '🎨 PIXELITO', 'Elegí piel, peinado, color de pelo y ropa. Vas viendo los cambios arriba al instante.'],
+  ['isla', '🏝️ ISLA', 'Cada isla es un día de los Reels. Elegí en cuál vive tu pixelito y después tocá el botón amarillo para guardarlo.'],
+  ['ropa', '👕 ROPA', 'Hay más de 50 trajes. Tocá uno para probarte sus piezas gratis; se compran con Pixel Coins.'],
+  ['juegos', '🎮 JUEGOS', 'Jugá con tu pixelito: hay un juego por cada día de los Reels y un top con los mejores.'],
+  ['share', '📣 COMPARTIR', 'Mostrá tu pixelito en tu historia, como imagen o como video con música. ¡Listo, ya sabés todo!'],
+];
+let tutoI = -1;
+const tutoVisto = () => { try { return localStorage.getItem('pxTutoWeb') === '1'; } catch (e) { return true; } };
+function tutoPaso(i) {
+  const pasos = TUTO.filter(p => p[0] !== 'share' || !$('tabShare').hidden); tutoI = i;
+  if (i >= pasos.length) return tutoFin();
+  const [tab, t, txt] = pasos[i]; if (tab) irTab(tab);
+  document.querySelectorAll('#mTabs button').forEach(b => b.classList.toggle('guia', !!tab && b.dataset.tab === tab));
+  $('tutoT').textContent = t; $('tutoP').textContent = txt; $('tutoN').textContent = `${i + 1} de ${pasos.length}`; $('tutoSi').textContent = i === pasos.length - 1 ? '¡A jugar!' : 'Siguiente'; $('tuto').hidden = false;
+}
+function tutoFin() { $('tuto').hidden = true; tutoI = -1; document.querySelectorAll('#mTabs button.guia').forEach(b => b.classList.remove('guia')); try { localStorage.setItem('pxTutoWeb', '1'); } catch (e) {} }
+// espera a que no haya otra ventana encima (crear contraseña, agregar a inicio, compartir)
+function tutoAuto() { if (tutoVisto() || $('vMine').hidden || tutoI >= 0) return; if (!$('pwBox').hidden || !$('a2hs').hidden || !$('comp').hidden || document.body.classList.contains('jugando')) { setTimeout(tutoAuto, 800); return; } tutoPaso(0); }
+$('tutoSi').onclick = () => tutoPaso(tutoI + 1); $('tutoNo').onclick = tutoFin; $('verTuto').onclick = () => tutoPaso(0);
+/* ---------- sin zoom: ni pellizco, ni doble toque, ni Ctrl + rueda (el zoom del menú del navegador sigue andando) ---------- */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 function show(v) { ['vHome', 'vMine', 'vErr'].forEach(x => $(x).hidden = x !== v); $('dock').hidden = v !== 'vMine'; document.body.classList.toggle('bar-on', v === 'vMine'); window.scrollTo(0, 0); }
 function setUrl(t) { try { history.replaceState(null, '', t ? '?t=' + t : location.pathname); } catch (e) {} }
 $('word').innerHTML = [...'PIXELITOS'].map((ch, i) => `<span style="color:${['#FF3D7F', '#FFE14D', '#27AE60', '#FF9F1C', '#9B51E0', '#00C2A8', '#FF3D3D', '#FFE14D', '#FF4FA3'][i]};animation-delay:${i * .12}s">${ch}</span>`).join('');
@@ -1253,7 +1327,7 @@ async function pagoVuelta(antes) {
   for (let i = 0; i < 10; i++) {
     await new Promise(r => setTimeout(r, 3000));
     const r = await API.yo(token).catch(() => null);
-    if (r && !r.error && (r.coins || 0) > antes) { me.coins = r.coins; me.armario = r.armario; renderShop(); $('claimMsg').textContent = `🪙 ¡Listo! Se acreditaron ${fmt(r.coins - antes)} Pixel Coins.`; $('coinBar').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (r && !r.error && (r.coins || 0) > antes) { me.coins = r.coins; me.armario = r.armario; renderShop(); $('claimMsg').textContent = `🪙 ¡Listo! Se acreditaron ${fmt(r.coins - antes)} Pixel Coins.`; irTab('ropa'); $('coinBar').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   }
   $('claimMsg').textContent = 'Tu pago está en proceso. Las coins aparecen apenas Xsolla lo confirme (te llega un mail con el recibo).';
 }
@@ -1402,7 +1476,7 @@ function renderShop() {
   }
   // saldo y paquetes
   const coin = '<canvas class="k" width="16" height="16" id="coinIco"></canvas>';
-  $('coinBar').innerHTML = `<span>${coin}<b>${fmt(me.coins || 0)}</b> <small>Pixel Coins</small></span><small>${me.pagos === 'pronto' ? 'Compra de coins: muy pronto' : me.pagos === 'prueba' ? 'MODO PRUEBA · no se cobra' : 'Pago seguro con Xsolla'}</small>`;
+  $('coinBar2').innerHTML = $('coinBar').innerHTML = `<span>${coin}<b>${fmt(me.coins || 0)}</b> <small>Pixel Coins</small></span><small>${me.pagos === 'pronto' ? 'Compra de coins: muy pronto' : me.pagos === 'prueba' ? 'MODO PRUEBA · no se cobra' : 'Pago seguro con Xsolla'}</small>`;
   coinIcon($('coinIco'));
   $('shopTit').textContent = 'TIENDA';
   $('packNote').innerHTML = (me.pagos === 'pronto' ? 'Paquetes de Pixel Coins: muy pronto. Los paquetes grandes traen coins de regalo.' : 'Los paquetes grandes traen coins de regalo. Las coins no se pueden cambiar por dinero.') + ' <a href="/terminos/" target="_blank" rel="noopener">Términos y reembolsos</a>.';
@@ -1430,7 +1504,9 @@ function renderMine(first) {
   renderShop();
   chips($('oStyle'), 'style', OPC.style); chips($('oOutfit'), 'outfit', OPC.outfit); chips($('oAcc'), 'acc', OPC.acc, !!c);
   if (first) renderIslas(); else document.querySelectorAll('.isla').forEach(b => b.classList.toggle('on', +b.dataset.isla === (look.isla || p.day)));
-  $('shareCard').hidden = !c;
+  $('shareCard').hidden = !c; $('tabShare').hidden = !c;
+  if (first) irTab(c ? (tabGuardada() || 'juegos') : 'look', true); else if (!c && $('vMine').dataset.tab === 'share') irTab('look', true);
+  if (first) setTimeout(tutoAuto, 900);
   if (window.juegosRender) juegosRender(); juegos2Card();
   if (c && !$('shareCard').dataset.ok) makeShare();
 }
@@ -1492,7 +1568,7 @@ function pedirCompra(id, ks) {
   const saldo = me.coins || 0, falta = pr.coins - saldo;
   const dibujo = c => drawHD(c, { ...curMe(true).L, traje: { ...puesto(), ...Object.fromEntries(pr.f.map(k => [k, id])) } }, 24, 6, 3, {});
   if (falta > 0) {
-    abrirCompra(dibujo, `${fmt(pr.coins)} COINS`, `Para comprar ${que} te faltan <b>${fmt(falta)} Pixel Coins</b>. Tenés ${fmt(saldo)}.`, 'VER PAQUETES', async () => { $('packs').scrollIntoView({ behavior: 'smooth', block: 'center' }); return true; });
+    abrirCompra(dibujo, `${fmt(pr.coins)} COINS`, `Para comprar ${que} te faltan <b>${fmt(falta)} Pixel Coins</b>. Tenés ${fmt(saldo)}.`, 'VER PAQUETES', async () => { irTab('tienda'); $('packs').scrollIntoView({ behavior: 'smooth', block: 'center' }); return true; });
     return;
   }
   abrirCompra(dibujo, `${fmt(pr.coins)} COINS`, `¿Comprás ${que}?<br>Te quedan <b>${fmt(saldo - pr.coins)}</b> Pixel Coins. Es para siempre y se ve en la web y en los Reels.<br><small><a href="/terminos/" target="_blank" rel="noopener">Términos y condiciones</a></small>`, 'COMPRAR', async () => {
@@ -1525,7 +1601,7 @@ function changed() {
   renderMine(false); resetVideo();
   if (me.claim) { $('claimMsg').textContent = 'Tenés cambios sin guardar.'; makeShare(); }
 }
-$('toIsla').onclick = () => $('stepIsla').scrollIntoView({ behavior: 'smooth', block: 'start' });
+$('toIsla').onclick = () => irTab('isla');
 $('isPrev').onclick = () => $('islas').scrollBy({ left: -$('islas').clientWidth * .75, behavior: 'smooth' });
 $('isNext').onclick = () => $('islas').scrollBy({ left: $('islas').clientWidth * .75, behavior: 'smooth' });
 async function save() {
@@ -1624,7 +1700,7 @@ function abrirComp() {
   $('compImg').src = $('shareImg').src; $('compMsg').innerHTML = 'Al tocar copiamos <b>@somoslospixelitos</b>: pegalo en la historia como mención.'; $('compNo').textContent = 'Ahora no'; $('comp').hidden = false; $('compBtn').focus();
 }
 /* paso final del reclamo: invitar a mostrar el pixelito en historias */
-const cerrarComp = () => { $('comp').hidden = true; $('shareCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+const cerrarComp = () => { $('comp').hidden = true; irTab('share'); };
 function contarCompartido() { if (!token) return; fetch('/api/compartio', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token }) }).catch(() => {}); }
 $('compNo').onclick = cerrarComp;
 $('comp').addEventListener('click', e => { if (e.target === $('comp')) cerrarComp(); });

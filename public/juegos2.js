@@ -21,7 +21,7 @@
   /* ---------- música de fondo: una melodía 8 bits distinta por juego, hecha en el momento (sin archivos) ---------- */
   const N = null;
   const TEMAS = {
-    dash: { bpm: 152, raiz: 110, bajo: [0, 0, 0, 0, 3, 3, 3, 3, 5, 5, 5, 5, 7, 7, 10, 7], lead: [12, N, 15, 12, 19, N, 15, N, 17, N, 15, 12, 10, 12, 15, N, 12, N, 15, 19, 24, N, 22, N, 19, 17, 15, N, 17, 19, 22, N] },
+    dash: { bpm: 168, raiz: 110, bajo: [0, 0, 0, 0, 3, 3, 3, 3, 5, 5, 5, 5, 7, 7, 10, 7], lead: [12, N, 15, 12, 19, N, 15, N, 17, N, 15, 12, 10, 12, 15, N, 12, N, 15, 19, 24, N, 22, N, 19, 17, 15, N, 17, 19, 22, N] },
     salto: { bpm: 122, raiz: 130.8, bajo: [0, N, 7, N, 5, N, 7, N, 0, N, 7, N, 9, N, 7, N], lead: [12, N, 16, N, 19, N, 16, N, 17, N, 21, N, 19, N, N, N, 12, N, 16, N, 19, 21, 24, N, 21, N, 19, N, 16, N, N, N] },
     carrera: { bpm: 164, raiz: 98, bajo: [0, 0, 12, 0, 0, 12, 0, 12, 3, 3, 15, 3, 5, 5, 17, 7], lead: [N, N, 24, N, N, 22, N, 19, N, N, 24, N, 27, N, 24, N, N, N, 22, N, N, 19, N, 17, 19, N, 22, N, 24, N, N, N] },
     buscar: { bpm: 100, raiz: 146.8, bajo: [0, N, N, 7, N, N, 5, N, 0, N, N, 7, N, N, 9, N], lead: [12, N, 14, 16, N, 19, N, N, 17, N, 16, 14, N, 12, N, N, 12, N, 14, 16, N, 21, N, N, 19, N, 17, 16, N, 14, N, N] },
@@ -137,53 +137,137 @@
   function cartelFin(c, W, H, l1, l2, nuevo) { c.fillStyle = 'rgba(11,16,48,.78)'; c.fillRect(0, 0, W, H); T(c, l1, W / 2, H / 2 - 44, 20, AMA); T(c, l2, W / 2, H / 2 - 8, 11, '#FFFFFF'); if (nuevo) T(c, '¡NUEVO RÉCORD!', W / 2, H / 2 + 22, 11, ROSA); T(c, 'TOCÁ PARA JUGAR OTRA VEZ', W / 2, H / 2 + 58, 8, CIAN); }
 
   /* =================== PIXEL DASH ===================
-     La cabeza de tu pixelito avanza sola: tocá para saltar. El recorrido cambia cada día y es el mismo para todos. */
+     La cabeza de tu pixelito avanza sola y el recorrido va por tramos separados por PORTALES que cambian el juego:
+     CUBO (saltar, con doble salto), AL REVÉS (lo mismo con la gravedad dada vuelta), NAVE (apretado sube, soltar baja)
+     y BOLA (cada toque cambia de lado). Algunos portales además ponen TURBO. Cambia cada día y es igual para todos. */
+  /*DASH-MOTOR*/
+  // Toda la física y el armado del recorrido viven acá, sin dibujo: el juego lo usa para jugar y la prueba automática para comprobar que siempre se puede pasar.
+  function dashMotor(rnd) {
+    const SUELO = 232, TECHO = 36, PX = 80, G = 2300, VY = 720, VY2 = 650;
+    const S = { x: 0, y: SUELO - 30, vy: 0, modo: 'cubo', gs: 1, turbo: false, enSuelo: true, saltos: 0, aire: 0, buf: -1, t: 0, n: 0, muerto: false, obs: [], portales: [], ev: [], SUELO, TECHO, PX };
+    const GEN = { hasta: 520, modo: 'cubo', turbo: false, fin: 1500, n: 0, gapC: 134, lado: 0 };
+    const dims = m => m === 'nave' ? [30, 20] : m === 'bola' ? [26, 26] : [30, 30];
+    const base = d => 240 + Math.min(100, d / 60);
+    S.dims = dims; S.vel = () => base(S.x) * (S.turbo ? 1.18 : 1);
+    function generar() {
+      while (GEN.hasta < S.x + 900) {
+        const vg = base(GEN.hasta) * (GEN.turbo ? 1.18 : 1), d = GEN.hasta;
+        if (d >= GEN.fin) { // fin del tramo: un portal, con lugar libre antes y después para acomodarse
+          const ops = ['cubo', 'inv', 'nave', 'bola'].filter(m => m !== GEN.modo), m = ops[Math.floor(rnd() * ops.length)];
+          GEN.n++; const turbo = GEN.n >= 2 && rnd() < 0.35, px = d + 170;
+          S.portales.push({ x: px, modo: m, turbo, n: GEN.n });
+          GEN.modo = m; GEN.turbo = turbo; GEN.hasta = px + 300; GEN.fin = GEN.hasta + 1200 + rnd() * 700; GEN.gapC = 134; GEN.lado = 0; continue;
+        }
+        if (GEN.modo === 'nave') { // columnas de arriba y de abajo con un hueco que sube y baja de a poco
+          GEN.hasta += vg * 0.8; const gh = d < 4000 ? 108 : 98;
+          GEN.gapC = Math.max(TECHO + gh / 2 + 14, Math.min(SUELO - gh / 2 - 14, GEN.gapC + (rnd() * 2 - 1) * 58));
+          S.obs.push({ t: 'b', s: 0, x: GEN.hasta, w: 34, h: SUELO - (GEN.gapC + gh / 2) }, { t: 'b', s: 1, x: GEN.hasta, w: 34, h: GEN.gapC - gh / 2 - TECHO }); GEN.hasta += 34;
+        } else if (GEN.modo === 'bola') { // hileras de pinches en el piso o en el techo: hay que estar del otro lado
+          GEN.hasta += vg * (0.6 + rnd() * 0.3); const n = 3 + Math.floor(rnd() * 3), s = rnd() < 0.72 ? GEN.lado : 1 - GEN.lado;
+          for (let k = 0; k < n; k++) S.obs.push({ t: 'p', s, x: GEN.hasta + k * 26 }); GEN.hasta += n * 26; GEN.lado = 1 - s;
+        } else { // cubo (piso) y al revés (techo): las mismas piezas, que siempre se pueden pasar; primero las fáciles
+          const s = GEN.modo === 'inv' ? 1 : 0, r = rnd(); GEN.hasta += vg * (0.72 + rnd() * 0.45);
+          const pin = n => { for (let k = 0; k < n; k++) S.obs.push({ t: 'p', s, x: GEN.hasta + k * 26 }); GEN.hasta += n * 26; };
+          const q = Math.floor(r * (d < 1500 ? 2 : d < 3000 ? 4 : d < 5000 ? 6 : 7));
+          if (q === 0) pin(1);
+          else if (q === 1) { const n = 1 + Math.floor(rnd() * 3); S.obs.push({ t: 'b', s, x: GEN.hasta, w: n * 30, h: 30 }); GEN.hasta += n * 30; }
+          else if (q === 2) pin(2);
+          else if (q === 3) { S.obs.push({ t: 'b', s, x: GEN.hasta, w: 90, h: 30 }, { t: 'b', s, x: GEN.hasta + 90, w: 90, h: 60 }); GEN.hasta += 180; }
+          else if (q === 4) pin(3);
+          else if (q === 5) { S.obs.push({ t: 'b', s, x: GEN.hasta, w: 60, h: 60 }); GEN.hasta += 60; }
+          else pin(5);
+        }
+      }
+    }
+    const salto = doble => { S.vy = -(doble ? VY2 : VY) * S.gs; S.enSuelo = false; S.saltos = doble ? 2 : 1; S.buf = -1; S.ev.push(doble ? 'doble' : 'salto'); };
+    // un paso de física. apretado = el dedo está abajo; toque = recién se apoyó
+    S.paso = (dt, apretado, toque) => {
+      if (S.muerto) return; S.t += dt; S.x += S.vel() * dt; let [w, h] = dims(S.modo);
+      for (const p of S.portales) if (!p.ok && S.x + PX + w / 2 >= p.x) { p.ok = true; S.modo = p.modo; S.turbo = p.turbo; S.n = p.n; S.gs = p.modo === 'inv' ? -1 : 1; S.enSuelo = false; S.saltos = 1; S.buf = -1; if (p.modo === 'nave') S.vy *= 0.3; [w, h] = dims(S.modo); S.ev.push('portal'); }
+      const cubo = S.modo === 'cubo' || S.modo === 'inv';
+      if (cubo) { if (toque) { if (S.enSuelo || (S.saltos === 0 && S.aire < 0.11)) salto(false); else if (S.saltos < 2) salto(true); else S.buf = S.t; } S.vy += G * S.gs * dt; if (!S.enSuelo) S.aire += dt; }
+      else if (S.modo === 'nave') S.vy = Math.max(-310, Math.min(310, S.vy + (apretado ? -1500 : 1100) * dt));
+      else { if (toque && S.enSuelo) { S.gs = -S.gs; S.enSuelo = false; S.vy = 250 * S.gs; S.ev.push('lado'); } S.vy += 2600 * S.gs * dt; }
+      S.y += S.vy * dt;
+      let lo = TECHO, hi = SUELO - h; const px0 = S.x + PX + 4, px1 = S.x + PX + w - 4;
+      for (const o of S.obs) { if (o.x > px1 + 40 || o.x + (o.w || 26) < px0 - 40) continue;
+        if (o.t === 'p') { const a = o.s ? TECHO : SUELO - 16; if (px1 > o.x + 9 && px0 < o.x + 17 && S.y + h > a && S.y < a + 16) S.muerto = true; }
+        else if (px1 > o.x && px0 < o.x + o.w) { const a = o.s ? TECHO : SUELO - o.h, b = o.s ? TECHO + o.h : SUELO;
+          if (S.modo === 'cubo' && !o.s) { if (S.y + h <= a + 18 && S.vy >= 0) hi = Math.min(hi, a - h); else if (S.y + h > a + 18) S.muerto = true; }
+          else if (S.modo === 'inv' && o.s) { if (S.y >= b - 18 && S.vy <= 0) lo = Math.max(lo, b); else if (S.y < b - 18) S.muerto = true; }
+          else if (S.y + h > a + 3 && S.y < b - 3) S.muerto = true; } }
+      if (S.muerto) return;
+      let apoya = false;
+      if (S.y >= hi) { S.y = hi; if (S.vy >= 0) { apoya = S.gs === 1; S.vy = 0; } }
+      if (S.y <= lo) { S.y = lo; if (S.vy <= 0) { apoya = apoya || S.gs === -1; S.vy = 0; } }
+      if (apoya) { const cayo = !S.enSuelo; S.enSuelo = true; S.saltos = 0; S.aire = 0; if (cayo) { S.ev.push('cae'); if (cubo && (apretado || (S.buf > 0 && S.t - S.buf < 0.17))) salto(false); } } else S.enSuelo = false;
+      generar(); if (S.obs.length > 120) S.obs = S.obs.filter(o => o.x > S.x - 200); if (S.portales.length > 6) S.portales = S.portales.filter(p => p.x > S.x - 300);
+    };
+    generar(); return S;
+  }
+  /*FIN-DASH-MOTOR*/
   function dash() {
-    const J = abrir('⚡ PIXEL DASH', 'dash', 300), { c, W, H } = J, m = yo(), cab = cabeza(m.L, m.acc, 30), SUELO = 232, TAM = 30, G = 2300, VY = -720, VY2 = -650;
+    const J = abrir('⚡ PIXEL DASH', 'dash', 300), { c, W, H } = J, m = yo(), cab = cabeza(m.L, m.acc, 30), PASO = 1 / 120;
     J.tapSiempre = true;
-    let rnd, obs, hasta, x, y, vy, rot, enSuelo, estado, part, muerto, t0 = performance.now(), apretado = false, intentos = 0, saltos = 0, aire = 0, buf = -1;
-    const vel = d => 220 + Math.min(110, d / 70);
-    // El recorrido se arma con piezas que siempre se pueden pasar. Empieza con las fáciles y va sumando las que piden doble salto.
-    function generar() { while (hasta < x + 900) { const v = vel(hasta), d = hasta, r = rnd(); hasta += v * (0.8 + rnd() * 0.5);
-        const pinches = n => { for (let k = 0; k < n; k++) obs.push({ t: 'p', x: hasta + k * 26 }); hasta += n * 26; };
-        const q = Math.floor(r * (d < 1200 ? 2 : d < 2600 ? 4 : d < 4200 ? 6 : 7));
-        if (q === 0) pinches(1);
-        else if (q === 1) { const n = 1 + Math.floor(rnd() * 3); obs.push({ t: 'b', x: hasta, w: n * 30, h: 30 }); hasta += n * 30; }
-        else if (q === 2) pinches(2);
-        else if (q === 3) { obs.push({ t: 'b', x: hasta, w: 90, h: 30 }, { t: 'b', x: hasta + 90, w: 90, h: 60 }); hasta += 180; }
-        else if (q === 4) pinches(3);
-        else if (q === 5) { obs.push({ t: 'b', x: hasta, w: 60, h: 60 }); hasta += 60; }
-        else pinches(5); } }
-    function empezar() { rnd = semilla('dash2-' + diaPy()); obs = []; hasta = 520; x = 0; y = SUELO - TAM; vy = 0; rot = 0; enSuelo = true; saltos = 0; aire = 0; buf = -1; part = []; muerto = 0; estado = intentos ? 'juega' : 'espera'; generar(); }
-    const impulso = doble => { vy = doble ? VY2 : VY; enSuelo = false; saltos = doble ? 2 : 1; buf = -1; nota(doble ? 740 : 520, 0.07, 'square', 0.04); if (doble) for (let k = 0; k < 8; k++) part.push({ x: 80 + TAM / 2, y: y + TAM, vx: Math.cos(k * 0.785) * 110, vy: Math.sin(k * 0.785) * 60, v: 0.35, col: AMA }); };
-    // en el piso (o recién caído de un borde) salta; en el aire, un segundo toque es el doble salto; si ya lo gastó, el toque queda guardado un instante para cuando toque el piso
-    const saltar = () => { if (estado !== 'juega') return; if (enSuelo || (saltos === 0 && aire < 0.11)) impulso(false); else if (saltos < 2) impulso(true); else buf = performance.now(); };
-    const toca = () => { audio(); if (estado === 'espera') { estado = 'juega'; saltar(); } else if (estado === 'fin') { if (performance.now() - muerto > 450) { intentos++; empezar(); } } else saltar(); };
+    // cada tramo tiene sus colores: [cielo arriba, cielo abajo, piso, luz, bloques]
+    const PAL = [['#0B1030', '#3A1A5C', '#141A3C', CIAN, '#1E2A6A'], ['#2A0B3A', '#7A1650', '#2A1038', AMA, '#5A1E6A'], ['#04262E', '#0E5C5A', '#06232B', '#7CFFB2', '#0E4A52'], ['#30100A', '#8A2A12', '#2A0E0A', '#FFB02E', '#6A2414'], ['#0A1440', '#1B48B8', '#0A1236', '#FFFFFF', '#1A3C9A'], ['#1C0A40', '#5A1EC8', '#160A36', ROSA, '#3C1A8A']];
+    const NOM = { cubo: ['CUBO', 'TOCÁ PARA SALTAR'], inv: ['¡AL REVÉS!', 'SALTÁS HACIA ABAJO'], nave: ['¡NAVE!', 'APRETADO SUBE · SOLTAR BAJA'], bola: ['¡BOLA!', 'CADA TOQUE CAMBIA DE LADO'] }, COLP = { cubo: CIAN, inv: AMA, nave: ROSA, bola: '#7CFFB2' };
+    let M, estado, part, muerto, t0 = performance.now(), apretado = false, toque = false, intentos = 0, rot = 0, acum = 0, cartel = null, flash = 0, sacude = 0, fin = null;
+    function empezar() { M = dashMotor(semilla('dash3-' + diaPy())); part = []; muerto = 0; rot = 0; acum = 0; cartel = null; flash = 0; sacude = 0; toque = false; estado = intentos ? 'juega' : 'espera'; }
+    const toca = () => { audio(); if (estado === 'espera') { estado = 'juega'; toque = true; } else if (estado === 'fin') { if (performance.now() - muerto > 450) { intentos++; empezar(); } } else toque = true; };
     J.cv.onpointerdown = e => { e.preventDefault(); apretado = true; toca(); }; J.cv.onpointerup = J.cv.onpointercancel = J.cv.onpointerleave = () => { apretado = false; };
     const tecla = e => { if (!J.sigue()) return removeEventListener('keydown', tecla); if (e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) toca(); } }; addEventListener('keydown', tecla);
-    function morir() { estado = 'fin'; muerto = performance.now(); pierde(); for (let k = 0; k < 22; k++) part.push({ x: 80 + TAM / 2, y: y + TAM / 2, vx: (Math.random() - 0.3) * 320, vy: -Math.random() * 380, v: 1, col: [ROSA, CIAN, AMA, '#FFFFFF'][k % 4] }); const mts = Math.floor(x / 30), r = record('dash', mts); fin = { mts, ...r }; pintaInfo(); }
-    let fin = null; const pintaInfo = () => { const r = recDe('dash'); J.info.textContent = `Tocá para saltar · en el aire, doble salto · Récord: ${r ? r + ' m' : '—'}`; };
+    function morir() { estado = 'fin'; muerto = performance.now(); pierde(); sacude = 0.3; const [w, h] = M.dims(M.modo); for (let k = 0; k < 26; k++) part.push({ x: M.PX + w / 2, y: M.y + h / 2, vx: (Math.random() - 0.3) * 340, vy: (Math.random() - 0.6) * 420, v: 1, col: [ROSA, CIAN, AMA, '#FFFFFF'][k % 4] }); const mts = Math.floor(M.x / 30), r = record('dash', mts); fin = { mts, ...r }; pintaInfo(); }
+    const pintaInfo = () => { const r = recDe('dash'); J.info.textContent = `Tocá para saltar · cada portal cambia el juego: gravedad, nave o bola · Récord: ${r ? r + ' m' : '—'}`; };
     empezar(); pintaInfo();
     let ant = performance.now();
     (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
-      if (estado === 'juega') { const v = vel(x); x += v * dt; vy += G * dt; y += vy * dt; if (!enSuelo) aire += dt;
-        let piso = SUELO - TAM; const px0 = x + 80 + 4, px1 = x + 80 + TAM - 4;
-        for (const o of obs) { if (o.x > px1 + 40 || o.x + (o.w || 26) < px0 - 40) continue;
-          if (o.t === 'b') { const arriba = SUELO - o.h; if (px1 > o.x && px0 < o.x + o.w) { if (y + TAM <= arriba + 18 && vy >= 0) piso = Math.min(piso, arriba - TAM); else if (y + TAM > arriba + 18) { morir(); break; } } }
-          else { const sy = SUELO - (o.y || 0); if (px1 > o.x + 9 && px0 < o.x + 17 && y + TAM > sy - 16 && y < sy) { morir(); break; } } }
-        if (estado === 'juega') { if (y >= piso) { if (!enSuelo && vy > 200) for (let k = 0; k < 4; k++) part.push({ x: 80 + TAM / 2, y: piso + TAM, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 90, v: 0.5, col: CIAN }); y = piso; vy = 0; const cayo = !enSuelo; enSuelo = true; saltos = 0; aire = 0; rot = Math.round(rot / (Math.PI / 2)) * (Math.PI / 2); if (cayo && (apretado || (buf > 0 && now - buf < 170))) impulso(false); } else { enSuelo = false; rot += dt * 9.5; }
-          if (Math.random() < 0.6) part.push({ x: 80, y: y + TAM - 4 - Math.random() * 10, vx: -v * 0.5, vy: (Math.random() - 0.5) * 30, v: 0.4, col: [ROSA, CIAN][part.length % 2] }); generar(); if (obs.length > 80) obs = obs.filter(o => o.x > x - 200); } }
+      if (estado === 'juega') { acum += dt; const sube_ = apretado || J.teclas.has('ArrowUp');
+        while (acum >= PASO && !M.muerto) { M.paso(PASO, sube_, toque); toque = false; acum -= PASO; }
+        const [w, h] = M.dims(M.modo), cx = M.PX + w / 2;
+        for (const e of M.ev.splice(0)) {
+          if (e === 'salto') nota(520, 0.07, 'square', 0.04);
+          else if (e === 'doble') { nota(740, 0.07, 'square', 0.04); for (let k = 0; k < 8; k++) part.push({ x: cx, y: M.y + h / 2, vx: Math.cos(k * 0.785) * 110, vy: Math.sin(k * 0.785) * 60, v: 0.35, col: AMA }); }
+          else if (e === 'lado') nota(M.gs < 0 ? 880 : 440, 0.06, 'triangle', 0.06);
+          else if (e === 'cae') for (let k = 0; k < 4; k++) part.push({ x: cx, y: M.gs > 0 ? M.y + h : M.y, vx: (Math.random() - 0.5) * 120, vy: -M.gs * Math.random() * 90, v: 0.5, col: PAL[M.n % PAL.length][3] });
+          else if (e === 'portal') { cartel = { m: M.modo, turbo: M.turbo, t: now }; flash = 0.3; sacude = 0.18; [659, 880, 1175].forEach((f, i) => setTimeout(() => nota(f, 0.09, 'square', 0.05), i * 55)); for (let k = 0; k < 18; k++) part.push({ x: cx, y: M.y + h / 2, vx: (Math.random() - 0.5) * 420, vy: (Math.random() - 0.5) * 420, v: 0.6, col: COLP[M.modo] }); } }
+        if (M.modo === 'bola') rot += dt * 13 * M.gs; else if (M.modo === 'nave') rot = Math.max(-0.5, Math.min(0.5, M.vy / 520)); else if (M.enSuelo) rot = Math.round(rot / (Math.PI / 2)) * (Math.PI / 2); else rot += dt * 9.5 * M.gs;
+        if (Math.random() < (M.turbo ? 0.95 : 0.6)) part.push({ x: M.PX, y: M.y + h / 2 + (Math.random() - 0.5) * h * 0.7, vx: -M.vel() * 0.5, vy: (Math.random() - 0.5) * 30, v: 0.4, col: [COLP[M.modo], '#FFFFFF', ROSA][part.length % 3] });
+        if (M.muerto) morir(); }
       // dibujo
-      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0B1030'); g.addColorStop(1, '#3A1A5C'); c.fillStyle = g; c.fillRect(0, 0, W, H); estrellas(c, W, 150, t);
-      siluetas(c, W, SUELO, x, 0.12, '#1A1F4A', ['#2B3A8C', '#5A2A7A']); siluetas(c, W, SUELO, x + 300, 0.3, '#232B6A', [CIAN, ROSA]);
-      c.fillStyle = '#141A3C'; c.fillRect(0, SUELO, W, H - SUELO); c.fillStyle = CIAN; c.fillRect(0, SUELO, W, 3); c.fillStyle = 'rgba(53,224,255,.25)'; for (let k = 0; k < 9; k++) { const gx = ((k * 50 - x) % 450 + 450) % 450 - 40; c.fillRect(gx, SUELO + 3, 2, H - SUELO); } c.fillRect(0, SUELO + 26, W, 2);
-      for (const o of obs) { const sx = o.x - x; if (sx < -140 || sx > W + 20) continue;
-        if (o.t === 'b') { c.fillStyle = INK; c.fillRect(sx - 2, SUELO - o.h - 2, o.w + 4, o.h + 2); c.fillStyle = '#1E2A6A'; c.fillRect(sx, SUELO - o.h, o.w, o.h); c.fillStyle = CIAN; c.fillRect(sx, SUELO - o.h, o.w, 4); c.fillStyle = 'rgba(53,224,255,.35)'; for (let k = 6; k < o.w - 6; k += 12) c.fillRect(sx + k, SUELO - o.h + 10, 6, 6); }
-        else { const sy = SUELO - (o.y || 0); c.fillStyle = INK; c.beginPath(); c.moveTo(sx - 2, sy); c.lineTo(sx + 13, sy - 29); c.lineTo(sx + 28, sy); c.fill(); c.fillStyle = ROSA; c.beginPath(); c.moveTo(sx + 2, sy); c.lineTo(sx + 13, sy - 23); c.lineTo(sx + 24, sy); c.fill(); c.fillStyle = '#FF9CBD'; c.fillRect(sx + 11, sy - 14, 3, 6); } }
-      part = part.filter(p => (p.v -= dt) > 0); for (const p of part) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; c.globalAlpha = Math.min(1, p.v * 2.5); c.fillStyle = p.col; c.fillRect(p.x, p.y, 5, 5); } c.globalAlpha = 1;
-      if (estado !== 'fin') { c.save(); c.translate(80 + TAM / 2, y + TAM / 2); c.rotate(rot); c.fillStyle = INK; c.fillRect(-TAM / 2 - 2, -TAM / 2 - 2, TAM + 4, TAM + 4); c.fillStyle = '#FFE9C8'; c.fillRect(-TAM / 2, -TAM / 2, TAM, TAM); c.drawImage(cab, -TAM / 2, -TAM / 2); c.restore(); }
-      T(c, Math.floor(x / 30) + ' m', W - 12, 20, 12, '#FFFFFF', 'right');
-      if (estado === 'espera') { T(c, 'PIXEL DASH', W / 2, 96, 20, AMA); T(c, 'TOCÁ PARA SALTAR', W / 2, 132, 9, '#FFFFFF'); T(c, 'EN EL AIRE, OTRO TOQUE: DOBLE SALTO', W / 2, 152, 7, CIAN); T(c, 'DEJÁ APRETADO PARA SEGUIR SALTANDO', W / 2, 170, 6, '#FFFFFF'); }
+      const P = PAL[M.n % PAL.length], x = M.x, SUELO = M.SUELO, TECHO = M.TECHO, lat = 0.5 + 0.5 * Math.sin(t / 1000 * (168 / 60) * 2 * Math.PI);
+      flash = Math.max(0, flash - dt); sacude = Math.max(0, sacude - dt);
+      c.save(); if (sacude > 0) c.translate((Math.random() - 0.5) * 10 * sacude / 0.3, (Math.random() - 0.5) * 10 * sacude / 0.3);
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, P[0]); g.addColorStop(1, P[1]); c.fillStyle = g; c.fillRect(-10, -10, W + 20, H + 20); estrellas(c, W, 170, t * (M.turbo ? 3 : 1.6));
+      c.globalAlpha = 0.10 + 0.10 * lat; c.fillStyle = P[3]; c.fillRect(-10, TECHO, W + 20, SUELO - TECHO); c.globalAlpha = 1;
+      siluetas(c, W, SUELO, x, 0.12, P[2], [P[4], P[4]]); siluetas(c, W, SUELO, x + 300, 0.3, P[4], [P[3], ROSA]);
+      if (M.turbo) { c.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 9; k++) { const ly = TECHO + 10 + (k * 53) % (SUELO - TECHO - 20), lx = ((k * 97 - t * 1.4) % (W + 80) + W + 80) % (W + 80) - 40; c.fillRect(lx, ly, 34, 2); } }
+      // piso y techo
+      c.fillStyle = P[2]; c.fillRect(-10, SUELO, W + 20, H - SUELO + 10); c.fillRect(-10, -10, W + 20, TECHO + 10); c.fillStyle = P[3]; c.fillRect(-10, SUELO, W + 20, 3); c.fillRect(-10, TECHO - 3, W + 20, 3);
+      c.globalAlpha = 0.25; for (let k = 0; k < 9; k++) { const gx = ((k * 50 - x) % 450 + 450) % 450 - 40; c.fillRect(gx, SUELO + 3, 2, H - SUELO); c.fillRect(gx, 0, 2, TECHO - 3); } c.fillRect(-10, SUELO + 26, W + 20, 2); c.globalAlpha = 1;
+      // portales
+      for (const p of M.portales) { const sx = p.x - x; if (sx < -60 || sx > W + 60) continue; const col = COLP[p.modo];
+        c.globalAlpha = 0.22 + 0.2 * lat; c.fillStyle = col; c.fillRect(sx - 16, TECHO, 32, SUELO - TECHO); c.globalAlpha = 1;
+        c.fillStyle = INK; c.fillRect(sx - 9, TECHO, 6, SUELO - TECHO); c.fillRect(sx + 3, TECHO, 6, SUELO - TECHO); c.fillStyle = col; c.fillRect(sx - 7, TECHO, 2, SUELO - TECHO); c.fillRect(sx + 5, TECHO, 2, SUELO - TECHO);
+        for (let k = 0; k < 6; k++) { const yy = TECHO + ((k * 34 + t * 0.12) % (SUELO - TECHO)); c.fillStyle = '#FFFFFF'; c.fillRect(sx - 2, yy, 4, 4); }
+        if (!p.ok) { T(c, NOM[p.modo][0].replace(/[¡!]/g, ''), sx, TECHO + 18, 7, col); if (p.turbo) T(c, '>> TURBO', sx, TECHO + 34, 6, '#FFFFFF'); } }
+      // obstáculos (los del techo cuelgan)
+      for (const o of M.obs) { const sx = o.x - x; if (sx < -140 || sx > W + 20) continue;
+        if (o.t === 'b') { const a = o.s ? TECHO : SUELO - o.h; c.fillStyle = INK; c.fillRect(sx - 2, a - (o.s ? 0 : 2), o.w + 4, o.h + 2); c.fillStyle = P[4]; c.fillRect(sx, a, o.w, o.h); c.fillStyle = P[3]; c.fillRect(sx, o.s ? a + o.h - 4 : a, o.w, 4); c.globalAlpha = 0.35; for (let k = 6; k < o.w - 6; k += 12) for (let q = 10; q < o.h - 8; q += 16) c.fillRect(sx + k, a + (o.s ? o.h - q - 6 : q), 6, 6); c.globalAlpha = 1; }
+        else { const sy = o.s ? TECHO : SUELO, d = o.s ? 1 : -1; c.fillStyle = INK; c.beginPath(); c.moveTo(sx - 2, sy); c.lineTo(sx + 13, sy + d * 29); c.lineTo(sx + 28, sy); c.fill(); c.fillStyle = ROSA; c.beginPath(); c.moveTo(sx + 2, sy); c.lineTo(sx + 13, sy + d * 23); c.lineTo(sx + 24, sy); c.fill(); c.fillStyle = '#FF9CBD'; c.fillRect(sx + 11, sy + (d < 0 ? -14 : 8), 3, 6); } }
+      part = part.filter(p => (p.v -= dt) > 0); for (const p of part) { p.x += p.vx * dt; p.y += p.vy * dt; c.globalAlpha = Math.min(1, p.v * 2.5); c.fillStyle = p.col; c.fillRect(p.x, p.y, 5, 5); } c.globalAlpha = 1;
+      // el pixelito: cubo, nave o bola
+      if (estado !== 'fin') { const [w, h] = M.dims(M.modo); c.save(); c.translate(M.PX + w / 2, M.y + h / 2);
+        if (M.modo === 'nave') { c.rotate(rot); if (apretado || J.teclas.has('ArrowUp')) { c.fillStyle = AMA; c.fillRect(-26 - Math.random() * 8, 2, 10, 6); c.fillStyle = ROSA; c.fillRect(-22, 3, 6, 4); }
+          c.fillStyle = INK; c.fillRect(-20, -2, 40, 15); c.fillRect(16, 1, 9, 9); c.fillRect(-22, -8, 8, 10); c.fillStyle = COLP.nave; c.fillRect(-18, 0, 36, 11); c.fillRect(18, 3, 5, 5); c.fillRect(-20, -6, 4, 8); c.fillStyle = '#FFFFFF'; c.fillRect(-18, 0, 36, 2); c.fillStyle = INK; c.fillRect(-12, -19, 24, 22); c.drawImage(cab, -10, -17, 20, 20); }
+        else if (M.modo === 'bola') { c.fillStyle = INK; c.beginPath(); c.arc(0, 0, 15, 0, 6.3); c.fill(); c.rotate(rot); c.save(); c.beginPath(); c.arc(0, 0, 13, 0, 6.3); c.clip(); c.fillStyle = '#FFE9C8'; c.fillRect(-13, -13, 26, 26); c.drawImage(cab, -13, -13, 26, 26); c.restore(); c.fillStyle = COLP.bola; c.fillRect(-2, -15, 4, 4); c.fillRect(-2, 11, 4, 4); }
+        else { c.rotate(rot); if (M.gs < 0) c.scale(1, -1); c.fillStyle = INK; c.fillRect(-17, -17, 34, 34); c.fillStyle = '#FFE9C8'; c.fillRect(-15, -15, 30, 30); c.drawImage(cab, -15, -15); }
+        c.restore(); }
+      if (flash > 0) { c.globalAlpha = flash / 0.3 * 0.7; c.fillStyle = '#FFFFFF'; c.fillRect(-10, -10, W + 20, H + 20); c.globalAlpha = 1; }
+      c.restore();
+      T(c, Math.floor(x / 30) + ' m', W - 12, 18, 12, '#FFFFFF', 'right'); T(c, NOM[M.modo][0].replace(/[¡!]/g, '') + (M.turbo ? ' >>' : ''), 12, 18, 8, COLP[M.modo], 'left');
+      if (cartel && now - cartel.t < 1500 && estado === 'juega') { const k = (now - cartel.t) / 1500; c.globalAlpha = k < 0.75 ? 1 : (1 - k) * 4; T(c, NOM[cartel.m][0] + (cartel.turbo ? ' TURBO' : ''), W / 2, 92, 16, COLP[cartel.m]); T(c, NOM[cartel.m][1], W / 2, 116, 7, '#FFFFFF'); c.globalAlpha = 1; }
+      if (estado === 'espera') { T(c, 'PIXEL DASH', W / 2, 92, 20, AMA); T(c, 'TOCÁ PARA SALTAR', W / 2, 126, 9, '#FFFFFF'); T(c, 'EN EL AIRE, OTRO TOQUE: DOBLE SALTO', W / 2, 146, 7, CIAN); T(c, 'CADA PORTAL CAMBIA EL JUEGO', W / 2, 166, 7, ROSA); T(c, 'GRAVEDAD · NAVE · BOLA · TURBO', W / 2, 184, 6, '#FFFFFF'); }
       if (estado === 'fin' && now - muerto > 350) cartelFin(c, W, H, fin.mts + ' m', 'RÉCORD ' + (fin.rec || 0) + ' m', fin.mejor);
       requestAnimationFrame(loop); })(ant);
   }
