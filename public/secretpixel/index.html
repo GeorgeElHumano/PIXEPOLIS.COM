@@ -2638,6 +2638,8 @@ function menuJuegos() { const nuevos = (window.juegos2 ? window.juegos2.lista : 
   modal(`<h2>ARCADE</h2><p class="mut">Solo para divertirse: no dan coins. Todos tienen música 🎵</p><div class="lista">${todos.map(([k, e, n, r]) => `<button data-jg="${k}"><span><b>${e} ${n}</b><small>Récord: ${escH(String(r))}</small></span><em>▶</em></button>`).join('')}</div><button class="big" data-x>Cerrar</button>`);
   $('mbox').querySelectorAll('[data-jg]').forEach(b => b.onclick = () => jugar(b.dataset.jg)); }
 $('bPlaza').onclick = irArcade;
+// en la ciudad de verdad: botón para volver a pixepolis.com (Mi pixelito, ropa, tienda) sin que te mande de vuelta a la ciudad
+if (VIVO) { const b = document.createElement('button'); b.id = 'bSitio'; b.textContent = '👾'; b.setAttribute('aria-label', 'Mi pixelito, ropa y tienda'); b.onclick = () => { location.href = '/?mi=1'; }; $('lat').prepend(b); }
 $('bRopa').onclick = () => armarioMio();
 /* ---------- avisos: novedades de tu lote (🔔). En el prototipo salen de las visitas simuladas; publicado, de GET /avisos ---------- */
 let AV = store.get('avisos', { d: '', visto: 0, res: 1, reg: 1 });

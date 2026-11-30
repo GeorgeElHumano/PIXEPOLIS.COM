@@ -212,8 +212,8 @@ async function resumenCiudad(db, forzar) {
     const por = new Map(); for (const r of vis) por.set(r.handle, { visitas: r.n, regalos: r.g || 0, likes: 0 });
     for (const r of lks) { const o = por.get(r.handle) || { visitas: 0, regalos: 0, likes: 0 }; o.likes = r.n; por.set(r.handle, o); }
     let sent = 0, gente = 0;
-    for (const [h, n] of por) { const tx = textoResumen(n); if (!tx) continue; gente++; sent += await avisarA(db, h, 'ciudad', tx.title, tx.body, { url: '/secretpixel/' }); }
-    if (gente) await db.prepare('INSERT INTO difusion(tipo,title,body,url,t,sent,total) VALUES(?,?,?,?,?,?,?)').bind('ciudad', 'Resumen diario de la ciudad', `${gente} ${gente === 1 ? 'persona tuvo' : 'personas tuvieron'} novedades en su lote`, '/secretpixel/', ahora, sent, gente).run();
+    for (const [h, n] of por) { const tx = textoResumen(n); if (!tx) continue; gente++; sent += await avisarA(db, h, 'ciudad', tx.title, tx.body, { url: '/ciudad/' }); }
+    if (gente) await db.prepare('INSERT INTO difusion(tipo,title,body,url,t,sent,total) VALUES(?,?,?,?,?,?,?)').bind('ciudad', 'Resumen diario de la ciudad', `${gente} ${gente === 1 ? 'persona tuvo' : 'personas tuvieron'} novedades en su lote`, '/ciudad/', ahora, sent, gente).run();
     return { gente, sent };
   } catch (e) { try { console.log('resumenCiudad', e && e.message); } catch {} return null; }
 }
@@ -234,7 +234,7 @@ async function metaCheck(db, st, env) {
     // Apertura de Pixépolis Club: al llegar a los 1.000 seguidores la ciudad se abre sola para todos (queda anotado y no se vuelve a cerrar aunque baje el número) y sale el aviso
     if (st.total >= APERTURA) {
       const nueva = await db.prepare("INSERT OR IGNORE INTO pushkv(k,v,t) VALUES('px:abierta','1',?) RETURNING k").bind(Date.now()).first();
-      if (nueva) { await difundir(db, 'novedades', '¡Abrió Pixépolis Club! 🏙️', 'Llegamos a los 1.000. Entrá a la ciudad con tu pixelito: tu lote te está esperando.', { key: 'abrio', url: '/secretpixel/' }); await alert(db, 'meta', '¡1.000 seguidores! Pixépolis Club se abrió sola', 'La ciudad ya está abierta para todos. Falta subir el Reel de apertura y pasarla a la portada.', { key: 'abrio', every: 3650 * 864e5, url: '/admin/#ciudad' }); }
+      if (nueva) { await difundir(db, 'novedades', '¡Abrió Pixépolis Club! 🏙️', 'Llegamos a los 1.000. Entrá a la ciudad con tu pixelito: tu lote te está esperando.', { key: 'abrio', url: '/ciudad/' }); await alert(db, 'meta', '¡1.000 seguidores! Pixépolis Club se abrió sola', 'La ciudad ya está abierta para todos. Falta subir el Reel de apertura y pasarla a la portada.', { key: 'abrio', every: 3650 * 864e5, url: '/admin/#ciudad' }); }
     }
     const METAS_PX = [[1000, '¡abre Pixépolis Club!'], [2500, 'evento especial en los Reels']];
     const nx = METAS_PX.find(([n]) => st.total < n);

@@ -389,7 +389,7 @@
     </div>
   </section>
 
-  <a id="abrio" href="/secretpixel/" hidden>🏙️ <b>¡PIXÉPOLIS CLUB ABRIÓ!</b><span>Entrá a la ciudad con tu pixelito →</span></a>
+  <a id="abrio" href="/ciudad/" hidden><b>¡PIXÉPOLIS CLUB ABRIÓ!</b><span></span></a>
   <section id="vMine" hidden>
     <div class="stage">
       <canvas class="scene" id="mineScene" width="400" height="300"></canvas>
@@ -1307,6 +1307,21 @@ function setUrl(t) { try { history.replaceState(null, '', t ? '?t=' + t : locati
 $('word').innerHTML = [...'PIXELITOS'].map((ch, i) => `<span style="color:${['#FF3D7F', '#FFE14D', '#27AE60', '#FF9F1C', '#9B51E0', '#00C2A8', '#FF3D3D', '#FFE14D', '#FF4FA3'][i]};animation-delay:${i * .12}s">${ch}</span>`).join('');
 
 let token = null, me = null, look = { ...LOOK0 }, homeIslas = [];
+/* ---------- desde la apertura (1.000 seguidores) pixepolis.com ES la ciudad ----------
+   Quien ya tiene su pixelito reclamado y la sesión iniciada entra directo a /ciudad/. Los demás ven esta página para reclamarlo.
+   Desde la ciudad se vuelve acá (Mi pixelito, ropa, tienda) con /?mi=1, que no redirige. */
+let ciudadOk = !['mi', 't', 'pago', 'retrato', 'inicio'].some(k => qs.has(k));
+function aLaCiudad(s) {
+  if (!ciudadOk || !s.abierta || !me || !me.claim || viaLink || typeof DEMO !== 'undefined' && DEMO) return; ciudadOk = false;
+  try { if (Date.now() - (+sessionStorage.getItem('pxCiu') || 0) < 30e3) return; sessionStorage.setItem('pxCiu', Date.now()); } catch (e) {} // nunca dos veces seguidas: si la ciudad falla, te quedás acá
+  location.replace('/ciudad/');
+}
+function cartelCiudad(s) {
+  const a = $('abrio'), mio = !!(me && me.claim); a.hidden = !s.abierta;
+  a.href = mio ? '/ciudad/' : '#'; a.querySelector('b').textContent = mio ? '🏙️ ENTRÁ A PIXÉPOLIS CLUB' : '¡PIXÉPOLIS CLUB ABRIÓ!';
+  a.querySelector('span').textContent = mio ? 'Tu lote te está esperando →' : me ? 'Reclamá tu pixelito y entrás a la ciudad' : 'Entrá con tu cuenta o reclamá tu pixelito para entrar a la ciudad';
+  a.onclick = mio ? null : e => { e.preventDefault(); (me ? $('claimBtn') : ($('loginCard') || $('vHome'))).scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+}
 
 /* sesión guardada en este dispositivo (después de crear o usar la contraseña) */
 const SES = { get() { try { return localStorage.getItem('pxSesion'); } catch (e) { return null; } }, set(v) { try { v ? localStorage.setItem('pxSesion', v) : localStorage.removeItem('pxSesion'); } catch (e) {} } };
@@ -1376,7 +1391,7 @@ $('eBack').onclick = () => route(null);
 
 async function refreshCount() {
   const s = await API.stats().catch(() => null); if (!s) return;
-  homeIslas = s.islas || []; $('abrio').hidden = !s.abierta;
+  homeIslas = s.islas || []; cartelCiudad(s); aLaCiudad(s);
   const next = METAS.find(([n]) => s.total < n);
   const q = quedan(s), rec = META_REGALO - q;
   // se pinta en la portada y en "Mi pixelito" (PIXÉPOLIS EN NÚMEROS)
