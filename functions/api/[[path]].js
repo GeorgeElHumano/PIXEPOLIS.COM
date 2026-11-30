@@ -8,6 +8,7 @@
 //
 // Rutas:
 //   GET  /api/stats            pixelitos, reclamados e islas
+//   GET  /api/comentarios      comentarios del último Reel diario por likes (ganador) · ?media=ID para otro Reel
 //   GET  /api/looks            colores elegidos por cada @ que reclamó (los usa la rutina del Reel diario)
 //   GET  /api/yo?t=TOKEN       el pixelito del dueño del link, con las islas
 //   POST /api/reclamar         {t, look}  reclama o cambia el look (pelo, piel, ropa, accesorio, isla)
@@ -133,6 +134,46 @@ async function seguidores(env) {
     else IGERR = (j.error && (j.error.message || j.error.type)) || 'sin followers_count';
   } catch (e) { IGERR = String(e && e.message || e); }
   return IGF;
+}
+/* Comentarios del último Reel diario (el que empieza con "Día N"; los explicativos no cuentan), por la API oficial.
+   Ordenados por likes; en empate gana el primero. No cuentan los de la propia cuenta.
+   La regla interna (saltear violentos, sexuales, etc.) la aplica la rutina del Reel, no el servidor. */
+let COM = null, COM_T = 0;
+async function igGet(env, path, params) {
+  const { base } = api(env), q = new URLSearchParams({ ...params, access_token: env.IG_TOKEN });
+  const j = await (await fetch(`${base}/${path}?${q}`)).json();
+  if (j.error) throw new Error(j.error.message || j.error.type || 'error de Instagram');
+  return j;
+}
+async function comentarios(env, mediaId) {
+  if (!env.IG_TOKEN) return { error: 'Falta IG_TOKEN' };
+  if (!mediaId && COM && Date.now() - COM_T < 60e3) return COM;
+  try {
+    const { me } = api(env);
+    let reel;
+    if (mediaId) reel = await igGet(env, mediaId, { fields: 'id,caption,timestamp,permalink' });
+    else {
+      const m = await igGet(env, `${me}/media`, { fields: 'id,caption,timestamp,permalink,media_product_type', limit: '15' });
+      const lista = m.data || [];
+      reel = lista.find(x => /^\W*d[ií]a\s*\d+/i.test(x.caption || '')) || lista.find(x => x.media_product_type === 'REELS') || lista[0];
+    }
+    if (!reel) return { error: 'No hay publicaciones' };
+    const todos = []; let after = null;
+    for (let i = 0; i < 20; i++) {
+      const p = { fields: 'id,username,text,like_count,timestamp', limit: '50' }; if (after) p.after = after;
+      const c = await igGet(env, `${reel.id}/comments`, p);
+      todos.push(...(c.data || []));
+      after = c.paging && c.paging.next && c.paging.cursors && c.paging.cursors.after;
+      if (!after) break;
+    }
+    const propios = new Set(['somoslospixelitos']);
+    const lista = todos.filter(c => !propios.has(String(c.username || '').toLowerCase()))
+      .map(c => ({ user: '@' + c.username, text: c.text || '', likes: c.like_count || 0, t: c.timestamp }))
+      .sort((a, b) => b.likes - a.likes || String(a.t).localeCompare(String(b.t)));
+    const out = { reel: { id: reel.id, caption: (reel.caption || '').slice(0, 120), fecha: reel.timestamp, link: reel.permalink }, total: lista.length, ganador: lista[0] || null, comentarios: lista.slice(0, 30), leido: new Date().toISOString() };
+    if (!mediaId) { COM = out; COM_T = Date.now(); }
+    return out;
+  } catch (e) { return { error: String(e && e.message || e) }; }
 }
 async function stats(db, D, env) {
   let enReel = 0; D.P.forEach(p => { if (!p.out) enReel++; });
@@ -477,6 +518,12 @@ export async function onRequest(ctx) {
     if (path === 'ig-estado' && M === 'GET') {
       const n = await seguidores(env);
       return json({ conectado: n !== null, seguidores: n, tipo: env.IG_TOKEN ? (String(env.IG_TOKEN).startsWith('IG') ? 'instagram' : 'facebook') : 'sin token', error: IGERR || null, ultimos: LOG });
+    }
+
+    // Comentario ganador del último Reel diario, por la API oficial (nadie entra a la cuenta)
+    if (path === 'comentarios' && M === 'GET') {
+      const r = await comentarios(env, url.searchParams.get('media'));
+      return json(r, r.error ? 502 : 200);
     }
 
     if (path === 'juegos' && M === 'GET') {
