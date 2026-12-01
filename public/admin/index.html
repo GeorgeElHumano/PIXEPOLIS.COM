@@ -128,6 +128,30 @@ function login(msg) {
 $('upd').onclick = async () => { const b = $('upd'); if (b.disabled) return; b.disabled = true; b.classList.add('girando'); b.textContent = '↻ Actualizando…'; await show(cur || 'resumen', true); b.disabled = false; b.classList.remove('girando'); b.textContent = '↻ Actualizar'; toast('Actualizado'); };
 $('out').onclick = async () => { await fetch('/api/salir', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: SES.get() }) }).catch(() => {}); SES.set(null); login(); };
 
+/* Público real de Instagram (API oficial, se lee en el servidor; nadie entra a la cuenta). Se completa después de pintar el resumen. */
+async function igCard(nuevo) {
+  const el = $('igCard'); if (!el) return;
+  let r; try { r = await api('GET', 'instagram' + (nuevo ? '?nuevo=1' : '')); } catch (e) { r = { error: String(e && e.message || e) }; }
+  if (!$('igCard')) return;
+  if (r.error) { el.innerHTML = `<h2>INSTAGRAM · PÚBLICO REAL</h2><div class="empty">${esc(r.error)}</div>`; return; }
+  const pct = l => (l || []).slice(0, 6).map(x => `<tr><td>${esc(x.k)}</td><td class="n"><b>${String(x.pct).replace('.', ',')}%</b> · ${n(x.n)}</td></tr>`).join('');
+  const GEN = { F: 'Mujeres', M: 'Varones', U: 'Sin dato' };
+  const c = r.cuenta28 || {}, rl = r.reels || {}, errs = Object.entries(r.errores || {});
+  el.innerHTML = `<h2>INSTAGRAM · PÚBLICO REAL</h2>
+    <table><tr><td>Seguidores</td><td class="n"><b>${n((r.perfil || {}).seguidores)}</b></td></tr>
+    ${rl.promedioVistas != null ? `<tr><td>Vistas promedio (últimos ${n((rl.lista || []).length)} Reels)</td><td class="n"><b>${n(rl.promedioVistas)}</b></td></tr>` : ''}
+    ${c.reach != null ? `<tr><td>Cuentas alcanzadas (28 días)</td><td class="n">${n(c.reach)}</td></tr>` : ''}
+    ${c.views != null ? `<tr><td>Visualizaciones (28 días)</td><td class="n">${n(c.views)}</td></tr>` : ''}
+    ${c.total_interactions != null ? `<tr><td>Interacciones (28 días)</td><td class="n">${n(c.total_interactions)}</td></tr>` : ''}</table>
+    ${r.paises ? `<h3 class="muted" style="margin:14px 0 4px">Países</h3><table>${pct(r.paises)}</table>` : ''}
+    ${r.edades ? `<h3 class="muted" style="margin:14px 0 4px">Edades</h3><table>${pct(r.edades)}</table>` : ''}
+    ${r.genero ? `<h3 class="muted" style="margin:14px 0 4px">Género</h3><table>${pct(r.genero.map(x => ({ ...x, k: GEN[x.k] || x.k })))}</table>` : ''}
+    ${(rl.lista || []).length ? `<h3 class="muted" style="margin:14px 0 4px">Últimos Reels</h3><table><tr><th>Reel</th><th class="n">Vistas</th><th class="n">❤️</th></tr>${rl.lista.map(x => `<tr><td><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.titulo || 'Reel')}</a></td><td class="n">${x.views != null ? n(x.views) : '—'}</td><td class="n">${n(x.likes)}</td></tr>`).join('')}</table>` : ''}
+    ${errs.length ? `<p class="muted" style="margin:10px 0 0">No disponible: ${errs.map(([k, v]) => esc(k + ' (' + v + ')')).join(' · ')}</p>` : ''}
+    <p class="muted" style="margin:10px 0 0">Leído ${esc(new Date(r.leido).toLocaleString('es-PY'))} · se renueva cada 10 min · <a href="#" id="igNuevo">leer ahora</a></p>`;
+  const b = $('igNuevo'); if (b) b.onclick = e => { e.preventDefault(); el.querySelector('p:last-child').textContent = 'Leyendo…'; igCard(true); };
+}
+
 /* ---------- vistas ---------- */
 const V = {
   async resumen() {
@@ -141,6 +165,7 @@ const V = {
       <div class="kpi g"><span>Ventas (Xsolla)</span><b>${usd(r.ventas.usd)}</b><em>${n(r.ventas.n)} paquetes · ${usd(r.ventas.semana)} en 7 días</em></div>
       <div class="kpi p"><span>Compras de ropa</span><b>${n(r.compras.n)}</b><em>${n(r.compras.personas)} personas · ${n(r.coins.gastadas)} coins</em></div>
     </div>
+    <div class="card" id="igCard"><h2>INSTAGRAM · PÚBLICO REAL</h2><p class="muted">Cargando datos de la API oficial de Instagram…</p></div>
     <div class="card"><h2>ÚLTIMOS 14 DÍAS</h2>
       <div class="bars">${r.dias.map(d => `<div title="${d.day}: ${d.reclamos} reclamos, US$ ${d.usd}"><u>${d.reclamos || ''}</u><i style="height:${d.reclamos / max * 80}%"></i><small>${+d.day.slice(8)}</small></div>`).join('')}</div>
       <div class="legend"><span><i></i>Pixelitos reclamados por día</span></div>
@@ -346,7 +371,7 @@ async function show(v, quiet) {
   if (!V[v]) v = 'resumen'; cur = v;
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   if (!quiet) $('app').innerHTML = '<div class="empty">Cargando…</div>';
-  try { const html = await V[v](); if (cur === v) { const y = scrollY; $('app').innerHTML = html; if (quiet) scrollTo(0, y); } }
+  try { const html = await V[v](); if (cur === v) { const y = scrollY; $('app').innerHTML = html; if (quiet) scrollTo(0, y); if (v === 'resumen') igCard(); } }
   catch (e) { if (e.auth) { SES.set(e.auth === 403 ? SES.get() : null); login(e.auth === 403 ? 'Esa cuenta no es administradora. Entrá con @georgeelhumano.' : ''); } else $('app').innerHTML = `<div class="card"><div class="empty">${esc(e.message)}</div><button class="btn" onclick="show(cur)">Reintentar</button></div>`; }
 }
 addEventListener('hashchange', () => show(location.hash.slice(1)));

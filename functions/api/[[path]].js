@@ -153,6 +153,40 @@ async function igGet(env, path, params) {
   if (j.error) throw new Error(j.error.message || j.error.type || 'error de Instagram');
   return j;
 }
+/* Público e insights de Instagram por la API oficial (para el media kit y el panel; nadie entra a la cuenta).
+   Cada parte se pide aparte: si a la app de Meta le falta un permiso (instagram_manage_insights), esa parte vuelve con su error y el resto sigue. */
+let IGP = null, IGP_T = 0;
+async function igPublico(env) {
+  if (!env.IG_TOKEN) return { error: 'Falta IG_TOKEN' };
+  if (IGP && Date.now() - IGP_T < 10 * 60e3) return IGP;
+  const { me } = api(env), out = { leido: new Date().toISOString(), errores: {} };
+  const parte = async (k, fn) => { try { out[k] = await fn(); } catch (e) { out.errores[k] = String(e && e.message || e); } };
+  await parte('perfil', async () => { const j = await igGet(env, me, { fields: 'username,followers_count,follows_count,media_count' }); return { usuario: j.username, seguidores: j.followers_count, publicaciones: j.media_count }; });
+  const dem = async b => { const j = await igGet(env, `${me}/insights`, { metric: 'follower_demographics', period: 'lifetime', metric_type: 'total_value', breakdown: b, timeframe: 'this_month' });
+    const r = (((j.data || [])[0] || {}).total_value || {}).breakdowns || []; const res = ((r[0] || {}).results || []).map(x => ({ k: (x.dimension_values || [])[0], n: x.value || 0 }));
+    const tot = res.reduce((a, x) => a + x.n, 0) || 1; return res.sort((a, b) => b.n - a.n).map(x => ({ ...x, pct: Math.round(x.n / tot * 1000) / 10 })); };
+  await parte('paises', () => dem('country'));
+  await parte('edades', () => dem('age'));
+  await parte('genero', () => dem('gender'));
+  await parte('ciudades', async () => (await dem('city')).slice(0, 8));
+  await parte('cuenta28', async () => { const hasta = Math.floor(Date.now() / 1000), desde = hasta - 28 * 86400, o = {};
+    for (const m of ['reach', 'views', 'accounts_engaged', 'total_interactions', 'profile_views']) {
+      try { const j = await igGet(env, `${me}/insights`, { metric: m, period: 'day', metric_type: 'total_value', since: String(desde), until: String(hasta) }); o[m] = (((j.data || [])[0] || {}).total_value || {}).value ?? null; } catch (e) { o[m] = null; out.errores['cuenta28.' + m] = String(e && e.message || e); }
+    } return o; });
+  await parte('reels', async () => {
+    const m = await igGet(env, `${me}/media`, { fields: 'id,caption,timestamp,permalink,media_product_type,like_count,comments_count', limit: '20' });
+    const lista = (m.data || []).filter(x => x.media_product_type === 'REELS').slice(0, 10), res = [];
+    for (const x of lista) {
+      const r = { id: x.id, titulo: (x.caption || '').split('\n')[0].slice(0, 60), fecha: x.timestamp, link: x.permalink, likes: x.like_count || 0, comentarios: x.comments_count || 0 };
+      try { const j = await igGet(env, `${x.id}/insights`, { metric: 'views,reach,shares,saved,total_interactions' }); for (const d of j.data || []) r[d.name] = (d.values && d.values[0] && d.values[0].value) ?? d.total_value?.value ?? null; }
+      catch (e) { r.error = String(e && e.message || e); }
+      res.push(r);
+    }
+    const v = res.map(r => r.views).filter(n => typeof n === 'number');
+    return { lista: res, promedioVistas: v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null };
+  });
+  IGP = out; IGP_T = Date.now(); return out;
+}
 async function comentarios(env, mediaId) {
   if (!env.IG_TOKEN) return { error: 'Falta IG_TOKEN' };
   if (!mediaId && COM && Date.now() - COM_T < 60e3) return COM;
@@ -790,6 +824,7 @@ export async function onRequest(ctx) {
           coins: { enBilleteras: bil.n, regaladas: mv.regaladas, vendidas: mv.vendidas, gastadas: mv.gastadas }, compras: { n: mv.compras, personas: mv.compradores },
           ventas: { usd, hoy: usdHoy, semana: usdSem, n: packs.length, prueba: mv.prueba }, dias, top, pedidos: pend.n || 0, pagos: pagosModo(env), meta: META_REGALO });
       }
+      if (sub === 'instagram' && M === 'GET') { if (url.searchParams.get('nuevo')) IGP = null; return json(await igPublico(env)); }
       if (sub === 'fundadores' && M === 'GET') {
         const q = '%' + String(url.searchParams.get('q') || '').toLowerCase().replace(/[%_]/g, '') + '%';
         const rows = await all(`SELECT r.handle, r.ord, r.num, r.t, r.look, COALESCE(b.coins,0) coins, (SELECT COUNT(*) FROM armario a WHERE a.handle=r.handle) piezas, (SELECT COUNT(*) FROM cuentas c WHERE c.handle=r.handle) clave
