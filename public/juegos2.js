@@ -648,6 +648,45 @@
       requestAnimationFrame(loop); })(ant);
   }
 
+  /* ---------- RITMO DE FIESTA (isla de la fiesta, día 15): las notas caen en 4 carriles; tocá el carril cuando llegan a la línea ---------- */
+  function ritmo() {
+    const J = abrir('🪩 RITMO DE FIESTA', 'baile', 480), { c, W, H } = J, m = yo(), spr = sprite(m.L, m.acc, 2);
+    J.jugando = () => estado === 'juega';
+    const NC = 4, LW = W / NC, HY = 390, COL = ['#FF3D7F', '#FFE14D', '#00C2A8', '#9B51E0'], TECLA = ['ArrowLeft', 'ArrowDown', 'ArrowUp', 'ArrowRight'], FL = ['<', 'v', '^', '>'];
+    let notas, puntos, combo, energia, estado, muerto = 0, fin = null, tt, sig, vel, golpe, txt;
+    function empezar() { notas = []; puntos = 0; combo = 0; energia = 1; tt = 0; sig = 0.6; vel = 190; golpe = [0, 0, 0, 0]; txt = null; fin = null; estado = 'espera'; }
+    const pintaInfo = () => { const r = recDe('ritmo'); J.info.textContent = `Tocá el carril cuando la nota llega a la línea · Récord: ${r ? r + ' puntos' : '—'}`; };
+    function falla() { combo = 0; energia -= 0.12; txt = { s: '¡UPS!', col: ROSA, v: 0.4 }; if (energia <= 0) terminar(); }
+    function toca(l) { if (estado !== 'juega') return; golpe[l] = 0.15; let best = null;
+      for (const n of notas) if (n.l === l && !n.ok) { const d = Math.abs(n.y - HY); if (d < 38 && (!best || d < Math.abs(best.y - HY))) best = n; }
+      if (best) { best.ok = true; const d = Math.abs(best.y - HY), p = d < 12 ? 3 : d < 24 ? 2 : 1; combo++; puntos += p * (1 + Math.floor(combo / 10)); energia = Math.min(1, energia + 0.03);
+        txt = { s: p === 3 ? '¡PERFECTO!' : p === 2 ? '¡BIEN!' : 'OK', col: p === 3 ? AMA : '#FFFFFF', v: 0.35 }; nota(392 * Math.pow(2, [0, 4, 7, 12][l] / 12), 0.09); }
+      else falla(); }
+    function terminar() { estado = 'fin'; muerto = performance.now(); const r = record('ritmo', puntos); fin = { puntos, ...r }; pintaInfo(); if (r.mejor) sube(); else pierde(); }
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 800) empezar(); return; } if (estado === 'espera') { estado = 'juega'; sube(); return; }
+      const [x] = J.pos(e); toca(Math.max(0, Math.min(NC - 1, Math.floor(x / LW)))); };
+    const tecla = {}; empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now;
+      if (estado === 'juega') { tt += dt; vel = 190 + tt * 4;
+        TECLA.forEach((k, i) => { const on = J.teclas.has(k); if (on && !tecla[k]) toca(i); tecla[k] = on; });
+        sig -= dt; if (sig <= 0) { const l = Math.floor(Math.random() * NC); notas.push({ l, y: -20, ok: false }); if (tt > 15 && Math.random() < 0.25) notas.push({ l: (l + 2) % NC, y: -20, ok: false }); sig = Math.max(0.28, 0.7 - tt * 0.008); }
+        for (const n of notas) { n.y += vel * dt; if (!n.ok && n.y > HY + 40) { n.ok = true; falla(); if (estado !== 'juega') break; } }
+        notas = notas.filter(n => !n.ok && n.y < H + 30); for (let i = 0; i < NC; i++) golpe[i] = Math.max(0, golpe[i] - dt); }
+      c.fillStyle = '#1B1035'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < NC; i++) { c.fillStyle = i % 2 ? '#24164A' : '#201340'; c.fillRect(i * LW, 40, LW, H); if (golpe[i] > 0) { c.fillStyle = COL[i] + '55'; c.fillRect(i * LW, 40, LW, H); } }
+      for (let i = 0; i < 6; i++) { const a = now / 900 + i, x = W / 2 + Math.cos(a) * 160; c.fillStyle = ['#FF3D7F22', '#FFE14D22', '#00C2A822'][i % 3]; c.fillRect(x - 20, 40, 40, 330); }
+      c.fillStyle = '#ECEFF1'; c.fillRect(W / 2 - 10, 46, 20, 20); c.fillStyle = '#B0BEC5'; c.fillRect(W / 2 - 4, 46, 4, 4); c.fillRect(W / 2 + 2, 56, 4, 4);
+      for (let i = 0; i < NC; i++) { c.fillStyle = INK; c.fillRect(i * LW + 8, HY - 14, LW - 16, 28); c.fillStyle = golpe[i] > 0 ? COL[i] : '#3A2766'; c.fillRect(i * LW + 11, HY - 11, LW - 22, 22); T(c, FL[i], i * LW + LW / 2, HY, 12, '#FFFFFF'); }
+      for (const n of notas) { const x = n.l * LW + LW / 2; c.fillStyle = INK; c.fillRect(x - 22, n.y - 12, 44, 24); c.fillStyle = COL[n.l]; c.fillRect(x - 19, n.y - 9, 38, 18); c.fillStyle = '#FFFFFF'; c.fillRect(x - 15, n.y - 7, 8, 4); }
+      const bail = estado === 'juega' && combo > 0 ? Math.sin(now / 120) * 4 : 0; c.drawImage(spr, W / 2 - 16 + bail, 410 - Math.abs(bail));
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, '🪩 ' + puntos, 12, 19, 12, '#FFFFFF', 'left'); if (combo > 2) T(c, 'x' + combo, W / 2, 19, 11, AMA);
+      c.fillStyle = INK; c.fillRect(W - 112, 12, 100, 14); c.fillStyle = energia > 0.3 ? VERDE : ROSA; c.fillRect(W - 110, 14, 96 * Math.max(0, energia), 10);
+      if (txt && (txt.v -= dt) > 0) T(c, txt.s, W / 2, 300, 16, txt.col);
+      if (estado === 'espera') { velo(c, W, H); T(c, 'RITMO', W / 2, 170, 22, AMA); T(c, 'DE FIESTA', W / 2, 204, 22, AMA); T(c, 'TOCÁ EL CARRIL CUANDO', W / 2, 250, 8, '#FFFFFF'); T(c, 'LA NOTA LLEGA A LA LÍNEA', W / 2, 270, 8, '#FFFFFF'); T(c, 'EN PC: LAS 4 FLECHAS', W / 2, 290, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 330, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.puntos + ' PUNTOS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
   /* ---------- LÍNEA DE CONGA: sumá vecinos a la fila sin chocarte. Deslizá para doblar. ---------- */
   function conga() {
     const J = abrir('💃 LÍNEA DE CONGA', 'conga', 480), { c, W, H } = J, m = yo(), gente = vecinos(40, 'conga'), CEL = 30, COLS = 12, FIL = 14, OY = 60;
@@ -742,9 +781,9 @@
   }
 
   const LISTA = { dash: ['⚡', 'Pixel Dash', dash, v => v + ' m'], salto: ['🏙️', 'Salto de manzanas', salto, v => v + ' techos'], carrera: ['🚀', 'Carrera voladora', carrera, v => v + ' m'], buscar: ['🔎', 'Encontrá al pixelito', buscar, v => v + ' encontrados'],
-    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
+    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
   // qué juego le toca a cada acción de los Reels: [juego, variante]. 'baile' es Copiá el baile, que vive en juegos.js
-  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], parque: ['regar'] };
+  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], parque: ['regar'] };
   // cada isla tiene SU juego temático (pedido de George, 29/11/2026): la rutina diaria arma uno nuevo para cada acción nueva, no se reusan los del Arcade
   const juegoDe = act => POR_ACCION[act] || null;
   window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; actual = k; LISTA[k][2](variante); return true; },

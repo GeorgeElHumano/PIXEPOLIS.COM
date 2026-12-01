@@ -1100,6 +1100,11 @@ function decor(c, isla, x, y, w, h, t, e) {
     const q = (t % 140) / 140, bx = fx + fw * (0.2 + 0.6 * q), by = fy + fh * 0.5 - Math.sin(q * Math.PI) * 18 * e;
     F(c, bx - 2 * e, by - e, 4 * e, 2.4 * e, '#8D4E2A'); F(c, bx - e, by - 1.6 * e, 2 * e, 3.6 * e, '#8D4E2A'); F(c, bx - e, by - 0.1 * e, 2 * e, 0.5 * e, '#FFFFFF');
     if (q > 0.85) txt(c, 'TOUCHDOWN!', x + w / 2, y - 9 * e, 5 * e, '#FFE14D');
+  } else if (a === 'fiesta') {
+    const PC = ['#FF3D7F', '#FFE14D', '#00C2A8', '#9B51E0', '#2F80ED', '#FF9F1C'], ts = 6 * e, n = Math.floor((w - 8 * e) / ts), mm = Math.floor(h * 0.5 / ts);
+    for (let i = 0; i < n; i++) for (let j = 0; j < mm; j++) F(c, x + 4 * e + i * ts, y + 14 * e + j * ts, ts - 0.6 * e, ts - 0.6 * e, (i * 7 + j * 3 + Math.floor(t / 12)) % 5 === 0 ? PC[(i + j) % 6] : ((i + j) % 2 ? '#2B1B4A' : '#3A2766'));
+    const cx = x + w / 2; F(c, cx - 0.4 * e, y, 0.8 * e, 8 * e, '#9E9E9E'); F(c, cx - 3 * e, y + 7 * e, 6 * e, 6 * e, Math.floor(t / 8) % 2 ? '#ECEFF1' : '#B0BEC5');
+    F(c, cx - 14 * e, y + 16 * e, 28 * e, 6 * e, '#424242'); F(c, cx - 10 * e, y + 17 * e, 6 * e, 3 * e, '#212121'); F(c, cx + 4 * e, y + 17 * e, 6 * e, 3 * e, '#212121');
   } else if (a === 'banquete') {
     const sw = Math.min(w * 0.6, 70 * e), sy0 = y + 4 * e, tw = w - 16 * e, tx = x + 8 * e, ty = y + h * 0.5;
     F(c, x + w / 2 - sw / 2, sy0, sw, 14 * e, '#9B51E0'); for (let i = 0; i < sw / (5 * e) - 1; i++) F(c, x + w / 2 - sw / 2 + 1.5 * e + i * 5 * e, sy0 + e, 2 * e, 2 * e, (Math.floor(t / 12) + i) % 2 ? '#FFE14D' : '#FF8AB8');
