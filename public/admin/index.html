@@ -147,7 +147,7 @@ async function igCard(nuevo) {
     ${r.edades ? `<h3 class="muted" style="margin:14px 0 4px">Edades</h3><table>${pct(r.edades)}</table>` : ''}
     ${r.genero ? `<h3 class="muted" style="margin:14px 0 4px">Género</h3><table>${pct(r.genero.map(x => ({ ...x, k: GEN[x.k] || x.k })))}</table>` : ''}
     ${(rl.lista || []).length ? `<h3 class="muted" style="margin:14px 0 4px">Últimos Reels</h3><table><tr><th>Reel</th><th class="n">Vistas</th><th class="n">❤️</th></tr>${rl.lista.map(x => `<tr><td><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.titulo || 'Reel')}</a></td><td class="n">${x.views != null ? n(x.views) : '—'}</td><td class="n">${n(x.likes)}</td></tr>`).join('')}</table>` : ''}
-    ${errs.length ? `<p class="muted" style="margin:10px 0 0">No disponible: ${errs.map(([k, v]) => esc(k + ' (' + v + ')')).join(' · ')}</p>` : ''}
+    ${errs.length ? (errs.some(([, v]) => /#10\)|permission/i.test(v)) ? `<p class="muted" style="margin:10px 0 0">⚠️ Países, edades, alcance y vistas necesitan el permiso <b>instagram_manage_insights</b> en la app de Meta «Pixepolis Club» y un token nuevo en Cloudflare (IG_TOKEN).</p>` : `<p class="muted" style="margin:10px 0 0">No disponible: ${errs.map(([k, v]) => esc(k + ' (' + v + ')')).join(' · ')}</p>`) : ''}
     <p class="muted" style="margin:10px 0 0">Leído ${esc(new Date(r.leido).toLocaleString('es-PY'))} · se renueva cada 10 min · <a href="#" id="igNuevo">leer ahora</a></p>`;
   const b = $('igNuevo'); if (b) b.onclick = e => { e.preventDefault(); el.querySelector('p:last-child').textContent = 'Leyendo…'; igCard(true); };
 }
