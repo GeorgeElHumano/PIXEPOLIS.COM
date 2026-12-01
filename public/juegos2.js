@@ -99,8 +99,8 @@
     cv.width = Math.round(W * esc * dpr); cv.height = Math.round(alto * esc * dpr); cv.style.cssText = `display:block;width:${cssW}px;height:${alto * esc}px;margin:0 auto;border:4px solid ${INK};border-radius:12px;box-shadow:6px 6px 0 ${INK};touch-action:none;background:#0B1030;image-rendering:pixelated`;
     cv.setAttribute('role', 'img'); body.appendChild(cv);
     const info = document.createElement('p'); info.style.cssText = 'margin:14px 0 0;text-align:center;font:600 14px Inter,sans-serif;color:#14121F;background:#fff;border:4px solid #14121F;border-radius:10px;padding:10px'; body.appendChild(info);
-    const ad = document.createElement('div'); ad.dataset.anuncio = 'juego-' + tema; // espacio de publicidad debajo de cada juego (lo llena anuncios.js)
-    topsEl = document.createElement('div'); topsEl.hidden = true; topsEl.style.cssText = 'margin:14px 0 0;text-align:left;font:600 14px Inter,sans-serif;color:#14121F;background:#fff;border:4px solid #14121F;border-radius:10px;padding:10px 12px'; body.appendChild(topsEl); body.appendChild(ad); pintarTops();
+    const ad = document.createElement('div'); ad.dataset.anuncio = 'juego-' + tema; // espacio de publicidad de cada juego, arriba del top (lo llena anuncios.js)
+    topsEl = document.createElement('div'); topsEl.hidden = true; topsEl.style.cssText = 'margin:14px 0 0;text-align:left;font:600 14px Inter,sans-serif;color:#14121F;background:#fff;border:4px solid #14121F;border-radius:10px;padding:10px 12px'; body.appendChild(ad); body.appendChild(topsEl); pintarTops();
     const c = cv.getContext('2d'); c.setTransform(esc * dpr, 0, 0, esc * dpr, 0, 0); c.imageSmoothingEnabled = false;
     const token = vivo = {}; const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * alto]; };
     const J = { c, cv, W, H: alto, info, pos, sigue: () => vivo === token && !ov.hidden, teclas: new Set(), tapSiempre: false, jugando: null };

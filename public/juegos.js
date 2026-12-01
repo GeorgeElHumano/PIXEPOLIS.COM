@@ -135,7 +135,7 @@
         <p class="jrec">Tu récord: <b>${fmtVal('baile', mio.siempre)}</b> · Hoy: <b>${fmtVal('baile', mio.hoy)}</b></p>
         <button class="btn pink" id="bGo">${S.fase === 'fin' ? 'Otra vez' : '¡EMPEZAR!'}</button>
         ${S.fase === 'fin' && S.score ? '<button class="btn" id="bShare" style="margin-top:10px">Compartir en historia</button>' : ''}
-        <div class="lbl">RÉCORDS DE HOY</div>${topHtml('baile')}
+        <div data-anuncio="juego-baile"></div><div class="lbl">RÉCORDS DE HOY</div>${topHtml('baile')}
         <p class="note">Mirá el baile de tu pixelito y repetilo tocando los botones. Cada ronda suma un paso. Cada partida es un baile nuevo.</p>`;
       $('bGo').onclick = empezar;
       if ($('bShare')) $('bShare').onclick = () => compartir(`BAILÉ ${S.score} PASOS`, 'EN COPIÁ EL BAILE', 'up');
@@ -197,7 +197,7 @@
         <p style="margin:0 0 12px">Encontrá los pares de pixelitos. Son pixelitos <b>reales</b> de otros que ya reclamaron: cuando encontrás un par, aparece su @. El tablero del día es el mismo para todos.</p>
         ${NIV.map(([p, n]) => `<button class="btn jniv" data-p="${p}"><b>${n}</b> · ${p} pares <small>Récord: ${fmtVal('m', (m['memoria' + p] || {}).siempre)}</small></button>`).join('')}
       </div>
-      <div class="card jcard"><div class="lbl" style="margin-top:0">RÉCORDS DE HOY · NORMAL</div>${topHtml('memoria8')}</div>`;
+      <div data-anuncio="juego-memoria"></div><div class="card jcard"><div class="lbl" style="margin-top:0">RÉCORDS DE HOY · NORMAL</div>${topHtml('memoria8')}</div>`;
     body.querySelectorAll('.jniv').forEach(b => b.onclick = () => { audio(); tablero(+b.dataset.p, NIV.find(x => x[0] === +b.dataset.p)); });
   }
   function relleno(n) { // si todavía hay pocos reclamados, completamos con pixelitos del pueblo
@@ -254,7 +254,7 @@
         <p class="jrec">Tiempo: <b>${tiempo(ms)}</b> · ${S.intentos} intentos<br>Tu récord: <b>${fmtVal('m', (info.mios[juego] || {}).siempre)}</b></p>
         <button class="btn pink" id="mShare">Compartir en historia</button>
         <button class="btn" id="mOtra" style="margin-top:10px">Elegir nivel</button>
-        <div class="lbl">RÉCORDS DE HOY · ${niv[1]}</div>${topHtml(juego)}`;
+        <div data-anuncio="juego-memoria"></div><div class="lbl">RÉCORDS DE HOY · ${niv[1]}</div>${topHtml(juego)}`;
       pnl.hidden = false; pnl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       $('mShare').onclick = () => compartir(`MEMORIA ${niv[1]}`, `EN ${tiempo(ms)}`, 'up');
       $('mOtra').onclick = () => { clearInterval(JX.timer); memoria(); };
