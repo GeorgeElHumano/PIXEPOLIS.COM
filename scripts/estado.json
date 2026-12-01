@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 13,
+ "day": 14,
  "groups": [
   {
    "d": 0,
@@ -111,7 +111,7 @@
     },
     {
      "n": "@41slinee",
-     "out": false
+     "out": true
     },
     {
      "n": "@crystal_kasss",
@@ -368,7 +368,7 @@
     },
     {
      "n": "@dvanncm",
-     "out": false
+     "out": true
     },
     {
      "n": "@hey_elan2012",
@@ -480,7 +480,7 @@
      "out": false
     },
     {
-     "n": "@irais_165",
+     "n": "@irais_67papoi",
      "out": false
     },
     {
@@ -1465,7 +1465,7 @@
     },
     {
      "n": "@ants.inmyheart",
-     "out": false
+     "out": true
     },
     {
      "n": "@galitio_m",
@@ -1712,7 +1712,7 @@
      "out": false
     },
     {
-     "n": "@fifiii_pp",
+     "n": "@rip.fifiim",
      "out": false
     },
     {
@@ -1986,7 +1986,7 @@
     },
     {
      "n": "@geranyeli03",
-     "out": false
+     "out": true
     },
     {
      "n": "@nxa_xlfix",
@@ -1998,7 +1998,7 @@
     },
     {
      "n": "@mk._fati_",
-     "out": false
+     "out": true
     },
     {
      "n": "@la_lauchaaa",
@@ -3155,7 +3155,7 @@
     },
     {
      "n": "@vall_garc1",
-     "out": false
+     "out": true
     },
     {
      "n": "@4yan.k0ji",
@@ -3183,7 +3183,7 @@
     },
     {
      "n": "@tullumeprivv_",
-     "out": false
+     "out": true
     },
     {
      "n": "@emilianofuentes51",
@@ -3275,6 +3275,163 @@
     },
     {
      "n": "@jaluuli.u",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 14,
+   "a": "banquete",
+   "label": "el teibol: mesa gigante",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@neni12_07",
+     "out": false
+    },
+    {
+     "n": "@elangel_obviously",
+     "out": false
+    },
+    {
+     "n": "@brunoxx1009",
+     "out": false
+    },
+    {
+     "n": "@ssaraapp__",
+     "out": false
+    },
+    {
+     "n": "@federico1082340",
+     "out": false
+    },
+    {
+     "n": "@vale_nrivarola",
+     "out": false
+    },
+    {
+     "n": "@cloudorataa",
+     "out": false
+    },
+    {
+     "n": "@zx_alex.a",
+     "out": false
+    },
+    {
+     "n": "@luisardo_5",
+     "out": false
+    },
+    {
+     "n": "@dayzxx7",
+     "out": false
+    },
+    {
+     "n": "@adictaaeirbak",
+     "out": false
+    },
+    {
+     "n": "@now.andrew",
+     "out": false
+    },
+    {
+     "n": "@vibek_vr",
+     "out": false
+    },
+    {
+     "n": "@luisgav12",
+     "out": false
+    },
+    {
+     "n": "@torresruvalcabadiego",
+     "out": false
+    },
+    {
+     "n": "@its_willoksi",
+     "out": false
+    },
+    {
+     "n": "@sam_051718",
+     "out": false
+    },
+    {
+     "n": "@ashiiipro",
+     "out": false
+    },
+    {
+     "n": "@pandarrr_lol",
+     "out": false
+    },
+    {
+     "n": "@ashebvzz",
+     "out": false
+    },
+    {
+     "n": "@arttxr_co_",
+     "out": false
+    },
+    {
+     "n": "@brandon.6.51",
+     "out": false
+    },
+    {
+     "n": "@miroslav12025",
+     "out": false
+    },
+    {
+     "n": "@jose_mj769",
+     "out": false
+    },
+    {
+     "n": "@panconpolloypapas_",
+     "out": false
+    },
+    {
+     "n": "@jeongyeon_rymm",
+     "out": false
+    },
+    {
+     "n": "@nany_na.y",
+     "out": false
+    },
+    {
+     "n": "@axdr_0",
+     "out": false
+    },
+    {
+     "n": "@ali_dgx117",
+     "out": false
+    },
+    {
+     "n": "@oliv_rxg07",
+     "out": false
+    },
+    {
+     "n": "@giolopez516",
+     "out": false
+    },
+    {
+     "n": "@ian.jmzz._",
+     "out": false
+    },
+    {
+     "n": "@neg.romejia",
+     "out": false
+    },
+    {
+     "n": "@isaaagh_",
+     "out": false
+    },
+    {
+     "n": "@imnot_martuuu",
+     "out": false
+    },
+    {
+     "n": "@_zoeferreira01",
+     "out": false
+    },
+    {
+     "n": "@118r21",
      "out": false
     }
    ]
@@ -3428,6 +3585,18 @@
    },
    "act": "tienda",
    "destacado": "@hernan_zaca11"
+  },
+  {
+   "day": 14,
+   "new": 37,
+   "unfollows": 7,
+   "winner": {
+    "user": "@alberto_jaziel_",
+    "text": "ponen un teibol",
+    "likes": 23
+   },
+   "act": "banquete",
+   "destacado": "@abrilu_113_"
   }
  ],
  "sorteos": [
@@ -3446,10 +3615,14 @@
   {
    "day": 13,
    "user": "@hernan_zaca11"
+  },
+  {
+   "day": 14,
+   "user": "@abrilu_113_"
   }
  ],
  "destacado": {
-  "user": "@hernan_zaca11",
-  "desde": 13
+  "user": "@abrilu_113_",
+  "desde": 14
  }
 }
