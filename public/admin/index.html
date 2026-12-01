@@ -188,7 +188,7 @@ const V = {
   },
   async juegos() {
     const r = await api('GET', 'juegos');
-    const NOM = { dash: 'Pixel Dash', salto: 'Salto de manzanas', carrera: 'Carrera voladora', buscar: 'Encontrá al pixelito', nado: 'Carrera de nado', torre: 'Apilar pisos (hostal / Torre de Babel)', ramo: 'Atrapá el ramo', conga: 'Línea de conga', penales: 'Penales', touch: 'Touchdown', snacks: 'Atrapá los snacks', baile: 'Copiá el baile', memoria6: 'Memoria · 6 pares', memoria8: 'Memoria · 8 pares', memoria12: 'Memoria · 12 pares' };
+    const NOM = { dash: 'Pixel Dash', salto: 'Salto de manzanas', carrera: 'Carrera voladora', buscar: 'Encontrá al pixelito', nado: 'Carrera de nado', torre: 'Apilar pisos (hostal / Torre de Babel)', ramo: 'Atrapá el ramo', conga: 'Línea de conga', penales: 'Penales', touch: 'Touchdown', snacks: 'Atrapá los snacks', patitos: 'Tiro al patito', mozo: 'Mozo pixelito', regar: 'Regá el parque', baile: 'Copiá el baile', memoria6: 'Memoria · 6 pares', memoria8: 'Memoria · 8 pares', memoria12: 'Memoria · 12 pares' };
     const tot = r.juegos.reduce((a, j) => a + j.total, 0), hoy = r.juegos.reduce((a, j) => a + j.hoy, 0), sem = r.juegos.reduce((a, j) => a + j.semana, 0), max = Math.max(1, ...r.dias.map(d => d.partidas));
     const dia = d => { const [, m, x] = d.split('-'); return +x + '/' + +m; };
     return `<div class="kpis">
