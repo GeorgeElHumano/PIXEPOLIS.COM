@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 16,
+ "day": 17,
  "groups": [
   {
    "d": 0,
@@ -480,7 +480,7 @@
      "out": false
     },
     {
-     "n": "@irais_67papoi",
+     "n": "@irais_kawaii",
      "out": false
     },
     {
@@ -807,7 +807,7 @@
     },
     {
      "n": "@suny_1734",
-     "out": false
+     "out": true
     },
     {
      "n": "@gael_kal_el",
@@ -843,7 +843,7 @@
     },
     {
      "n": "@_dollshey__",
-     "out": false
+     "out": true
     },
     {
      "n": "@7.06783_jc",
@@ -1974,7 +1974,7 @@
     },
     {
      "n": "@lalel_11",
-     "out": false
+     "out": true
     },
     {
      "n": "@ssteven00",
@@ -3227,7 +3227,7 @@
     },
     {
      "n": "@thiago.nlx",
-     "out": false
+     "out": true
     },
     {
      "n": "@danbaena.00",
@@ -3549,7 +3549,7 @@
     },
     {
      "n": "@cote_palma_",
-     "out": false
+     "out": true
     },
     {
      "n": "@xthingnu",
@@ -4013,6 +4013,199 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 17,
+   "a": "navidad",
+   "label": "arbolito de Navidad",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@wwn.x",
+     "out": false
+    },
+    {
+     "n": "@i00zh",
+     "out": false
+    },
+    {
+     "n": "@starpxg",
+     "out": false
+    },
+    {
+     "n": "@zeez.bot",
+     "out": false
+    },
+    {
+     "n": "@santi_s63663",
+     "out": false
+    },
+    {
+     "n": "@gallardou_08",
+     "out": false
+    },
+    {
+     "n": "@mishifu_kwai",
+     "out": false
+    },
+    {
+     "n": "@karimeoliv",
+     "out": false
+    },
+    {
+     "n": "@lvemc_.jml",
+     "out": false
+    },
+    {
+     "n": "@kanela_081013",
+     "out": false
+    },
+    {
+     "n": "@laureano.ovd",
+     "out": false
+    },
+    {
+     "n": "@max_69__x",
+     "out": false
+    },
+    {
+     "n": "@fanny_13_14",
+     "out": false
+    },
+    {
+     "n": "@im._cl4ruuu",
+     "out": false
+    },
+    {
+     "n": "@xngeli.cx",
+     "out": false
+    },
+    {
+     "n": "@uva.star",
+     "out": false
+    },
+    {
+     "n": "@m.c.a2709",
+     "out": false
+    },
+    {
+     "n": "@mcc.eva_",
+     "out": false
+    },
+    {
+     "n": "@eric_yahel_ag",
+     "out": false
+    },
+    {
+     "n": "@_sai.ria_",
+     "out": false
+    },
+    {
+     "n": "@azul101025",
+     "out": false
+    },
+    {
+     "n": "@yusz0o",
+     "out": false
+    },
+    {
+     "n": "@rachita.png",
+     "out": false
+    },
+    {
+     "n": "@mfdm_mgzea",
+     "out": false
+    },
+    {
+     "n": "@__xxjulianxx_",
+     "out": false
+    },
+    {
+     "n": "@anitadoolsetnet",
+     "out": false
+    },
+    {
+     "n": "@_n1l.yy_",
+     "out": false
+    },
+    {
+     "n": "@te.zki",
+     "out": false
+    },
+    {
+     "n": "@naileaisnot_here",
+     "out": false
+    },
+    {
+     "n": "@a.lfo.nso",
+     "out": false
+    },
+    {
+     "n": "@sxntosjr11",
+     "out": false
+    },
+    {
+     "n": "@glow_valenn",
+     "out": false
+    },
+    {
+     "n": "@azrael_arceus",
+     "out": false
+    },
+    {
+     "n": "@rdzz.pao",
+     "out": false
+    },
+    {
+     "n": "@el_duende_vrde._.1",
+     "out": false
+    },
+    {
+     "n": "@juliana.hernandez.19",
+     "out": false
+    },
+    {
+     "n": "@vicgzz.0_0",
+     "out": false
+    },
+    {
+     "n": "@d_rodriguez_74",
+     "out": false
+    },
+    {
+     "n": "@0.k_eri",
+     "out": false
+    },
+    {
+     "n": "@yongbbokie__",
+     "out": false
+    },
+    {
+     "n": "@blablablableblebleblublumora",
+     "out": false
+    },
+    {
+     "n": "@rizit_s0",
+     "out": false
+    },
+    {
+     "n": "@wtm.iin",
+     "out": false
+    },
+    {
+     "n": "@mar_13.15",
+     "out": false
+    },
+    {
+     "n": "@xz.b1nqra",
+     "out": false
+    },
+    {
+     "n": "@danny.b3rry",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -4199,6 +4392,18 @@
    },
    "act": "copa",
    "destacado": "@aliss._.34.14"
+  },
+  {
+   "day": 17,
+   "new": 46,
+   "unfollows": 5,
+   "winner": {
+    "user": "@xokkeef",
+    "text": "arman un arbolito de navidad",
+    "likes": 16
+   },
+   "act": "navidad",
+   "destacado": "@yamm_lpd093939"
   }
  ],
  "sorteos": [
@@ -4229,10 +4434,14 @@
   {
    "day": 16,
    "user": "@aliss._.34.14"
+  },
+  {
+   "day": 17,
+   "user": "@yamm_lpd093939"
   }
  ],
  "destacado": {
-  "user": "@aliss._.34.14",
-  "desde": 16
+  "user": "@yamm_lpd093939",
+  "desde": 17
  }
 }
