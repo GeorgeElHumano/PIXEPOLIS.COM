@@ -725,6 +725,49 @@
       requestAnimationFrame(loop); })(ant);
   }
 
+  /* ---------- BOLITAS AL ARBOLITO (isla de Navidad, día 17): la bolita pasa arriba; soltala justo sobre un ganchito libre ---------- */
+  function bolitas() {
+    const J = abrir('🎄 BOLITAS', 'ramo', 480), { c, W, H } = J;
+    J.jugando = () => estado === 'juega'; J.tapSiempre = true;
+    const CB = ['#E53935', '#FFC300', '#2F80ED', '#FF8AB8', '#9B51E0', '#00C2A8'], TOP = 90, BASE = 420, CX = W / 2;
+    let ganchos, bola, cae, puntos, vidas, estado, muerto = 0, fin = null, flash, nivel;
+    function nuevosGanchos() { ganchos = []; for (let f = 0; f < 4; f++) { const yy = 170 + f * 62, half = 40 + f * 34, n = f + 2; for (let i = 0; i < n; i++) ganchos.push({ x: CX - half + (2 * half) * (n === 1 ? 0.5 : i / (n - 1)), y: yy, col: null }); } }
+    function nuevaBola() { bola = { x: 30, d: 1, col: CB[Math.floor(Math.random() * 6)] }; cae = null; }
+    function empezar() { nuevosGanchos(); nuevaBola(); puntos = 0; vidas = 3; nivel = 0; flash = null; fin = null; estado = 'espera'; }
+    const pintaInfo = () => { const r = recDe('bolitas'); J.info.textContent = `Tocá para soltar la bolita sobre un ganchito libre · Récord: ${r ? r + ' bolitas' : '—'}`; };
+    function soltar() { if (cae || estado !== 'juega') return; cae = { x: bola.x, y: TOP, vy: 0, col: bola.col }; nota(523, 0.05); }
+    function terminar() { estado = 'fin'; muerto = performance.now(); const r = record('bolitas', puntos); fin = { puntos, ...r }; pintaInfo(); if (r.mejor) sube(); else pierde(); }
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 800) empezar(); return; } if (estado === 'espera') { estado = 'juega'; sube(); return; } soltar(); };
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now;
+      if (estado === 'juega') {
+        if (!cae) { const v = 150 + nivel * 45 + puntos * 4; bola.x += bola.d * v * dt; if (bola.x > W - 24) { bola.x = W - 24; bola.d = -1; } if (bola.x < 24) { bola.x = 24; bola.d = 1; } }
+        else { cae.vy += 900 * dt; cae.y += cae.vy * dt;
+          const g = ganchos.find(g => !g.col && Math.abs(g.x - cae.x) < 13 && cae.y >= g.y - 6 && cae.y <= g.y + 14);
+          if (g) { g.col = cae.col; puntos++; nota(880 + (puntos % 5) * 60, 0.1); flash = { col: 'rgba(255,225,77,.18)', v: 0.12 };
+            if (ganchos.every(g2 => g2.col)) { nivel++; sube(); setTimeout(() => { if (estado === 'juega') nuevosGanchos(); }, 400); }
+            nuevaBola(); }
+          else if (cae.y > BASE) { vidas--; pierde(); flash = { col: 'rgba(255,61,127,.3)', v: 0.25 }; nuevaBola(); if (vidas <= 0) terminar(); } } }
+      c.fillStyle = '#0E2246'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 40; i++) { const sx2 = (i * 53 + now / 40) % W, sy2 = (i * 97 + now / 18) % H; c.fillStyle = '#FFFFFF'; c.fillRect(sx2, sy2, 3, 3); }
+      c.fillStyle = '#ECEFF1'; c.fillRect(0, BASE + 10, W, H - BASE);
+      c.fillStyle = '#6D4C41'; c.fillRect(CX - 14, BASE - 20, 28, 32);
+      for (let f = 0; f < 5; f++) { const yy = 130 + f * 62, half = 30 + f * 38; c.fillStyle = INK; c.beginPath(); c.moveTo(CX, yy - 50); c.lineTo(CX + half + 22, yy + 30); c.lineTo(CX - half - 22, yy + 30); c.closePath(); c.fill();
+        c.fillStyle = f % 2 ? '#1E7B34' : '#27963F'; c.beginPath(); c.moveTo(CX, yy - 44); c.lineTo(CX + half + 16, yy + 26); c.lineTo(CX - half - 16, yy + 26); c.closePath(); c.fill(); }
+      c.fillStyle = '#FFC300'; c.fillRect(CX - 10, 72, 20, 8); c.fillRect(CX - 4, 64, 8, 24);
+      for (const g of ganchos) { if (g.col) { c.fillStyle = INK; c.fillRect(g.x - 9, g.y - 2, 18, 18); c.fillStyle = g.col; c.fillRect(g.x - 7, g.y, 14, 14); c.fillStyle = '#FFFFFF'; c.fillRect(g.x - 4, g.y + 2, 4, 4); }
+        else { const pul = Math.floor(now / 300) % 2; c.fillStyle = pul ? AMA : '#FFF3A0'; c.fillRect(g.x - 3, g.y - 4, 6, 6); } }
+      c.fillStyle = '#B0BEC5'; c.fillRect(0, TOP - 30, W, 3);
+      const bb = cae || { x: bola.x, y: TOP, col: bola.col };
+      if (!cae) { c.fillStyle = '#B0BEC5'; c.fillRect(bola.x - 1, TOP - 30, 2, 16); }
+      c.fillStyle = INK; c.fillRect(bb.x - 10, bb.y - 10, 20, 20); c.fillStyle = bb.col; c.fillRect(bb.x - 8, bb.y - 8, 16, 16); c.fillStyle = '#FFFFFF'; c.fillRect(bb.x - 5, bb.y - 6, 5, 5); c.fillStyle = '#FFC300'; c.fillRect(bb.x - 3, bb.y - 14, 6, 4);
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, '🎄 ' + puntos, 12, 19, 12, '#FFFFFF', 'left'); T(c, '♥'.repeat(Math.max(0, vidas)), W - 12, 19, 14, ROSA, 'right');
+      if (flash && (flash.v -= dt) > 0) { c.fillStyle = flash.col; c.fillRect(0, 40, W, H); }
+      if (estado === 'espera') { velo(c, W, H); T(c, 'BOLITAS AL', W / 2, 170, 20, AMA); T(c, 'ARBOLITO', W / 2, 204, 22, AMA); T(c, 'TOCÁ PARA SOLTAR LA BOLITA', W / 2, 250, 8, '#FFFFFF'); T(c, 'JUSTO SOBRE UN GANCHITO', W / 2, 270, 8, '#FFFFFF'); T(c, 'EN PC: BARRA ESPACIADORA', W / 2, 290, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 330, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.puntos + ' BOLITAS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
   /* ---------- LÍNEA DE CONGA: sumá vecinos a la fila sin chocarte. Deslizá para doblar. ---------- */
   function conga() {
     const J = abrir('💃 LÍNEA DE CONGA', 'conga', 480), { c, W, H } = J, m = yo(), gente = vecinos(40, 'conga'), CEL = 30, COLS = 12, FIL = 14, OY = 60;
@@ -819,9 +862,9 @@
   }
 
   const LISTA = { dash: ['⚡', 'Pixel Dash', dash, v => v + ' m'], salto: ['🏙️', 'Salto de manzanas', salto, v => v + ' techos'], carrera: ['🚀', 'Carrera voladora', carrera, v => v + ' m'], buscar: ['🔎', 'Encontrá al pixelito', buscar, v => v + ' encontrados'],
-    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
+    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
   // qué juego le toca a cada acción de los Reels: [juego, variante]. 'baile' es Copiá el baile, que vive en juegos.js
-  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], parque: ['regar'] };
+  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], parque: ['regar'] };
   // cada isla tiene SU juego temático (pedido de George, 29/11/2026): la rutina diaria arma uno nuevo para cada acción nueva, no se reusan los del Arcade
   const juegoDe = act => POR_ACCION[act] || null;
   window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; actual = k; LISTA[k][2](variante); return true; },
