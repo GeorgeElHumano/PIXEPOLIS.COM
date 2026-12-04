@@ -768,6 +768,56 @@
       requestAnimationFrame(loop); })(ant);
   }
 
+  /* ---------- TIJERITAS (día 18, taller de manualidades): seguí la línea punteada con la tijera. Deslizá arriba y abajo. ---------- */
+  function tijeras() {
+    const J = abrir('✂️ TIJERITAS', 'ramo', 480), { c, W, H } = J, SX = 110, PT = 80, PB = 440;
+    J.jugando = () => estado === 'juega';
+    const PAP = ['#FFD6E8', '#D7F5EE', '#FFF3C4', '#E6DAFF'];
+    let mundo, sy, objY, cm, vidas, rasgo, estado, muerto = 0, fin = null, flash, rastro, estrellas, chispas, pap;
+    const lineaY = x => 260 + Math.sin(x / 90) * (40 + Math.min(80, x / 60)) + Math.sin(x / 37 + 1) * Math.min(30, x / 150);
+    function empezar() { mundo = 0; sy = objY = lineaY(SX); cm = 0; vidas = 3; rasgo = 0; flash = null; fin = null; rastro = []; estrellas = []; chispas = []; pap = 0; estado = 'espera'; for (let i = 1; i < 6; i++) estrellas.push({ x: 400 + i * 260, ok: false }); }
+    const pintaInfo = () => { const r = recDe('tijeras'); J.info.textContent = `Deslizá arriba y abajo para cortar justo sobre la línea · Récord: ${r ? r + ' cm' : '—'}`; };
+    function terminar() { estado = 'fin'; muerto = performance.now(); const n = Math.floor(cm), r = record('tijeras', n); fin = { n, ...r }; pintaInfo(); if (r.mejor) sube(); else pierde(); }
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 800) empezar(); return; } if (estado === 'espera') { estado = 'juega'; sube(); } objY = J.pos(e)[1]; };
+    J.cv.onpointermove = e => { if (estado === 'juega' && (e.buttons || e.pointerType !== 'mouse')) objY = J.pos(e)[1]; };
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now;
+      if (estado === 'juega') {
+        if (J.teclas.has('ArrowUp')) objY -= 260 * dt; if (J.teclas.has('ArrowDown')) objY += 260 * dt;
+        objY = Math.max(PT + 10, Math.min(PB - 10, objY)); sy += (objY - sy) * Math.min(1, dt * 14);
+        const v = Math.min(260, 80 + mundo * 0.05); mundo += v * dt;
+        const err = Math.abs(sy - lineaY(mundo + SX));
+        if (err < 14) { cm += v * dt / 10; rasgo = Math.max(0, rasgo - dt); if (Math.random() < 0.3) chispas.push({ x: SX, y: sy, vx: -40 - Math.random() * 60, vy: (Math.random() - 0.5) * 80, v: 0.5, col: ['#FFE14D', '#FF8AB8', '#FFFFFF', '#00C2A8'][Math.floor(Math.random() * 4)] }); }
+        else if (err > 22) { rasgo += dt; if (rasgo > 0.5) { rasgo = 0; vidas--; pierde(); flash = { col: 'rgba(255,61,127,.3)', v: 0.25 }; if (vidas <= 0) terminar(); } }
+        rastro.push({ x: mundo + SX, y: sy, ok: err < 14 }); while (rastro.length && rastro[0].x < mundo - 10) rastro.shift();
+        for (const s2 of estrellas) if (!s2.ok && Math.abs(s2.x - (mundo + SX)) < 10 && Math.abs(lineaY(s2.x) - sy) < 14) { s2.ok = true; cm += 5; nota(988, 0.12); flash = { col: 'rgba(255,225,77,.2)', v: 0.12 }; for (let i = 0; i < 18; i++) chispas.push({ x: SX, y: sy, vx: (Math.random() - 0.5) * 260, vy: (Math.random() - 0.5) * 260, v: 0.7, col: ['#FFE14D', '#FF8AB8', '#FFFFFF'][i % 3] }); }
+        while (estrellas.length && estrellas[0].x < mundo - 20) estrellas.shift();
+        while (estrellas.length < 5) estrellas.push({ x: (estrellas.length ? estrellas[estrellas.length - 1].x : mundo + W) + 200 + Math.random() * 160, ok: false });
+        const np = Math.floor(mundo / 600); if (np !== pap) { pap = np; nota(660, 0.08); }
+      }
+      c.fillStyle = '#A9713B'; c.fillRect(0, 0, W, H); for (let i = 0; i < 12; i++) { c.fillStyle = '#946130'; c.fillRect(0, 48 + i * 38, W, 2); }
+      // hojas de papel que pasan (cada 600 px cambia el color)
+      for (let k = Math.floor(mundo / 600) - 1; k <= Math.floor((mundo + W) / 600) + 1; k++) { const x0 = k * 600 - mundo; c.fillStyle = INK; c.fillRect(x0, PT - 4, 600, PB - PT + 8); c.fillStyle = PAP[((k % 4) + 4) % 4]; c.fillRect(x0 + 3, PT, 594, PB - PT); }
+      // línea punteada a cortar
+      for (let x = 0; x < W; x += 4) { if (Math.floor((x + mundo) / 10) % 2) continue; const y = lineaY(x + mundo); c.fillStyle = '#5B4B8A'; c.fillRect(x, y - 1.5, 4, 3); }
+      // lo ya cortado
+      for (const r of rastro) { const x = r.x - mundo; c.fillStyle = r.ok ? '#FFFFFF' : '#E53935'; c.fillRect(x - 1, r.y - 1.5, 3, 3); }
+      for (const s2 of estrellas) { if (s2.ok) continue; const x = s2.x - mundo, y = lineaY(s2.x), p2 = 1 + 0.15 * Math.sin(now / 150); c.fillStyle = INK; c.fillRect(x - 9 * p2, y - 3 * p2, 18 * p2, 6 * p2); c.fillRect(x - 3 * p2, y - 9 * p2, 6 * p2, 18 * p2); c.fillStyle = '#FFC300'; c.fillRect(x - 7 * p2, y - 2 * p2, 14 * p2, 4 * p2); c.fillRect(x - 2 * p2, y - 7 * p2, 4 * p2, 14 * p2); }
+      for (const ch of chispas) { ch.x += ch.vx * dt; ch.y += ch.vy * dt; ch.v -= dt; c.fillStyle = ch.col; c.fillRect(ch.x - 2, ch.y - 2, 4, 4); } chispas = chispas.filter(ch => ch.v > 0);
+      // la tijera
+      const ab = Math.floor(now / 90) % 2 ? 6 : 2, tx = SX, ty = sy;
+      c.fillStyle = INK; c.fillRect(tx - 2, ty - ab - 3, 26, 4); c.fillRect(tx - 2, ty + ab - 1, 26, 4);
+      c.fillStyle = '#CFD8DC'; c.fillRect(tx, ty - ab - 2, 22, 2); c.fillRect(tx, ty + ab, 22, 2);
+      c.fillStyle = INK; c.fillRect(tx - 22, ty - 14, 18, 12); c.fillRect(tx - 22, ty + 2, 18, 12); c.fillStyle = '#E53935'; c.fillRect(tx - 20, ty - 12, 14, 8); c.fillStyle = '#2F80ED'; c.fillRect(tx - 20, ty + 4, 14, 8);
+      c.fillStyle = '#FFD6E8'; c.fillRect(tx - 16, ty - 10, 6, 4); c.fillRect(tx - 16, ty + 6, 6, 4); c.fillStyle = '#FFC300'; c.fillRect(tx - 3, ty - 2, 4, 4);
+      c.fillStyle = INK; c.fillRect(0, 0, W, 44); c.fillStyle = '#FF3D7F'; c.fillRect(0, 0, W, 40); T(c, '✂️ ' + Math.floor(cm) + ' cm', 12, 21, 12, '#FFFFFF', 'left'); T(c, '♥'.repeat(Math.max(0, vidas)), W - 12, 21, 14, '#FFFFFF', 'right');
+      if (estado === 'juega' && rasgo > 0.05) T(c, '¡OJO, TE SALISTE!', W / 2, 62, 9, '#E53935');
+      if (flash && (flash.v -= dt) > 0) { c.fillStyle = flash.col; c.fillRect(0, 44, W, H); }
+      if (estado === 'espera') { velo(c, W, H); T(c, 'TIJERITAS', W / 2, 180, 24, AMA); T(c, 'DESLIZÁ ARRIBA Y ABAJO', W / 2, 232, 8, '#FFFFFF'); T(c, 'Y CORTÁ JUSTO SOBRE LA LÍNEA', W / 2, 252, 8, '#FFFFFF'); T(c, 'LAS ESTRELLAS DAN +5 CM', W / 2, 272, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 320, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.n + ' CM', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
   /* ---------- LÍNEA DE CONGA: sumá vecinos a la fila sin chocarte. Deslizá para doblar. ---------- */
   function conga() {
     const J = abrir('💃 LÍNEA DE CONGA', 'conga', 480), { c, W, H } = J, m = yo(), gente = vecinos(40, 'conga'), CEL = 30, COLS = 12, FIL = 14, OY = 60;
@@ -862,9 +912,9 @@
   }
 
   const LISTA = { dash: ['⚡', 'Pixel Dash', dash, v => v + ' m'], salto: ['🏙️', 'Salto de manzanas', salto, v => v + ' techos'], carrera: ['🚀', 'Carrera voladora', carrera, v => v + ' m'], buscar: ['🔎', 'Encontrá al pixelito', buscar, v => v + ' encontrados'],
-    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
+    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], tijeras: ['✂️', 'Tijeritas', tijeras, v => v + ' cm'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
   // qué juego le toca a cada acción de los Reels: [juego, variante]. 'baile' es Copiá el baile, que vive en juegos.js
-  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], parque: ['regar'] };
+  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], manualidades: ['tijeras'], parque: ['regar'] };
   // cada isla tiene SU juego temático (pedido de George, 29/11/2026): la rutina diaria arma uno nuevo para cada acción nueva, no se reusan los del Arcade
   const juegoDe = act => POR_ACCION[act] || null;
   window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; actual = k; LISTA[k][2](variante); return true; },

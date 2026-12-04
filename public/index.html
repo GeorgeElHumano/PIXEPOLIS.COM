@@ -1108,6 +1108,16 @@ function decor(c, isla, x, y, w, h, t, e) {
     for (let i = 0; i < 16; i++) { const r = (i * 0.618) % 1, yy = base - th * (1 - r) * 0.92, xx = cx + Math.sin(i * 2.3) * tw * 0.42 * (r * 0.9 + 0.05); if ((i + Math.floor(t / 15)) % 3) F(c, xx - e, yy - e, 2 * e, 2 * e, LC[i % 4]); }
     F(c, cx - 3 * e, base - th - 4 * e, 6 * e, 3 * e, '#FFC300'); F(c, cx - e, base - th - 6 * e, 2 * e, 7 * e, '#FFC300');
     for (let i = 0; i < 12; i++) F(c, x + ((i * 37 + t * 0.3) % w), y + ((i * 53 + t * 0.6) % h), e, e, '#FFFFFF');
+  } else if (a === 'manualidades') {
+    const sx0 = x + 6 * e, sy0 = y + 4 * e, sw = w - 12 * e, sh = h * 0.5, cx = x + w / 2;
+    F(c, sx0, sy0, sw, sh, '#FFD6E8'); for (let i = 0; i < sw / (6 * e); i++) for (let j = 0; j < sh / (6 * e); j++) if ((i + j) % 2) F(c, sx0 + 2 * e + i * 6 * e, sy0 + 2 * e + j * 6 * e, e, e, '#FFB3D1');
+    const bw = Math.min(sw * 0.8, 60 * e); F(c, cx - bw / 2, sy0 + 2 * e, bw, 9 * e, '#00C2A8'); txt(c, '¡HAZLO TÚ MISMO!', cx, sy0 + 6.5 * e, 3 * e, '#FFFFFF');
+    const ty = sy0 + sh - 8 * e; F(c, cx - 14 * e, ty, 28 * e, 3 * e, '#A9713B'); F(c, cx - 12 * e, ty + 3 * e, 2 * e, 5 * e, '#6B3E1A'); F(c, cx + 10 * e, ty + 3 * e, 2 * e, 5 * e, '#6B3E1A');
+    const MC = ['#FFC300', '#FF3D7F', '#9B51E0', '#2F80ED'];
+    for (let i = 0; i < 4; i++) { const fx = cx - 10 * e + i * 6.5 * e, fy = ty - 4 * e - (Math.floor(t / 20 + i) % 2) * e; F(c, fx - 1.5 * e, fy - 0.5 * e, 3 * e, e, MC[i]); F(c, fx - 0.5 * e, fy - 1.5 * e, e, 3 * e, MC[i]); }
+    const kx = sx0 + 6 * e, ky = ty - 6 * e; F(c, kx - 3 * e, ky - 2 * e, 6 * e, 4 * e, '#212121'); F(c, kx + 3 * e, ky - e, 2 * e, 2 * e, '#616161'); F(c, kx - 0.5 * e, ky + 2 * e, e, 6 * e, '#424242'); if (Math.floor(t / 25) % 2) F(c, kx - 2 * e, ky - e, e, e, '#E53935');
+    const rx = sx0 + sw - 6 * e, ry = ty - 7 * e; for (let a2 = 0; a2 < 12; a2++) { const an = a2 * Math.PI / 6; F(c, rx + Math.cos(an) * 3.5 * e - 0.5 * e, ry + Math.sin(an) * 3.5 * e - 0.5 * e, e, e, '#FFFFFF'); } F(c, rx - 0.5 * e, ry + 3.5 * e, e, 5 * e, '#424242');
+    const q = t % 300; if (q < 14) { let yy = y - 10 * e, xx = cx; while (yy < ty - 4 * e) { const nx = cx + ((Math.floor(yy) * 7) % 9 - 4) * e, ny = yy + 6 * e; for (let s2 = 0; s2 < 6; s2++) F(c, xx + (nx - xx) * s2 / 6 - e, yy + (ny - yy) * s2 / 6 - e, 2 * e, 2 * e, (s2 + q) % 3 ? '#FFE14D' : '#FF8AB8'); xx = nx; yy = ny; } }
   } else if (a === 'copa') {
     const fx = x + 6 * e, fy = y + 14 * e, fw = w - 12 * e, fh = h * 0.42;
     for (let i = 0; i < 8; i++) F(c, fx + i * fw / 8, fy, fw / 8, fh, i % 2 ? '#5DB043' : '#6CC24A');
