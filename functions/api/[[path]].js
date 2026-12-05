@@ -906,6 +906,22 @@ export async function onRequest(ctx) {
         if (coins) await acreditar(db, h, coins, 'pack', 'cuenta de prueba (prueba)', 'prueba-cuenta-' + h);
         return json({ ok: true, handle: h, url: r.url, coins });
       }
+      // Regalo de apertura (05/12/2026, pedido de George): 1.000 Pixel Coins, aparte de las 300 de Fundador, para todos los que
+      // reclamaron su pixelito ANTES de que abriera la ciudad. Lo dispara George desde el panel cuando sube el Reel; ref única por persona: no se paga dos veces.
+      if (sub === 'regalo-apertura' && (M === 'GET' || M === 'POST')) {
+        const ab = await db.prepare("SELECT t FROM pushkv WHERE k='px:abierta'").first().catch(() => null), hasta = ab ? ab.t : now();
+        const eleg = (await all("SELECT r.handle FROM reclamos r WHERE r.t <= ? AND NOT EXISTS (SELECT 1 FROM movimientos m WHERE m.ref = 'prueba-cuenta-' || r.handle) ORDER BY r.ord", hasta)).map(r => r.handle);
+        const ya = new Set((await all("SELECT handle FROM movimientos WHERE ref LIKE 'apertura1000-%'")).map(r => r.handle));
+        if (M === 'GET') return json({ apertura: ab ? ab.t : null, elegibles: eleg.length, acreditados: eleg.filter(h => ya.has(h)).length, coins: 1000 });
+        const falta = eleg.filter(h => !ya.has(h)), t = now(); let hechos = 0;
+        for (let i = 0; i < falta.length; i += 40) {
+          const st = [];
+          for (const h of falta.slice(i, i + 40)) st.push(db.prepare('INSERT OR IGNORE INTO movimientos(handle, tipo, coins, detalle, ref, t) VALUES(?,?,?,?,?,?)').bind(h, 'regalo', 1000, 'Regalo por la apertura de Pixépolis', 'apertura1000-' + h, t),
+            db.prepare('INSERT INTO billetera(handle, coins, upd) VALUES(?1, ?2, ?3) ON CONFLICT(handle) DO UPDATE SET coins = coins + ?2, upd = ?3').bind(h, 1000, t));
+          await db.batch(st); hechos += st.length / 2;
+        }
+        return json({ ok: true, nuevos: hechos, elegibles: eleg.length, acreditados: eleg.length });
+      }
       // Pixel Coins de prueba para una cuenta que ya existe (para probar compras): no son ventas (ref prueba-…, fuera de las cuentas de plata)
       if (sub === 'coins-prueba' && M === 'POST') {
         const b = await req.json().catch(() => ({})); const h = handleOf(b.handle || ''), coins = Math.round(+b.coins || 0);
