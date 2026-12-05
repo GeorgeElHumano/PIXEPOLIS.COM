@@ -1915,7 +1915,7 @@ const GL = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3
 const sinTilde = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 // de qué "familia" es un día: si la acción ya tiene escena se usa esa; si es nueva, se adivina por las palabras del nombre
 const ESCENAS = ['piscina', 'olimpica', 'hostal', 'boda', 'conga', 'parque', 'futbol', 'quince', 'americano', 'pareja', 'torre', 'tienda', 'banquete', 'diversiones', 'fiesta', 'copa', 'navidad', 'manualidades'];
-const FAMILIAS = [[/DIVERSION|FERIA|KERMES|CALESITA|PATITO/, 'diversiones'], [/BANQUETE|TEIBOL|MESA|CENA|ALMUERZO|ASADO|COMIDA/, 'banquete'], [/ALBERCA|OLIMPI|NATACI|NADO/, 'olimpica'], [/PILETA|PISCINA|PLAYA|RIO|LAGO/, 'piscina'], [/BODA|CASAMIENTO/, 'boda'], [/CONGA|TREN/, 'conga'], [/PLAZA|PARQUE|PICNIC/, 'parque'], [/AMERICANO|RUGBY/, 'americano'], [/COPA|MUNDIAL|CAMPEONATO|COPA AMERICA/, 'copa'], [/NAVIDAD|ARBOLITO|PESEBRE|PAPA NOEL/, 'navidad'], [/MANUALIDAD|TALLER|ARTESAN|ORIGAMI|PINTA/, 'manualidades'], [/FUTBOL|MUNDIAL|TORNEO|PENAL/, 'futbol'], [/QUINCE|CUMPLE/, 'quince'], [/PAREJA|AMOR|NOVI|CITA/, 'pareja'], [/TORRE|EDIFICIO|RASCACIELO/, 'torre'], [/HOSTAL|HOTEL|CONSTRU|OBRA/, 'hostal'], [/TIENDA|KIOSCO|SUPER|MERCADO|DESPENSA|SHOPPING/, 'tienda'], [/FIESTA|BAILE|DISCO|BOLICHE|CONCIERTO|RECITAL/, 'fiesta']];
+const FAMILIAS = [[/DIVERSION|FERIA|KERMES|CALESITA|PATITO|MONTANA RUSA/, 'diversiones'], [/BANQUETE|TEIBOL|MESA|CENA|ALMUERZO|ASADO|COMIDA/, 'banquete'], [/ALBERCA|OLIMPI|NATACI|NADO/, 'olimpica'], [/PILETA|PISCINA|PLAYA|RIO|LAGO/, 'piscina'], [/BODA|CASAMIENTO/, 'boda'], [/CONGA|TREN/, 'conga'], [/PLAZA|PARQUE|PICNIC/, 'parque'], [/AMERICANO|RUGBY/, 'americano'], [/COPA|MUNDIAL|CAMPEONATO|COPA AMERICA/, 'copa'], [/NAVIDAD|ARBOLITO|PESEBRE|PAPA NOEL/, 'navidad'], [/MANUALIDAD|TALLER|ARTESAN|ORIGAMI|PINTA/, 'manualidades'], [/FUTBOL|MUNDIAL|TORNEO|PENAL/, 'futbol'], [/QUINCE|CUMPLE/, 'quince'], [/PAREJA|AMOR|NOVI|CITA/, 'pareja'], [/TORRE|EDIFICIO|RASCACIELO/, 'torre'], [/HOSTAL|HOTEL|CONSTRU|OBRA/, 'hostal'], [/TIENDA|KIOSCO|SUPER|MERCADO|DESPENSA|SHOPPING/, 'tienda'], [/FIESTA|BAILE|DISCO|BOLICHE|CONCIERTO|RECITAL/, 'fiesta']];
 function familiaDia(is) { if (ESCENAS.includes(is.act)) return is.act; const t = sinTilde(is.act + ' ' + is.label); const f = FAMILIAS.find(([re]) => re.test(t)); return f ? f[1] : ''; }
 function textoCartel(label) { const pal = sinTilde(label).replace(/[^A-Z0-9! ]/g, '').split(' ').filter(w => w.length > 2 || /\d/.test(w)); let t = ''; for (const w of pal) { if ((t + ' ' + w).trim().length > 13) break; t = (t + ' ' + w).trim(); } return t || sinTilde(label).slice(0, 13) || 'PIXELITOS'; }
 function letras(str, x0, y, zTop, p, col) { const out = []; [...str].forEach((ch, ci) => { const g = GL[ch]; if (!g) return; for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (g[r * 3 + q] === '1') out.push([x0 + (ci * 4 + q) * p, y, zTop - (r + 1) * p, p, 0.3, p, col]); }); return out; }
@@ -2007,6 +2007,17 @@ Object.assign(OBJ3, {
   grulla: (t) => { const b = Math.sin(t * 0.08) * 1.5, z = 18 + b, P = '#FF3D7F', P2 = '#E0306B', A = '#FFE14D';
     return [[14, 14, 0, 4, 4, 10, '#B0BEC5'], [8, 8, 10, 16, 16, 2, '#78909C'], [10, 13, z, 12, 6, 6, P], [12, 14.5, z + 6, 8, 3, 3, P2], [20, 14.5, z + 4, 3, 3, 10, P], [21, 14.5, z + 14, 6, 3, 2, P2],
       [6, 14, z + 3, 4, 4, 8, P2], [10, 4, z + 5 - b, 8, 9, 1.2, A], [10, 19, z + 5 - b, 8, 9, 1.2, A], [8, 2, z + 7 - 2 * b, 4, 4, 1, A], [8, 26, z + 7 - 2 * b, 4, 4, 1, A]]; } });
+// isla del día 19 "parque de diversiones": montaña rusa elevada sobre el camino, con carritos que suben y bajan las lomas
+Object.assign(OBJ, { montanaRusa: ['Montaña rusa', -1, 14, 1, 'fx', 'a'] });
+Object.assign(OBJ3, {
+  montanaRusa: (t) => { const L = 224, bp = (u, a1, b1) => (u > a1 && u < b1) ? Math.sin(Math.PI * (u - a1) / (b1 - a1)) ** 2 : 0, hz = u => 14 + 34 * bp(u, 0.15, 0.52) + 18 * bp(u, 0.6, 0.9), o = [];
+    for (let x = 4; x < L - 2; x += 16) o.push([x, 7, 0, 1.6, 1.6, hz(x / L), '#90A4AE']);
+    for (let x = 0; x < L; x += 3) o.push([x, 5, hz(x / L), 3.2, 6, 1.4, '#E53935']);
+    o.push([-4, 3, 0, 8, 10, 18, '#5E35B1'], [L - 4, 3, 0, 8, 10, 18, '#5E35B1']);
+    const C = ['#FFE14D', '#35E0FF', '#FF3D7F', '#27AE60'], u0 = (t / 900) % 1;
+    for (let i = 0; i < 4; i++) { const u = (u0 - i * 0.035 + 1) % 1; if (u < 0.03 || u > 0.97) continue; const x = u * L, z = hz(u) + 1.4;
+      o.push([x - 3.5, 4, z, 7, 8, 4, C[i]], [x - 1.5, 6.5, z + 4, 3, 3, 3, '#FFD3A5'], [x - 1.5, 6.5, z + 7, 3, 3, 1, '#2C2C2A']); }
+    return o; } });
 Object.assign(OBJ, { cartelAd: ['Cartel de publicidad', -1, 5, 1, 'anuncio', 'a'] });
 const adDe = o => window.PXAD ? window.PXAD.para('cartel-' + (o.k || '')) : { marca: 'TU MARCA ACÁ!', color: '#FFE14D', anuncio: false };
 Object.assign(OBJ3, { cartelAd: (t, s, o) => { const a = adDe(o), tx = (sinTilde(a.marca).replace(/[^A-Z0-9! ]/g, '').trim() || 'TU MARCA ACA!').slice(0, 14), p = Math.min(1.7, 70 / (tx.length * 4));
@@ -2037,8 +2048,8 @@ function diaJ(is) { // arma la isla 3D de un día del Reel según su acción
     [[1, 11], [16, 11], [1, 1], [16, 1]].forEach(([x, y]) => put('arbol', x, y)); [[8, 10], [10, 10], [2, 10]].forEach(([x, y]) => put('flores', x, y)); j.marip = 2; }
   else if (a === 'diversiones') { // parque de diversiones: noria, tiro al patito en la pileta, tobogán y kiosco
     put('noria', 2, 2); put('cartelAd', 6, 10, { k: 'dia' + is.day }); put('pileta', 11, 2); put('pato', 11, 5); put('pato', 13, 5); put('kiosco', 14, 8); put('tobogan', 3, 8); put('cartelDia', 6, 5, { txt: 'DIVERSIONES', col: '#FF3D7F' });
-    for (let x = 1; x < 17; x++) put('camino', x, 7); [[5, 9], [9, 9], [13, 10]].forEach(([x, y]) => put('globos', x, y)); [[1, 6], [9, 6], [16, 6], [7, 11], [12, 11]].forEach(([x, y]) => put('farol', x, y));
-    put('expende', 9, 1); put('holo', 16, 1); [[1, 11], [16, 11], [3, 11]].forEach(([x, y]) => put('arbol', x, y)); j.marip = 3; }
+    for (let x = 1; x < 17; x++) put('camino', x, 7); [[5, 9], [9, 9], [13, 10]].forEach(([x, y]) => put('globos', x, y)); [[1, 6], [16, 6], [7, 11], [12, 11]].forEach(([x, y]) => put('farol', x, y));
+    put('expende', 9, 1); put('holo', 16, 1); [[1, 11], [16, 11], [3, 11]].forEach(([x, y]) => put('arbol', x, y)); put('montanaRusa', 2, 6); j.marip = 3; }
   else if (a === 'fiesta') { // fiesta de todos: pista que cambia de color, cabina de DJ, parlantes, bola de espejos, reflectores y guirnaldas
     for (let x = 4; x < 13; x++) for (let y = 4; y < 9; y++) piso(x, y, '', { anim: 1 }); put('cabinaDJ', 7, 2); put('parlante', 5, 2); put('parlante', 11, 2); put('bolaDisco', 8, 9); put('cartelDia', 1, 10, { txt: 'FIESTA', col: '#FF3D7F' });
     [[2, 3], [14, 3], [2, 8], [14, 8]].forEach(([x, y]) => put('reflector', x, y)); put('guirnalda', 1, 1); put('guirnalda', 13, 1); [[3, 5], [14, 6], [10, 10], [13, 10]].forEach(([x, y]) => put('globos', x, y));
