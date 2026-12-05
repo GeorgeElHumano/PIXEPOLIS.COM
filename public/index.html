@@ -332,8 +332,9 @@
     <div class="los">LOS</div>
     <div class="word" id="word"></div>
   </div>
-  <div class="tag">1 seguidor = 1 pixelito<br>Reservá tu lugar en <b>PIXÉPOLIS CLUB</b></div>
+  <div class="tag" id="tagTop">1 seguidor = 1 pixelito<br>Reservá tu lugar en <b>PIXÉPOLIS CLUB</b></div>
   <button type="button" class="a2btn" id="a2open" hidden>📲 AGREGAR A INICIO</button>
+  <a id="abrio" href="/ciudad/" hidden><b>¡PIXÉPOLIS CLUB ABRIÓ!</b><span></span></a>
 
   <section id="vHome" hidden>
     <div class="card" id="loginCard">
@@ -390,7 +391,6 @@
     </div>
   </section>
 
-  <a id="abrio" href="/ciudad/" hidden><b>¡PIXÉPOLIS CLUB ABRIÓ!</b><span></span></a>
   <section id="vMine" hidden>
     <div class="stage">
       <canvas class="scene" id="mineScene" width="400" height="300"></canvas>
@@ -1367,6 +1367,7 @@ function aLaCiudad(s) {
 }
 function cartelCiudad(s) {
   const a = $('abrio'), mio = !!(me && me.claim); a.hidden = !s.abierta;
+  if (s.abierta) $('tagTop').innerHTML = '1 seguidor = 1 pixelito<br>¡Ya abrió <b>PIXÉPOLIS CLUB</b>!';
   a.href = mio ? '/ciudad/' : '#'; a.querySelector('b').textContent = mio ? '🏙️ ENTRÁ A PIXÉPOLIS CLUB' : '¡PIXÉPOLIS CLUB ABRIÓ!';
   a.querySelector('span').textContent = mio ? 'Tu lote te está esperando →' : me ? 'Reclamá tu pixelito y entrás a la ciudad' : 'Entrá con tu cuenta o reclamá tu pixelito para entrar a la ciudad';
   a.onclick = mio ? null : e => { e.preventDefault(); (me ? $('claimBtn') : ($('loginCard') || $('vHome'))).scrollIntoView({ behavior: 'smooth', block: 'center' }); };
