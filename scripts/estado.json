@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 17,
+ "day": 18,
  "groups": [
   {
    "d": 0,
@@ -74,7 +74,7 @@
      "out": false
     },
     {
-     "n": "@joaco32401",
+     "n": "@j0ac0_67",
      "out": false
     },
     {
@@ -86,7 +86,7 @@
      "out": false
     },
     {
-     "n": "@its_ithann22",
+     "n": "@__ithann___",
      "out": false
     },
     {
@@ -903,7 +903,7 @@
     },
     {
      "n": "@its._amelixx",
-     "out": false
+     "out": true
     },
     {
      "n": "@meowhh.zip",
@@ -1850,7 +1850,7 @@
     },
     {
      "n": "@mxiseez_og",
-     "out": false
+     "out": true
     },
     {
      "n": "@bl00mies._",
@@ -2752,7 +2752,7 @@
      "out": false
     },
     {
-     "n": "@puntoyaparte292",
+     "n": "@puntoyaparte004",
      "out": false
     },
     {
@@ -2902,7 +2902,7 @@
     },
     {
      "n": "@ale_.almd",
-     "out": false
+     "out": true
     },
     {
      "n": "@licobun",
@@ -3070,7 +3070,7 @@
      "out": false
     },
     {
-     "n": "@z4rl3th_18",
+     "n": "@s_ignaciaa.184",
      "out": false
     },
     {
@@ -3158,7 +3158,7 @@
      "out": true
     },
     {
-     "n": "@4yan.k0ji",
+     "n": "@xtr4.k0ji",
      "out": false
     },
     {
@@ -3167,7 +3167,7 @@
     },
     {
      "n": "@0_ach.11",
-     "out": false
+     "out": true
     },
     {
      "n": "@ezee.59",
@@ -3505,7 +3505,7 @@
     },
     {
      "n": "@elii_22194",
-     "out": false
+     "out": true
     },
     {
      "n": "@thv.bymichi",
@@ -3954,7 +3954,7 @@
     },
     {
      "n": "@f4nny.444_",
-     "out": false
+     "out": true
     },
     {
      "n": "@amy.schae",
@@ -4206,6 +4206,147 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 18,
+   "a": "manualidades",
+   "label": "taller de manualidades",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@wxwxwx.qqq",
+     "out": false
+    },
+    {
+     "n": "@dawn_dp93",
+     "out": false
+    },
+    {
+     "n": "@el_toxitoo",
+     "out": false
+    },
+    {
+     "n": "@glowaura.oficiall",
+     "out": false
+    },
+    {
+     "n": "@alec_phto",
+     "out": false
+    },
+    {
+     "n": "@mnxxu",
+     "out": false
+    },
+    {
+     "n": "@akki_omty",
+     "out": false
+    },
+    {
+     "n": "@its__paulina15",
+     "out": false
+    },
+    {
+     "n": "@perlitaa0_0",
+     "out": false
+    },
+    {
+     "n": "@james_martinez___",
+     "out": false
+    },
+    {
+     "n": "@rommel.jarex",
+     "out": false
+    },
+    {
+     "n": "@shooufegrimhilde",
+     "out": false
+    },
+    {
+     "n": "@estrellaperonofugaz",
+     "out": false
+    },
+    {
+     "n": "@pinktheguss",
+     "out": false
+    },
+    {
+     "n": "@mxgueel_cr",
+     "out": false
+    },
+    {
+     "n": "@jovs.23_",
+     "out": false
+    },
+    {
+     "n": "@im_destiny_xx",
+     "out": false
+    },
+    {
+     "n": "@_nahu_nm",
+     "out": false
+    },
+    {
+     "n": "@r0tttingg",
+     "out": false
+    },
+    {
+     "n": "@sophiaaktp",
+     "out": false
+    },
+    {
+     "n": "@_min_cs",
+     "out": false
+    },
+    {
+     "n": "@davif_296",
+     "out": false
+    },
+    {
+     "n": "@reb_wca",
+     "out": false
+    },
+    {
+     "n": "@gh.gael_",
+     "out": false
+    },
+    {
+     "n": "@thomas_bordon_xd",
+     "out": false
+    },
+    {
+     "n": "@karole_gana",
+     "out": false
+    },
+    {
+     "n": "@lts._marhy",
+     "out": false
+    },
+    {
+     "n": "@wzz.jules",
+     "out": false
+    },
+    {
+     "n": "@lex__af",
+     "out": false
+    },
+    {
+     "n": "@_miafresita_",
+     "out": false
+    },
+    {
+     "n": "@_karedzz",
+     "out": false
+    },
+    {
+     "n": "@dopad0z",
+     "out": false
+    },
+    {
+     "n": "@mont.es845",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -4404,6 +4545,18 @@
    },
    "act": "navidad",
    "destacado": "@yamm_lpd093939"
+  },
+  {
+   "day": 18,
+   "new": 33,
+   "unfollows": 6,
+   "winner": {
+    "user": "@rommel.jarex",
+    "text": "hagan a aimep3",
+    "likes": 19
+   },
+   "act": "manualidades",
+   "destacado": "@n4nizv"
   }
  ],
  "sorteos": [
@@ -4438,10 +4591,14 @@
   {
    "day": 17,
    "user": "@yamm_lpd093939"
+  },
+  {
+   "day": 18,
+   "user": "@n4nizv"
   }
  ],
  "destacado": {
-  "user": "@yamm_lpd093939",
-  "desde": 17
+  "user": "@n4nizv",
+  "desde": 18
  }
 }
