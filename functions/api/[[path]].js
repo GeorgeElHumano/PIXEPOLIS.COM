@@ -865,10 +865,20 @@ export async function onRequest(ctx) {
         const visitantes = await q(() => all('SELECT de handle, COUNT(*) visitas FROM libro GROUP BY de ORDER BY visitas DESC LIMIT 10'), []);
         const ult = await q(() => all('SELECT handle, de, sticker, regalo, abierto, t FROM libro ORDER BY t DESC LIMIT 25'), []);
         const adornos = await q(() => all('SELECT id, SUM(n) n FROM lote_inv GROUP BY id ORDER BY n DESC LIMIT 12'), []);
+        // entradas a la ciudad (las anota el servidor en vivo cada vez que alguien abre la ciudad)
+        const dHoy = pyDay(), d7d = pyDay(now() - 6 * 864e5), d14d = pyDay(now() - 13 * 864e5);
+        const eHoy = await q(() => one('SELECT COUNT(*) gente, SUM(n) veces FROM ciudad_entradas WHERE dia=?', dHoy), {});
+        const eSem = await q(() => one('SELECT COUNT(DISTINCT handle) gente, SUM(n) veces FROM ciudad_entradas WHERE dia>=?', d7d), {});
+        const eTot = await q(() => one('SELECT COUNT(DISTINCT handle) gente, SUM(n) veces, MIN(dia) desde FROM ciudad_entradas'), {});
+        const eHora = await q(() => one('SELECT COUNT(*) n FROM ciudad_entradas WHERE ultima>=?', now() - 3600e3), {});
+        const eDias = await q(() => all('SELECT dia, COUNT(*) gente, SUM(n) veces FROM ciudad_entradas WHERE dia>=? GROUP BY dia', d14d), []);
+        const eUlt = await q(() => all('SELECT handle, n, ultima FROM ciudad_entradas WHERE dia=? ORDER BY ultima DESC LIMIT 40', dHoy), []);
+        const entradas = { hoy: eHoy.gente || 0, hoyVeces: eHoy.veces || 0, sem: eSem.gente || 0, semVeces: eSem.veces || 0, total: eTot.gente || 0, totalVeces: eTot.veces || 0, desde: eTot.desde || null, ultimaHora: eHora.n || 0,
+          dias: Array.from({ length: 14 }, (_, i) => { const day = pyDay(now() - (13 - i) * 864e5), f = eDias.find(r => r.dia === day); return { day, gente: f ? f.gente : 0, veces: f ? f.veces : 0 }; }), hoyLista: eUlt };
         await pxSchema(db);
         const subs = await one("SELECT COUNT(DISTINCT handle) n FROM pxsub WHERE handle IS NOT NULL");
         const res = await all("SELECT title, body, t, sent, total FROM difusion WHERE tipo='ciudad' ORDER BY id DESC LIMIT 10");
-        return json({ lotes: lot.n || 0, sinCandado: lot.abiertos || 0, visitas: lib.n || 0, visitasHoy: lib.hoy || 0, visitasSem: lib.sem || 0, visitantes: lib.gente || 0, stickers: lib.st || 0, regalos: lib.rg || 0, regalosAbiertos: lib.ab || 0, likes: lk.n || 0, likesHoy: lk.hoy || 0, likesSem: lk.sem || 0, adornos: inv.n || 0, adornosGente: inv.gente || 0, misiones: mis.n || 0, misionesGente: mis.gente || 0, dias, top, topVisitantes: visitantes, ultimas: ult, porAdorno: adornos, resumen: { hora: HORA_RESUMEN, conAvisos: subs.n || 0, log: res } });
+        return json({ lotes: lot.n || 0, sinCandado: lot.abiertos || 0, visitas: lib.n || 0, visitasHoy: lib.hoy || 0, visitasSem: lib.sem || 0, visitantes: lib.gente || 0, stickers: lib.st || 0, regalos: lib.rg || 0, regalosAbiertos: lib.ab || 0, likes: lk.n || 0, likesHoy: lk.hoy || 0, likesSem: lk.sem || 0, adornos: inv.n || 0, adornosGente: inv.gente || 0, misiones: mis.n || 0, misionesGente: mis.gente || 0, dias, top, topVisitantes: visitantes, ultimas: ult, porAdorno: adornos, entradas, resumen: { hora: HORA_RESUMEN, conAvisos: subs.n || 0, log: res } });
       }
       if (sub === 'ciudad/resumen' && M === 'POST') { const r = await resumenCiudad(db, true); return json(r || { gente: 0, sent: 0 }); }
       if (sub === 'pedidos/hecho' && M === 'POST') { const b = await req.json().catch(() => ({})); await db.prepare('UPDATE pedidos SET hecho=? WHERE id=?').bind(b.deshacer ? null : now(), +b.id || 0).run(); return json({ ok: true }); }

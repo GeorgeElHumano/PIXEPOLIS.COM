@@ -18,7 +18,8 @@
    GET  /ciudad?t=TOKEN           todo para abrir la app: días, seguidores y cada pixelito reclamado con su lote
    POST /adorno          {t,id}   comprar un adorno de pago con Pixel Coins
    GET  /avisos?t=TOKEN           novedades de tu lote desde la última vez que miraste (visitas, stickers, regalitos, ❤️)
-   POST /avisos/visto {t}         marcar las novedades como vistas */
+   POST /avisos/visto {t}         marcar las novedades como vistas
+   (cada GET /ciudad anota una entrada en ciudad_entradas: el panel /admin → 🏙️ Ciudad muestra cuánta gente entra) */
 import { AF, AD, EMOS, STICKERS, REGALITOS, MAX_EN_LOTE, MAX_EN_PLAZA, PTS, nivelDe, TOPE_DIA, MIS, diaPy, esHandle, nombreOk, decoOk, terrOk, precioDe } from './reglas.js';
 import FRASES from './frases.json'; // chat de frases: por cada frase, cuántas opciones tiene su hueco (0 = sin hueco)
 
@@ -29,6 +30,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS misiones(handle TEXT NOT NULL, dia TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, cobrada INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(handle, dia, k))`,
   `CREATE TABLE IF NOT EXISTS lote_inv(handle TEXT NOT NULL, id TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(handle, id))`, // adornos comprados
   `CREATE TABLE IF NOT EXISTS avisos_visto(handle TEXT PRIMARY KEY, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS ciudad_entradas(handle TEXT NOT NULL, dia TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, primera INTEGER NOT NULL, ultima INTEGER NOT NULL, PRIMARY KEY(handle, dia))`, // quién entró a la ciudad cada día (para el panel)
   `CREATE TABLE IF NOT EXISTS mision_refs(handle TEXT NOT NULL, dia TEXT NOT NULL, k TEXT NOT NULL, ref TEXT NOT NULL, PRIMARY KEY(handle, dia, k, ref))`,
 ];
 let listo = false, abiertaT = 0, abiertaV = false;
@@ -148,6 +150,7 @@ export default {
       if (p[0] === 'ciudad' && req.method === 'GET') { // lo que la app pide al abrir. También es la puerta: sin permiso no hay ciudad
         const h = await yo(); if (!h) return json({ error: 'cerrado' }, 401);
         if (!(await reclamado(db, h))) return json({ error: 'reclamo' }, 403);
+        if (h !== (env.ADMIN || '@georgeelhumano')) { const ah = Date.now(); await db.prepare('INSERT INTO ciudad_entradas(handle, dia, n, primera, ultima) VALUES(?1,?2,1,?3,?3) ON CONFLICT(handle, dia) DO UPDATE SET n = n + 1, ultima = ?3').bind(h, diaPy(ah), ah).run().catch(() => {}); } // entradas para el panel (George no cuenta)
         const mios = (await db.prepare('SELECT handle FROM lote_likes WHERE de=?').bind(h).all()).results.map(r => r.handle);
         return json({ yo: h, misLikes: mios, cuenta: await cuentaDe(db, h), ...(await ciudad(env, db)) });
       }

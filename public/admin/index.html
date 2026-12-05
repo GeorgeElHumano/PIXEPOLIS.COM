@@ -252,6 +252,16 @@ const V = {
     const cuando = t => { const d = new Date(t); return d.toLocaleDateString('es', { day: 'numeric', month: 'numeric' }) + ' ' + d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); };
     setTimeout(() => { const b = $('bResCiu'); if (b) b.onclick = async () => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Tocá otra vez para mandarlo ahora'; return; } b.disabled = true; try { const x = await api('POST', 'ciudad/resumen'); b.textContent = x.gente ? `Listo: ${x.gente} ${x.gente === 1 ? 'persona' : 'personas'} con novedades, llegó a ${x.sent} ${x.sent === 1 ? 'dispositivo' : 'dispositivos'}` : 'Nadie tiene novedades nuevas'; } catch (e) { b.textContent = 'No se pudo mandar'; } }; }, 0);
     return `<div class="card"><h2>ESTADO</h2><p>${est ? (est.abierto ? '🟢 <b>Abierta para todos</b>' : `🔒 <b>Cerrada</b> · entrás vos y ${est.invitados} ${est.invitados === 1 ? 'invitado' : 'invitados'} a probar`) : '⚠️ El servidor en vivo no responde'} · <a href="/secretpixel/">Entrar a la ciudad</a></p></div>
+    ${(() => { const e = r.entradas || { hoy: 0, hoyVeces: 0, sem: 0, semVeces: 0, total: 0, totalVeces: 0, ultimaHora: 0, dias: [], hoyLista: [] }, mx = Math.max(1, ...e.dias.map(d => d.gente));
+      return `<div class="card"><h2>GENTE QUE ENTRA A LA CIUDAD</h2>
+      <div class="kpis">
+        <div class="kpi g"><span>Entraron hoy</span><b>${n(e.hoy)}</b><em>${n(e.hoyVeces)} ${e.hoyVeces === 1 ? 'entrada' : 'entradas'} · ${n(e.ultimaHora)} en la última hora</em></div>
+        <div class="kpi b"><span>Últimos 7 días</span><b>${n(e.sem)}</b><em>${n(e.semVeces)} ${e.semVeces === 1 ? 'entrada' : 'entradas'}</em></div>
+        <div class="kpi y"><span>Desde la apertura</span><b>${n(e.total)}</b><em>${n(e.totalVeces)} ${e.totalVeces === 1 ? 'entrada' : 'entradas'}${e.desde ? ' · desde el ' + dia(e.desde) : ''}</em></div>
+      </div>
+      <p class="muted">Personas distintas con su pixelito reclamado que abrieron la ciudad (vos no contás). Se cuenta desde el 5/12.</p>
+      <table><tr><th>Día</th><th>Personas</th><th class="n">Entradas</th></tr>${e.dias.slice().reverse().map(d => `<tr><td>${dia(d.day)}</td><td><span style="display:inline-block;height:10px;min-width:2px;width:${Math.round(d.gente / mx * 120)}px;background:var(--grn);border-radius:3px;vertical-align:middle"></span> <b>${n(d.gente)}</b></td><td class="n">${n(d.veces)}</td></tr>`).join('')}</table>
+      <h2 style="margin-top:14px">QUIÉN ENTRÓ HOY</h2>${e.hoyLista.length ? `<table>${e.hoyLista.map(x => `<tr><td><b>${esc(x.handle)}</b></td><td>${cuando(x.ultima)}</td><td class="n">${n(x.n)} ${x.n === 1 ? 'vez' : 'veces'}</td></tr>`).join('')}</table>` : '<div class="empty">Hoy todavía no entró nadie.</div>'}</div>`; })()}
     <div class="kpis">
       <div class="kpi b"><span>Lotes armados</span><b>${n(r.lotes)}</b><em>${n(r.sinCandado)} sin candado</em></div>
       <div class="kpi y"><span>Visitas hoy</span><b>${n(r.visitasHoy)}</b><em>${n(r.visitasSem)} en 7 días · ${n(r.visitas)} en total</em></div>
