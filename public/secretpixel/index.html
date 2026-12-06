@@ -115,6 +115,9 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #lat button { width:44px; padding:0; font-size:18px; box-shadow:2px 2px 0 var(--ink); position:relative; }
 #bReg.av { background:var(--yel); }
 #bAvi.av { background:var(--yel); }
+.jlis { max-height:52vh; overflow:auto; text-align:left; } .jlis h3 { font:700 13px Inter, sans-serif; margin:12px 0 6px; }
+.jfila { display:flex; align-items:center; gap:10px; width:100%; padding:7px 8px; margin:0 0 6px; text-align:left; box-shadow:2px 2px 0 var(--ink); }
+.jfila .je { font-size:22px; } .jfila .jt { flex:1; display:flex; flex-direction:column; } .jfila .jt b { font-size:14px; } .jfila .jt small { font-size:11px; color:#555; font-weight:500; } .jfila .jr { font-size:12px; font-weight:700; color:#0A8F4D; white-space:nowrap; }
 #bOnl::after { content:attr(data-n); position:absolute; right:-7px; top:-7px; min-width:18px; height:18px; padding:0 3px; box-sizing:border-box; border-radius:9px; background:#27AE60; color:#fff; border:2px solid var(--ink); font:700 10px/14px Inter, sans-serif; text-align:center; }
 #bOnl:not([data-n])::after, #bOnl[data-n=""]::after { display:none; }
 .onl h3 { font:700 13px Inter, sans-serif; margin:12px 0 4px; } .onl .f { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 0; border-bottom:1px solid #eee; font:600 14px Inter, sans-serif; }
@@ -241,7 +244,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 <div id="rot" hidden><button data-r="-1" aria-label="Girar a la izquierda">◀</button><button data-r="0" aria-label="Vista del centro">●</button><button data-r="1" aria-label="Girar a la derecha">▶</button></div>
 <div id="joy" hidden><i></i></div>
 <button id="act" hidden><b>A</b><small id="actLbl">Saltar</small></button>
-<div id="lat"><button id="bBus" aria-label="Lotes de jugadores y de los días">🔎</button><button id="bPlaza" aria-label="Ir a la sala de Arcade">🕹️</button><button id="bReel" aria-label="Reel de hoy">🎬</button><button id="bRopa" aria-label="Mi armario">👕</button><button id="bReg" aria-label="Regalos y misiones">🎁</button><button id="bAvi" aria-label="Avisos de tu lote">🔔</button><button id="bOnl" aria-label="Quién está en línea">👥</button><button id="bLuz" aria-label="Día y noche"></button><button id="bSon" aria-label="Música" aria-pressed="false">🔇</button></div>
+<div id="lat"><button id="bBus" aria-label="Lotes de jugadores y de los días">🔎</button><button id="bPlaza" aria-label="Todos los juegos">🕹️</button><button id="bReel" aria-label="Reel de hoy">🎬</button><button id="bRopa" aria-label="Mi armario">👕</button><button id="bReg" aria-label="Regalos y misiones">🎁</button><button id="bAvi" aria-label="Avisos de tu lote">🔔</button><button id="bOnl" aria-label="Quién está en línea">👥</button><button id="bLuz" aria-label="Día y noche"></button><button id="bSon" aria-label="Música" aria-pressed="false">🔇</button></div>
 <div id="juegosCard" hidden><button type="button" data-juego="baile"><small id="jrBaile"></small></button><button type="button" data-juego="memoria"><small id="jrMem"></small></button><p id="jLock"></p></div>
 <div id="juego" hidden><div class="jhead"><button type="button" id="jX" aria-label="Cerrar">✕</button><b id="jTit"></b></div><div id="jBody"></div></div>
 <button id="bChat" hidden aria-label="Chat de frases">💬</button><button id="bEmo" hidden aria-label="Emotes">😀</button><button id="bBaile" hidden aria-label="Bailes">💃</button><button id="bTiro" hidden aria-label="Tirar un globito">🎈</button><div id="emos" hidden></div>
@@ -2321,7 +2324,7 @@ let hud = '';
 function reloj(now) {
   const p = (now % CICLO) / 1000, auto = p < 90 ? 0 : p < 100 ? (p - 90) / 10 : p < 140 ? 1 : 1 - (p - 140) / 10, dest = modoLuz === 'auto' ? auto : modoLuz === 'noche' ? 1 : 0;
   NOCHE += (dest - NOCHE) * 0.05; if (Math.abs(dest - NOCHE) < 0.005) NOCHE = dest;
-  const k = modo + (!$('joy').hidden ? 'j' : ''); if (k !== hud) { hud = k; $('bBus').hidden = modo !== 'mapa'; $('bPlaza').hidden = modo !== 'mapa'; $('bReel').hidden = modo !== 'mapa'; $('bEmo').hidden = $('joy').hidden; $('bChat').hidden = $('joy').hidden; $('bBaile').hidden = $('joy').hidden; $('bTiro').hidden = $('joy').hidden; if ($('joy').hidden) $('emos').hidden = true; }
+  const k = modo + (!$('joy').hidden ? 'j' : ''); if (k !== hud) { hud = k; $('bBus').hidden = modo !== 'mapa'; $('bReel').hidden = modo !== 'mapa'; $('bEmo').hidden = $('joy').hidden; $('bChat').hidden = $('joy').hidden; $('bBaile').hidden = $('joy').hidden; $('bTiro').hidden = $('joy').hidden; if ($('joy').hidden) $('emos').hidden = true; }
   NET.tick(now); musicaAlDia(); tutPaso(now);
 }
 function cieloNoche(t) { if (NOCHE < 0.01) return; c.fillStyle = `rgba(6,8,30,${0.55 * NOCHE})`; c.fillRect(0, 0, W, H); c.fillStyle = `rgba(255,255,255,${NOCHE})`;
@@ -2895,7 +2898,16 @@ function jugar(cual) { $('modal').hidden = true; if (window.juegos2 && window.ju
 function menuJuegos() { const nuevos = (window.juegos2 ? window.juegos2.lista : []).map(j => [j.k, j.e, j.n, window.juegos2.record(j.k)]), todos = nuevos.concat([['baile', '🕺', 'Copiá el baile', ($('jrBaile').textContent || '').replace(/^.*?: /, '') || '—'], ['memoria', '🃏', 'Memoria', ($('jrMem').textContent || '').replace(/^.*?: /, '') || '—']]);
   modal(`<h2>ARCADE</h2><p class="mut">Solo para divertirse: no dan coins. Todos tienen música 🎵</p><div class="lista">${todos.map(([k, e, n, r]) => `<button data-jg="${k}"><span><b>${e} ${n}</b><small>Récord: ${escH(String(r))}</small></span><em>▶</em></button>`).join('')}</div><div data-anuncio="ciudad-arcade"></div><button class="big" data-x>Cerrar</button>`);
   $('mbox').querySelectorAll('[data-jg]').forEach(b => b.onclick = () => jugar(b.dataset.jg)); }
-$('bPlaza').onclick = irArcade;
+/* 06/12: el 🕹️ del menú abre la lista de TODOS los juegos: los del Arcade y el de cada isla (con tu récord). Arriba, ir a la sala de Arcade */
+function menuJuegos() { const J = window.juegos2; if (!J) return toast('Los juegos no cargaron. Probá de nuevo en un rato.');
+  const dias = ISLAS.filter(i => i.tipo === 'reel').sort((a, b) => b.is.day - a.is.day).map(i => [i, J.deAccion(i.is.act, i.is.label)]).filter(([, d]) => d);
+  const fila = (k, v, e, n, sub) => `<button class="jfila" data-jk="${k}" data-jv="${v || ''}"><span class="je">${e}</span><span class="jt"><b>${escH(n)}</b><small>${escH(sub)}</small></span><span class="jr">${escH(J.record(k))}</span></button>`;
+  modal(`<h2>🕹️ JUEGOS</h2><button class="big" id="jArc" style="margin-bottom:8px">🏛️ Ir a la sala de Arcade</button><div class="jlis">
+    <h3>Juegos de cada isla · ${dias.length}</h3>${dias.map(([i, d]) => fila(d.k, d.variante, d.e, d.n, `Día ${i.is.day} · ${i.is.label}`)).join('')}
+    ${(() => { const deIsla = new Set(dias.map(([, d]) => d.k)), arc = J.lista.filter(g => !deIsla.has(g.k)); return arc.length ? `<h3>Más juegos del Arcade · ${arc.length}</h3>` + arc.map(g => fila(g.k, '', g.e, g.n, 'Arcade')).join('') : ''; })()}</div><button class="big" data-x style="margin-top:8px">Cerrar</button>`);
+  $('jArc').onclick = () => { $('modal').hidden = true; if (modo !== 'mapa') { volver(); setTimeout(() => { if (modo !== 'mapa') volver(); setTimeout(irArcade, 700); }, 400); } else irArcade(); };
+  $('mbox').querySelectorAll('[data-jk]').forEach(b => b.onclick = () => { const k = b.dataset.jk, v = b.dataset.jv || undefined; if (k === 'baile') return jugar('baile'); $('modal').hidden = true; if (!J.abrir(k, v)) jugar(k); }); }
+$('bPlaza').onclick = menuJuegos;
 // en la ciudad de verdad: botón para volver a pixepolis.com (Mi pixelito, ropa, tienda) sin que te mande de vuelta a la ciudad
 if (VIVO) { const b = document.createElement('button'); b.id = 'bSitio'; b.textContent = '👾'; b.setAttribute('aria-label', 'Mi pixelito, ropa y tienda'); b.onclick = () => { location.href = '/?mi=1'; }; $('lat').prepend(b); }
 $('bRopa').onclick = () => armarioMio();
@@ -3068,7 +3080,7 @@ CASAS.push('Palacio Leyenda'); CASA_NIVEL.push(6);
    y volver a ver desde 🎁. No da coins. */
 const TUT = [
   { t: 'Esta es Pixépolis: cada lote es de un vecino. Arrastrá para moverte y pellizcá para acercarte.', mapa: true, ini: () => ({ x: cam.x, y: cam.y, z: cam.z }), ok: s => Math.hypot(cam.x - s.x, cam.y - s.y) * cam.z > 50 || Math.abs(cam.z - s.z) > 0.04 },
-  { t: 'Tocá 🕹️: te lleva directo a la sala de Arcade de la Plaza Central, donde están los juegos.', mapa: true, foco: 'bPlaza', ok: () => modo === 'isla' && actual && actual.tipo === 'plaza' && dentro },
+  { t: 'Tocá 🕹️: ahí están todos los juegos, los del Arcade y el de cada isla, con tu récord.', mapa: true, foco: 'bPlaza', ok: () => !$('modal').hidden && $('mbox').textContent.includes('JUEGOS') },
   { t: 'Tocá 🏠 Mi lote para ir al tuyo.', mapa: true, foco: 'miIsla', ok: () => modo === 'isla' && actual && actual.j === yo },
   { t: 'Mové a tu pixelito con el joystick, o tocá el lugar adonde querés ir. En compu: teclas W A S D.', foco: 'joy', ini: () => yoP && ({ x: yoP.x, y: yoP.y }), ok: s => yoP && Math.hypot(yoP.x - s.x, yoP.y - s.y) > 2.5 },
   { t: 'Arrastrá con un dedo hacia un costado para girar la vista. Si no gira, probá para el otro lado.', ini: () => ({ a: ang }), ok: s => Math.abs(ang - s.a) > 0.25 },
