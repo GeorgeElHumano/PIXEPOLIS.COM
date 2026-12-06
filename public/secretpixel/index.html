@@ -127,6 +127,11 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #bReg.av::after { content:''; position:absolute; right:-5px; top:-5px; width:12px; height:12px; border-radius:50%; background:var(--pink); border:2px solid var(--ink); }
 #bEmo { position:fixed; right:38px; bottom:calc(194px + env(safe-area-inset-bottom)); width:44px; padding:0; font-size:20px; border-radius:50%; z-index:4; }
 #bChat { position:fixed; right:38px; bottom:calc(246px + env(safe-area-inset-bottom)); width:44px; padding:0; font-size:20px; border-radius:50%; z-index:4; }
+#bBaile { position:fixed; right:38px; bottom:calc(298px + env(safe-area-inset-bottom)); width:44px; padding:0; font-size:20px; border-radius:50%; z-index:4; }
+#bTiro { position:fixed; right:38px; bottom:calc(350px + env(safe-area-inset-bottom)); width:44px; padding:0; font-size:20px; border-radius:50%; z-index:4; background:#B3E5FC; }
+.bai { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:10px 0; }
+.bai button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; font-size:11px; line-height:1.15; box-shadow:2px 2px 0 var(--ink); }
+.bai button span { font-size:22px; } .bai button b { font-size:11px; } .bai button small { font-size:10px; color:#555; } .bai button.lock { background:#EEE; } .bai button.ya { background:var(--yel); }
 .frases button em { font-style:normal; font-weight:700; font-size:11px; background:var(--ink); color:#fff; border-radius:999px; padding:2px 7px; margin-left:6px; }
 .frases { max-height:34vh; overflow:auto; }
 .chatlog { max-height:18vh; overflow:auto; }
@@ -239,7 +244,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 <div id="lat"><button id="bBus" aria-label="Lotes de jugadores y de los días">🔎</button><button id="bPlaza" aria-label="Ir a la sala de Arcade">🕹️</button><button id="bReel" aria-label="Reel de hoy">🎬</button><button id="bRopa" aria-label="Mi armario">👕</button><button id="bReg" aria-label="Regalos y misiones">🎁</button><button id="bAvi" aria-label="Avisos de tu lote">🔔</button><button id="bOnl" aria-label="Quién está en línea">👥</button><button id="bLuz" aria-label="Día y noche"></button><button id="bSon" aria-label="Música" aria-pressed="false">🔇</button></div>
 <div id="juegosCard" hidden><button type="button" data-juego="baile"><small id="jrBaile"></small></button><button type="button" data-juego="memoria"><small id="jrMem"></small></button><p id="jLock"></p></div>
 <div id="juego" hidden><div class="jhead"><button type="button" id="jX" aria-label="Cerrar">✕</button><b id="jTit"></b></div><div id="jBody"></div></div>
-<button id="bChat" hidden aria-label="Chat de frases">💬</button><button id="bEmo" hidden aria-label="Emotes">😀</button><div id="emos" hidden></div>
+<button id="bChat" hidden aria-label="Chat de frases">💬</button><button id="bEmo" hidden aria-label="Emotes">😀</button><button id="bBaile" hidden aria-label="Bailes">💃</button><button id="bTiro" hidden aria-label="Tirar un globito">🎈</button><div id="emos" hidden></div>
 <div id="zoom"><button id="zMas" aria-label="Acercar">＋</button><button id="zMenos" aria-label="Alejar">－</button></div>
 <div id="tut" hidden role="status" aria-live="polite"><p id="tutN"></p><p id="tutT"></p><div class="tutB"><button id="tutS">Saltar</button><button id="tutO" class="y">Siguiente</button></div></div>
 <div id="hint">Arrastrá para moverte · pellizcá para zoom · tocá un lote</div>
@@ -1667,6 +1672,7 @@ function cabeza(L, acc, cx, menton, u) { const S = sprite(L, acc, u, 'fb'); K3.d
 function actor(L, acc, px, py, u, now, o = {}) {
   const A = { flip: o.flip, back: o.back, blink: Math.floor(now / 2600) % 4 === 0 && now % 2600 < 140 }; let jy = 0;
   if (o.jump && now - o.jump < 520) { jy = Math.sin((now - o.jump) / 520 * Math.PI) * 9 * u; A.up = true; }
+  let bz = null; if (o.baile != null && !o.swim && !o.walk && !o.suelo && BAILES[o.baile]) { bz = BAILES[o.baile][3](performance.now(), u); if (bz.dx) px += bz.dx; if (bz.jy) jy = Math.max(jy, bz.jy); } // los bailes van con el reloj de todos: si dos bailan lo mismo, van sincronizados
   if (o.swim) {
     const bob = Math.round(Math.sin(now / 300) * u), br = Math.floor(now / 330) % 4;
     for (const r of [0, 0.5]) { const ph = (now / 1300 + r) % 1; K3.strokeStyle = `rgba(255,255,255,${0.7 * (1 - ph)})`; K3.lineWidth = 2; K3.beginPath(); K3.ellipse(px, py, (7 + ph * 8) * u, (2.2 + ph * 2.5) * u, 0, 0, 7); K3.stroke(); }
@@ -1680,6 +1686,7 @@ function actor(L, acc, px, py, u, now, o = {}) {
   else if (o.crouch) A.body = 4 * u;
   else if (!A.up) A.head = Math.sin(now / 520) > 0.55 ? 1 : 0;   // respira
   if (o.wave && !A.up) { A.wv = true; A.wdx = Math.round(Math.sin(now / 110) * u); }
+  if (bz && bz.A) Object.assign(A, bz.A);
   rig(L, acc, px, py - jy, u, A);
 }
 
@@ -1695,6 +1702,9 @@ function dibujarPart(P, now) {
     else if (p.kind === 'splash') { K3.fillStyle = '#E1F5FE'; K3.fillRect(Math.round(sx), Math.round(sy), 3, 3); }
     else if (p.kind === 'spark') { K3.fillStyle = a < 0.5 ? '#FFFFFF' : '#FFE14D'; K3.fillRect(Math.round(sx), Math.round(sy), 3, 3); }
     else if (p.kind === 'heart') bmp(BMP.heart, sx, sy, 2, '#FF3D7F');
+    else if (p.kind === 'agua') { K3.fillStyle = a < 0.4 ? '#FFFFFF' : '#4FC3F7'; K3.fillRect(Math.round(sx), Math.round(sy), 4, 4); }
+    else if (p.kind === 'nieve') { K3.fillStyle = '#FFFFFF'; K3.fillRect(Math.round(sx), Math.round(sy), 4, 4); K3.fillStyle = '#B3E5FC'; K3.fillRect(Math.round(sx) + 1, Math.round(sy) + 1, 2, 2); }
+    else if (p.kind === 'confeti') { K3.fillStyle = ['#FF3D7F', '#FFE14D', '#35E0FF', '#7CFF6B', '#9B51E0'][Math.floor(Math.abs(p.vx * 997 + p.vy * 31)) % 5]; K3.fillRect(Math.round(sx), Math.round(sy), 4, 3); }
     else if (p.kind === 'note') bmp(BMP.note, sx + Math.sin(a * 6) * 4, sy, 2, '#14121F');
     else if (p.kind === 'z') { const s = 2 + Math.round(a * 2); bmp(BMP.z, sx + a * 10 + s, sy + s, s, '#14121F'); bmp(BMP.z, sx + a * 10, sy, s, '#FFFFFF'); }
   }
@@ -1847,11 +1857,12 @@ function dibujar3D(t, now) {
     const [, , w, d] = OBJ[o.id];
     cosas.push({ k: kObj(o) + 0.01, f: () => { const [px, py] = pr(o.x + w / 2 + Math.sin(now / 900) * 0.5, o.y + d / 2, zObj(o) + 1.8 / 16); actorS(yo.L, yo.acc, px, py, u, now, { swim: true }); vos(px, py - 22 * u * sc); } });
   } else {
+    if (yoP.baile != null && yoP.pose !== 'parado') { yoP.baile = null; if (NET.baile) NET.baile(-1); } // caminar corta el baile
     const hop = yoP.hop && now - yoP.hop < 220 ? Math.sin((now - yoP.hop) / 220 * Math.PI) * 0.35 : 0;
     if (yoP.pose === 'camina') { const [qx, qy] = pr(yoP.tx + 0.5, yoP.ty + 0.5), [ax, ay] = pr(yoP.x + 0.5, yoP.y + 0.5); if (Math.abs(qx - ax) > 2) yoP.flip = qx < ax; const dx = qx - ax, dy = qy - ay; if (Math.hypot(dx, dy) > 5) { if (dy < -Math.abs(dx) * 0.45) yoP.back = true; else if (dy > -Math.abs(dx) * 0.2) yoP.back = false; } } // de espaldas mientras se aleja; al frenar se queda mirando para donde iba
     else if (yoP.pose !== 'parado') yoP.back = false;
     cosas.push({ k: P.yr(yoP.x + 0.5, yoP.y + 0.5) + 0.002, f: () => { const [px, py] = pr(yoP.x + 0.5, yoP.y + 0.5, enAgua ? ZA : yoP.zc + hop); yoP._s = [px, py];
-      actorS(yo.L, yo.acc, px, py, u, now, { walk: yoP.pose === 'camina', back: yoP.back, flip: yoP.flip, swim: enAgua, crouch: yoP.pose === 'agachado', jump: yoP.emote, suelo: yoP.pose === 'suelo', bebe: yoP.pose === 'suelo' && yoP.bebe && (now - t0) % 3000 > 2200 });
+      actorS(yo.L, yo.acc, px, py, u, now, { walk: yoP.pose === 'camina', back: yoP.back, flip: yoP.flip, swim: enAgua, crouch: yoP.pose === 'agachado', jump: yoP.emote, baile: yoP.baile, suelo: yoP.pose === 'suelo', bebe: yoP.pose === 'suelo' && yoP.bebe && (now - t0) % 3000 > 2200 });
       vos(px, py - (enAgua ? 22 : 33) * u * sc); } });
   }
   extras3D(P, t, now, cosas, { actorS, zT, u, sc });
@@ -2310,7 +2321,7 @@ let hud = '';
 function reloj(now) {
   const p = (now % CICLO) / 1000, auto = p < 90 ? 0 : p < 100 ? (p - 90) / 10 : p < 140 ? 1 : 1 - (p - 140) / 10, dest = modoLuz === 'auto' ? auto : modoLuz === 'noche' ? 1 : 0;
   NOCHE += (dest - NOCHE) * 0.05; if (Math.abs(dest - NOCHE) < 0.005) NOCHE = dest;
-  const k = modo + (!$('joy').hidden ? 'j' : ''); if (k !== hud) { hud = k; $('bBus').hidden = modo !== 'mapa'; $('bPlaza').hidden = modo !== 'mapa'; $('bReel').hidden = modo !== 'mapa'; $('bEmo').hidden = $('joy').hidden; $('bChat').hidden = $('joy').hidden; if ($('joy').hidden) $('emos').hidden = true; }
+  const k = modo + (!$('joy').hidden ? 'j' : ''); if (k !== hud) { hud = k; $('bBus').hidden = modo !== 'mapa'; $('bPlaza').hidden = modo !== 'mapa'; $('bReel').hidden = modo !== 'mapa'; $('bEmo').hidden = $('joy').hidden; $('bChat').hidden = $('joy').hidden; $('bBaile').hidden = $('joy').hidden; $('bTiro').hidden = $('joy').hidden; if ($('joy').hidden) $('emos').hidden = true; }
   NET.tick(now); musicaAlDia(); tutPaso(now);
 }
 function cieloNoche(t) { if (NOCHE < 0.01) return; c.fillStyle = `rgba(6,8,30,${0.55 * NOCHE})`; c.fillRect(0, 0, W, H); c.fillStyle = `rgba(255,255,255,${NOCHE})`;
@@ -2450,8 +2461,8 @@ $('bLuz').onclick = () => { modoLuz = modoLuz === 'auto' ? 'noche' : modoLuz ===
 pintarLuz();
 
 /* ---------- regalo diario y misiones: 2 a 5 Pixel Coins cada una, tope de 15 por día ---------- */
-const TOPE_DIA = 15;
-const MIS = [['reg', '🎁 Regalo de hoy', 1, 3], ['visita', '🚶 Visitá 3 lotes de vecinos', 3, 3], ['like', '❤️ Dejá 2 corazones', 2, 3], ['usar', '🎮 Usá 5 objetos', 5, 2], ['saludo', '👋 Saludá con un emote', 1, 2], ['deco', '🏗️ Poné 1 adorno en tu lote', 1, 2]];
+const TOPE_DIA = 17;
+const MIS = [['reg', '🎁 Regalo de hoy', 1, 3], ['visita', '🚶 Visitá 3 lotes de vecinos', 3, 3], ['like', '❤️ Dejá 2 corazones', 2, 3], ['usar', '🎮 Usá 5 objetos', 5, 2], ['saludo', '👋 Saludá con un emote', 1, 2], ['deco', '🏗️ Poné 1 adorno en tu lote', 1, 2], ['acierto', '🎈 Pegale a 3 vecinos con un globito', 3, 2]];
 const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 let M = store.get('mis', null);
 function misHoy() { if (!M || M.d !== hoy()) { M = { d: hoy(), n: { reg: 1 }, v: [], l: [], cob: {} }; store.set('mis', M); } return M; }
@@ -2464,6 +2475,7 @@ function mision(tipo, x) {
   const m = misHoy(), def = MIS.find(q => q[0] === tipo); if (!def || m.cob[tipo]) return; const antes = m.n[tipo] || 0;
   if (tipo === 'visita') { if (m.v.includes(x)) return; m.v.push(x); m.n.visita = m.v.length; }
   else if (tipo === 'like') { if (m.l.includes(x)) return; m.l.push(x); m.n.like = m.l.length; }
+  else if (tipo === 'acierto') { m.a = m.a || []; if (m.a.includes(x)) return; m.a.push(x); m.n.acierto = m.a.length; }
   else m.n[tipo] = antes + 1;
   if (VIVO && (tipo === 'usar' || tipo === 'deco')) vivo('misiones/evento', 'POST', { tipo });
   store.set('mis', m); if (antes < def[2] && m.n[tipo] >= def[2]) { toast('✅ Misión lista: tocá 🎁 para cobrar ' + def[3] + ' Pixel Coins', 2600); nota(784, 0.1); setTimeout(() => nota(1047, 0.14), 110); } pintarRegalo();
@@ -2547,6 +2559,7 @@ const NET = { sim: true, otros: [], lote: null, t: 0,
     this.otros = Array.from({ length: n }, (_, k) => { const q = pool[Math.floor(r() * pool.length)], x = 3 + Math.floor(r() * (AF.cols - 6)), y = (i.tipo === 'plaza' ? 9 : 8) + Math.floor(r() * (AF.rows - 10)); return { q, x, y, tx: x, ty: y, sig: 1500 + k * 900, flip: false }; }).filter((v, k, a) => a.findIndex(w => w.q === v.q) === k);
     if (this.otros.length) setTimeout(() => { if (this.lote === i && modo === 'isla') toast(`🟢 ${this.otros.length === 1 ? 'Hay 1 vecino' : 'Hay ' + this.otros.length + ' vecinos'} ${i.tipo === 'plaza' ? 'en la plaza' : 'de visita'} (simulado en el prototipo)`, 2600); }, 2900); },
   salir() { this.lote = null; this.otros = []; },
+  baile() {}, tiro() {},
   mover() {}, // en el servidor real: avisa mi posición unas veces por segundo
   chat(f, o) { decir(yo.h, f, o); const v = this.otros[0], resp = FRASES.map((q, i) => q[0] === 'Responder' ? i : -1).filter(i => i >= 0); if (v) setTimeout(() => this.otros.includes(v) && decir(v.q.h, resp[Math.floor(Math.random() * resp.length)], 0), 1300); }, // en el prototipo contesta un vecino simulado
   emote(e) { if (!yoP) return; if (e !== '⬆️') { burbuja(e, yoP.x, yoP.y); mision('saludo'); nota(700, 0.07); } const v = this.otros.slice().sort((a, b) => Math.hypot(a.x - yoP.x, a.y - yoP.y) - Math.hypot(b.x - yoP.x, b.y - yoP.y))[0]; if (v && e !== '⬆️') setTimeout(() => { if (this.otros.includes(v)) { burbuja(EMOS[Math.floor(Math.random() * 3)], v.x, v.y); v.salta = performance.now(); } }, 700); },
@@ -2561,8 +2574,10 @@ function NetWS(url) {
     entrar(i) { this.salir(); this.lote = i; CHATLOG.length = 0; DICE.clear(); this.conectar(); },
     conectar() { const i = this.lote; if (!i) return; const sala = i.tipo === 'plaza' ? 'plaza' : i.tipo === 'reel' ? 'dia-' + i.is.day : i.j.h;
       try { ws = new WebSocket(`${url}/ws/${encodeURIComponent(sala)}?t=${encodeURIComponent(TOK())}`); } catch (e) { return; }
-      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } const de = h => this.otros.find(v => v.q.h === h), nuevo = (h, x, y, z) => { const q = JUG.find(j => j.h === h); if (q && q !== yo && !de(h)) this.otros.push({ q, x, y, z: z || 0, tx: x, ty: y, sig: 1e12, flip: false }); };
-        if (m.t === 'hola') { reint = 0; zAnt = -1; this.otros = []; (m.otros || []).forEach(o => nuevo(...o)); }
+      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } const de = h => this.otros.find(v => v.q.h === h), nuevo = (h, x, y, z, d) => { const q = JUG.find(j => j.h === h); if (q && q !== yo && !de(h)) this.otros.push({ q, x, y, z: z || 0, tx: x, ty: y, sig: 1e12, flip: false, baile: d >= 0 ? d : null }); };
+        if (m.t === 'hola') { reint = 0; zAnt = -1; this.otros = []; (m.otros || []).forEach(o => nuevo(...o)); if (yoP && yoP.baile != null) setTimeout(() => this.baile(yoP.baile), 300); }
+        else if (m.t === 'd') { const v = de(m.h); if (v) v.baile = m.d >= 0 ? m.d : null; }
+        else if (m.t === 'b') { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) tiroVer(v.x, v.y, m.x, m.y, m.hit); }
         else if (m.t === 'in') nuevo(m.h, m.x, m.y, m.z);
         else if (m.t === 'out') this.otros = this.otros.filter(v => v.q.h !== m.h);
         else if (m.t === 'm') { const v = de(m.h); if (v) { const z = m.z || 0; if (z !== v.z) { v.z = z; v.x = m.x; v.y = m.y; } v.tx = m.x; v.ty = m.y; } } // al cambiar de piso aparece directo en su lugar
@@ -2573,6 +2588,8 @@ function NetWS(url) {
     mover(x, y) { const t = performance.now(), z = zonaYo(); if (ws && ws.readyState === 1 && (t - ult > 150 || z !== zAnt)) { ult = t; zAnt = z; ws.send(JSON.stringify({ t: 'm', x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, z })); } },
     emote(e) { if (!yoP) return; const n = EMOS.indexOf(e); if (e !== '⬆️') { burbuja(e, yoP.x, yoP.y); mision('saludo'); nota(700, 0.07); } if (n >= 0 && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'e', e: n })); },
     chat(f, o) { decir(yo.h, f, o); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'c', f, o })); },
+    baile(d) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'd', d })); },
+    tiro(x, y) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'b', x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 })); },
     tick(now) { if (modo !== 'isla') { if (modo === 'mapa' && this.lote) this.salir(); return; } const dt = Math.min(60, now - (this.t || now)); this.t = now; if (yoP && this.lote) this.mover(yoP.x, yoP.y);
       for (const v of this.otros) { const dx = v.tx - v.x, dy = v.ty - v.y, d = Math.hypot(dx, dy), sp = dt * 0.004; v.anda = d > sp; if (v.anda) { v.x += dx / d * sp; v.y += dy / d * sp; if (Math.abs(dx) > 0.05) v.dx = dx; } else { v.x = v.tx; v.y = v.ty; } } } };
 }
@@ -2588,14 +2605,85 @@ function extras3D(P, t, now, cosas, K) { // los otros pixelitos del lote
   const zn = zonaYo(); // solo se ven los que están en el mismo lugar: afuera, planta baja o habitación
   { const ah = performance.now(), dib = (h, x, y, ag) => { const d = DICE.get(h); if (!d || ah - d.t > 4500) return; cosas.push({ k: 1e9, f: () => { const z = dentro ? 0 : K.zT(x, y), [px, py] = P.pr(x + 0.5, y + 0.5, z); globo(d.s, px, py - 44 * K.u * K.sc, K.sc); } }); };
     if (yoP) dib(yo.h, yoP.x, yoP.y); NET.otros.forEach(v => (v.z || 0) === zn && dib(v.q.h, v.x, v.y)); }
+  tiros3D(P, cosas, K, zn);
   NET.otros.filter(v => (v.z || 0) === zn).forEach((v, n) => cosas.push({ k: P.yr(v.x + 0.5, v.y + 0.5) + 0.002, f: () => { const z = dentro ? 0 : K.zT(v.x, v.y), ag = z < -0.4, [px, py] = P.pr(v.x + 0.5, v.y + 0.5, ag ? ZA : z), [qx] = P.pr(v.tx + 0.5, v.ty + 0.5); if (v.anda && Math.abs(qx - px) > 2) v.flip = qx < px;
-    K.actorS(v.q.L, v.q.acc, px, py, K.u, now + n * 410, { walk: v.anda, flip: v.flip, swim: ag, jump: v.salta });
+    K.actorS(v.q.L, v.q.acc, px, py, K.u, now + n * 410, { walk: v.anda, flip: v.flip, swim: ag, jump: v.salta, baile: v.anda ? null : v.baile });
     strokeTxt(v.q.h, px, py - (ag ? 22 : 34) * K.u * K.sc, Math.max(6, 3.4 * K.sc), '#FFFFFF', 2.5); } }));
 }
 $('emos').innerHTML = EMOS.map(e => `<button data-e="${e}" aria-label="Emote ${e}">${e}</button>`).join('');
 $('emos').querySelectorAll('[data-e]').forEach(b => b.onclick = () => { NET.emote(b.dataset.e); $('emos').hidden = true; });
 $('bEmo').onclick = () => { $('emos').hidden = !$('emos').hidden; };
 $('bChat').onclick = () => chat();
+
+/* ---------- BAILES (06/12): 16 bailes propios, los 4 primeros gratis y 12 en la tienda. Viaja solo el número ----------
+   cada uno: [nombre, emoji, precio en Pixel Coins, (t, u) => { A: cambios del rig, jy: salto, dx: corrimiento }] */
+const BAILES = [
+  ['Palmas', '👏', 0, (t, u) => { const p = Math.floor(t / 220) % 2; return { A: { up: p === 0, body: p ? u : 0 } }; }],
+  ['Saltito', '🐇', 0, (t, u) => { const q = (t % 520) / 520; return { jy: Math.sin(q * Math.PI) * 7 * u, A: { up: q < 0.5 } }; }],
+  ['Vueltita', '🌀', 0, (t, u) => { const p = Math.floor(t / 180) % 4; return { A: { flip: p % 2 === 1, back: p === 2, body: p % 2 ? -u : 0 } }; }],
+  ['Hola hola', '🙌', 0, (t, u) => ({ A: { wv: true, wdx: Math.round(Math.sin(t / 90) * u), flip: Math.floor(t / 700) % 2 === 1 }, dx: Math.sin(t / 350) * 2 * u })],
+  ['El robot', '🤖', 200, (t, u) => { const p = Math.floor(t / 250) % 4; return { A: { arm: [[-2 * u, 0], [0, -2 * u], [2 * u, 0], [0, 2 * u]][p], leg: [p === 1 ? -u : 0, p === 3 ? -u : 0], head: p % 2 } }; }],
+  ['Caminata lunar', '🌙', 200, (t, u) => { const q = (t % 1600) / 1600, ph = Math.floor(t / 120) % 4; return { A: { flip: true, leg: [ph === 0 ? -2 * u : 0, ph === 2 ? -2 * u : 0] }, dx: (q < 0.5 ? q : 1 - q) * 14 * u - 3.5 * u }; }],
+  ['El trencito', '🚂', 200, (t, u) => { const ph = Math.floor(t / 150) % 4; return { A: { leg: [ph === 0 ? -2 * u : 0, ph === 2 ? -2 * u : 0], arm: [u, u] }, dx: Math.sin(t / 300) * 4 * u }; }],
+  ['Pogo', '🤘', 200, (t, u) => { const q = (t % 380) / 380; return { jy: Math.sin(q * Math.PI) * 10 * u, A: { up: true } }; }],
+  ['La ola', '🌊', 200, (t, u) => { const p = Math.floor(t / 160) % 4; return { A: { arm: [[-3 * u, 0], [0, 0], [0, -3 * u], [0, 0]][p], body: [0, -u, 0, -u][p], head: p % 2 } }; }],
+  ['Cumbia', '🎶', 200, (t, u) => { const p = Math.floor(t / 240) % 4; return { A: { leg: [p === 0 ? -u : 0, p === 2 ? -u : 0], wv: p < 2, wdx: 0 }, dx: Math.sin(t / 240 * Math.PI / 2) * 2 * u }; }],
+  ['Galopa', '💃', 300, (t, u) => { const p = Math.floor(t / 200) % 4; return { A: { flip: p >= 2, up: p % 2 === 0, leg: [p % 2 ? -2 * u : 0, p % 2 ? 0 : -2 * u] }, dx: (p >= 2 ? -1 : 1) * 2 * u }; }],
+  ['Molinete', '🎡', 300, (t, u) => { const p = Math.floor(t / 110) % 4; return { A: { flip: p % 2 === 1, up: p < 2 }, jy: p === 0 ? 2 * u : 0 }; }],
+  ['El gusano', '🐛', 300, (t, u) => { const p = Math.floor(t / 200) % 3; return { A: { body: [4 * u, 2 * u, 0][p], head: p % 2 }, jy: p === 2 ? 3 * u : 0 }; }],
+  ['Disco', '🪩', 300, (t, u) => { const p = Math.floor(t / 400) % 2; return { A: { wv: true, wdx: -2 * u, flip: p === 1, body: Math.floor(t / 200) % 2 ? -u : 0 } }; }],
+  ['Estrella', '⭐', 500, (t, u) => { const q = (t % 700) / 700, arr = q > 0.15 && q < 0.85; return { jy: Math.sin(q * Math.PI) * 12 * u, A: { up: arr, leg: arr ? [-2 * u, -2 * u] : [0, 0] } }; }],
+  ['Festejo de gol', '⚽', 500, (t, u) => { const p = Math.floor(t / 110) % 4, q = (t % 1400) / 1400; return { A: { up: q > 0.6, leg: [p === 0 ? -2 * u : 0, p === 2 ? -2 * u : 0], body: p % 2 ? 0 : -u }, jy: q > 0.6 ? Math.sin((q - 0.6) / 0.4 * Math.PI) * 10 * u : 0 }; }],
+];
+const misBailes = () => new Set(VIVO ? (CUENTA.bailes || []) : store.get('bailes', []));
+function bailes() {
+  if (!yoP || modo !== 'isla') return toast('Entrá a un lote, a un día o a la plaza para bailar 💃');
+  const mios = misBailes();
+  modal(`<h2>💃 BAILES</h2><p class="mut">Tocá uno para bailar. Se corta cuando caminás. Si dos o más bailan lo mismo, se sincronizan y salen notas 🎶</p><div class="bai">${BAILES.map(([n, e, p], i) => { const tengo = !p || mios.has(i); return `<button data-bai="${i}" class="${yoP.baile === i ? 'ya' : tengo ? '' : 'lock'}"><span>${e}</span><b>${n}</b><small>${yoP.baile === i ? 'Bailando' : tengo ? (p ? 'Tuyo' : 'Gratis') : '🪙 ' + p}</small></button>`; }).join('')}</div>
+    ${yoP.baile != null ? '<button class="big" id="baiStop">Dejar de bailar</button>' : ''}<p class="mut">Tenés 🪙 ${coins}</p><button class="big" data-x>Cerrar</button>`);
+  if ($('baiStop')) $('baiStop').onclick = () => { yoP.baile = null; NET.baile(-1); $('modal').hidden = true; };
+  $('mbox').querySelectorAll('[data-bai]').forEach(b => b.onclick = () => { const i = +b.dataset.bai, [n, e, p] = BAILES[i];
+    if (!p || mios.has(i)) { yoP.baile = i; NET.baile(i); $('modal').hidden = true; nota(660, 0.08); return; }
+    if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para ${n}`);
+    if (!b.dataset.ok) { b.dataset.ok = 1; b.querySelector('small').textContent = '¿Comprar?'; return; }
+    b.disabled = true;
+    const listo = () => { toast(`¡Compraste ${e} ${n}!`); yoP.baile = i; NET.baile(i); $('modal').hidden = true; nota(784, 0.1); setTimeout(() => nota(1047, 0.14), 110); };
+    if (!VIVO) { coins -= p; store.set('coins', coins); store.set('bailes', [...mios, i]); listo(); return; }
+    vivo('baile', 'POST', { id: i }).then(r => { if (r.error) { b.disabled = false; return toast(r.error === 'coins' ? 'No te alcanzan las Pixel Coins' : r.error === 'ya' ? 'Ya lo tenés' : 'No se pudo comprar. Probá de nuevo.'); }
+      coins = r.coins; CUENTA.coins = r.coins; CUENTA.bailes = r.bailes || [...mios, i]; if ($('coins')) $('coins').textContent = coins; listo(); }); }); }
+$('bBaile').onclick = bailes;
+
+/* ---------- TIRAR (06/12): globitos de agua en casi todos lados, bolas de nieve en Navidad y confeti en la plaza y las fiestas ---------- */
+const TIROS = { agua: ['🎈', 'agua', '💦', '#35A7FF'], nieve: ['❄️', 'nieve', '🥶', '#FFFFFF'], confeti: ['🎊', 'confeti', '🎉', '#FF3D7F'] };
+function tiroTipo() { const i = actual; if (!i) return 'agua'; if (i.tipo === 'plaza') return 'confeti'; if (i.tipo === 'reel') { const a = i.is.act; if (a === 'navidad') return 'nieve'; if (['fiesta', 'quince', 'boda', 'banda', 'diversiones', 'pareja'].includes(a)) return 'confeti'; } return 'agua'; }
+let PROY = [], tiroUlt = 0;
+function tiroVer(x0, y0, x1, y1, hit) { PROY.push({ x0, y0, x1, y1, t0: performance.now(), tipo: tiroTipo(), hit }); }
+function tirar() {
+  if (!yoP || modo !== 'isla') return; const a = performance.now(); if (a - tiroUlt < 850) return; tiroUlt = a; const zn = zonaYo(), G = grilla();
+  const c0 = NET.otros.filter(v => (v.z || 0) === zn).map(v => [v, Math.hypot(v.x - yoP.x, v.y - yoP.y)]).filter(([, d]) => d < 8).sort((p, q) => p[1] - q[1])[0];
+  let tx, ty; if (c0) { tx = c0[0].x; ty = c0[0].y; } else { tx = yoP.x + (yoP.flip ? -3.5 : 3.5); ty = yoP.y + (yoP.back ? -3.5 : 1.5); }
+  tx = Math.max(0, Math.min(G.cols - 1, tx)); ty = Math.max(0, Math.min(G.rows - 1, ty)); if (c0) yoP.flip = c0[0].x < yoP.x;
+  PROY.push({ x0: yoP.x, y0: yoP.y, x1: tx, y1: ty, t0: a, tipo: tiroTipo(), hit: c0 ? c0[0].q.h : null, mio: true }); NET.tiro(tx, ty); nota(520, 0.05);
+  if (c0) { const h = c0[0].q.h; setTimeout(() => mision('acierto', h), 650); } }
+$('bTiro').onclick = tirar;
+function tiros3D(P, cosas, K, zn) { const ah = performance.now(), D = 650, S = P.S;
+  const t = tiroTipo(); if ($('bTiro').textContent !== TIROS[t][0]) { $('bTiro').textContent = TIROS[t][0]; $('bTiro').style.background = t === 'agua' ? '#B3E5FC' : t === 'nieve' ? '#FFFFFF' : '#FFE14D'; }
+  PROY = PROY.filter(p => { const q = (ah - p.t0) / D, T = TIROS[p.tipo];
+    if (q >= 1) { const z = dentro ? 0 : K.zT(Math.round(p.x1), Math.round(p.y1)); emitir(T[1], p.x1 + 0.5, p.y1 + 0.5, z + 0.4, 16, { v: 1.8, vz: 1.4, life: 650 }); nota(p.tipo === 'confeti' ? 880 : 300, 0.05);
+      if (p.hit) { const v = NET.otros.find(o => o.q.h === p.hit); if (v) { v.salta = ah; burbuja(T[2], v.x, v.y); } else if (p.hit === yo.h && yoP) { yoP.emote = ah; burbuja(T[2], yoP.x, yoP.y); } }
+      return false; }
+    const x = p.x0 + (p.x1 - p.x0) * q, y = p.y0 + (p.y1 - p.y0) * q, z0 = dentro ? 0 : K.zT(Math.round(x), Math.round(y)), z = z0 + 1.3 + Math.sin(q * Math.PI) * 2.4;
+    cosas.push({ k: P.yr(x + 0.5, y + 0.5) + 0.004, f: () => { const [sx, sy] = P.pr(x + 0.5, y + 0.5, z), r = Math.max(3, S * 0.16);
+      if (p.tipo === 'confeti') { for (let k = 0; k < 6; k++) { K3.fillStyle = ['#FF3D7F', '#FFE14D', '#35E0FF', '#7CFF6B', '#9B51E0', '#FFFFFF'][k]; K3.fillRect(Math.round(sx + Math.cos(k + q * 9) * r), Math.round(sy + Math.sin(k * 2 + q * 7) * r), Math.ceil(r * 0.6), Math.ceil(r * 0.5)); } }
+      else { K3.fillStyle = '#14121F'; K3.fillRect(Math.round(sx - r - 1), Math.round(sy - r - 1), Math.round(r * 2 + 2), Math.round(r * 2 + 2)); K3.fillStyle = T[3]; K3.fillRect(Math.round(sx - r), Math.round(sy - r), Math.round(r * 2), Math.round(r * 2)); K3.fillStyle = '#FFFFFF'; K3.fillRect(Math.round(sx - r * 0.6), Math.round(sy - r * 0.6), Math.ceil(r * 0.6), Math.ceil(r * 0.6));
+        if (p.tipo === 'agua') { K3.fillStyle = '#14121F'; K3.fillRect(Math.round(sx - 1), Math.round(sy - r - 4), 2, 4); } } } });
+    return true; });
+  // bailes en grupo: si dos o más bailan lo mismo, salen notas musicales
+  const cnt = {}; if (yoP && yoP.baile != null) cnt[yoP.baile] = 1; NET.otros.forEach(v => { if ((v.z || 0) === zn && !v.anda && v.baile != null) cnt[v.baile] = (cnt[v.baile] || 0) + 1; });
+  const nota3 = (x, y, d) => { if (cnt[d] >= 2 && Math.random() < 0.05) emitir('note', x + 0.5, y + 0.5, (dentro ? 0 : K.zT(Math.round(x), Math.round(y))) + 2.4, 1, { v: 0.4, vz: 0.9, life: 1100 }); if (d === 14 && Math.random() < 0.08) emitir('spark', x + 0.5, y + 0.5, (dentro ? 0 : K.zT(Math.round(x), Math.round(y))) + 1.6, 2, { v: 1, vz: 0.8, life: 500 }); };
+  if (yoP && yoP.baile != null) nota3(yoP.x, yoP.y, yoP.baile); NET.otros.forEach(v => { if ((v.z || 0) === zn && !v.anda && v.baile != null) nota3(v.x, v.y, v.baile); });
+}
+
 
 /* ---------- casa de dos pisos: abajo la sala, arriba la habitación (con candado) ---------- */
 OBJ.escalera = ['Escalera', -1, 2, 1, 'subir', 'c'];
