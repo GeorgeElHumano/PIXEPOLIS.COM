@@ -1326,7 +1326,7 @@ function dibujarIsla(t, now) {
     const f = () => { const B = P.box(o); drawObj(o.id, B.x, B.y, B.T, t, st(o)); }; lug.includes('s') ? f() : cosas.push({ z: P.dz(o), f }); });
   if (i.tipo === 'jug' && i.j !== yo) { const sal = Math.floor(now / 380) % 2, fx0 = Math.floor(G.cols / 2), fy0 = Math.floor(G.rows / 2) - (dentro ? 0 : 1), [ux, uy] = P.pt(fx0, fy0);
     cosas.push({ z: P.dc(fx0, fy0), f: () => { dibujarPix(i.j.L, i.j.acc, ux, uy, u, 'parado', now, { arms: sal ? 'up' : '' }); if (Math.floor(now / 2400) % 3 === 0) strokeTxt('¡HOLA! 👋', ux, uy - 34 * u, Math.max(8, u * 3.2), '#FFFFFF', 3); } }); }
-  if (i.tipo === 'reel') JUG.filter(j => j.isla === i.is.day).slice(0, 4).forEach((j, k) => cosas.push({ z: 3, f: () => dibujarPix(j.L, j.acc, gx + (1.5 + k * 3) * T, gy + 3 * T, Math.max(1, u - 1), 'parado', now, { arms: Math.floor(now / 500 + k) % 2 ? 'up' : '' }) }));
+  if (i.tipo === 'reel' && !VIVO) JUG.filter(j => j.isla === i.is.day).slice(0, 4).forEach((j, k) => cosas.push({ z: 3, f: () => dibujarPix(j.L, j.acc, gx + (1.5 + k * 3) * T, gy + 3 * T, Math.max(1, u - 1), 'parado', now, { arms: Math.floor(now / 500 + k) % 2 ? 'up' : '' }) }));
   const bob = yoP.pose === 'camina' ? Math.abs(Math.sin(now / 90)) * u * 1.2 : 0;
   cosas.push({ z: yoP.obj ? P.dz(yoP.obj) + (yoP.obj.pc ? 0.5 : 0.01) : P.dc(yoP.x, yoP.y), f: () => {
     const o = yoP.obj;
@@ -1814,8 +1814,8 @@ function dibujar3D(t, now) {
   /* ---------- objetos ---------- */
   for (const o of deco) { const [, , w, d, , lug] = OBJ[o.id]; if (lug.includes('s')) continue;
     cosas.push({ k: lug === 'p' ? -1e6 : kObj(o), f: () => { const z0 = zObj(o); if (T && w * d > 1) { let mn = 9; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) mn = Math.min(mn, tz(T, o.x + a, o.y + b)); if (mn < z0 - 0.01) caja(P, o.x + 0.03, o.y + 0.03, mn, w - 0.06, d - 0.06, z0 - mn, '#9E9E9E'); } dibujarObj3(P, o, t, z0); } }); }
-  /* ---------- el dueño saluda ---------- */
-  if (j.reel) j.npcs.forEach((n, idx) => { cosas.push({ k: P.yr(n.x + 0.5, n.y + 0.5) + (n.swim ? 1.2 : 0.002), f: () => { const zz = n.swim ? 0.12 : zT(n.x, n.y), [ux, uy] = pr(n.x + 0.5, n.y + 0.5, zz), fase = Math.floor(now / 1700 + idx * 0.7) % 3;
+  /* ---------- el dueño saluda (solo en el prototipo: en la ciudad de verdad se ve únicamente a la gente conectada, 06/12) ---------- */
+  if (VIVO) {} else if (j.reel) j.npcs.forEach((n, idx) => { cosas.push({ k: P.yr(n.x + 0.5, n.y + 0.5) + (n.swim ? 1.2 : 0.002), f: () => { const zz = n.swim ? 0.12 : zT(n.x, n.y), [ux, uy] = pr(n.x + 0.5, n.y + 0.5, zz), fase = Math.floor(now / 1700 + idx * 0.7) % 3;
       actorS(n.q.L, n.q.acc, ux, uy, u, now + idx * 370, { swim: n.swim, wave: fase === 0, jump: fase === 1 ? now - ((now + idx * 370) % 1700) % 600 : 0 });
       strokeTxt(n.q.h, ux, uy - (n.swim ? 22 : 34) * u * sc, Math.max(6, 3.4 * sc), '#FFFFFF', 2.5); } }); });
   else if (j !== yo && !j.plaza) { const fx0 = Math.floor(G.cols / 2), fy0 = Math.floor(G.rows / 2) - (dentro ? 0 : 1);
