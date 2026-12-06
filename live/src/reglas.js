@@ -65,3 +65,34 @@ export function terrOk(T) {
 
 // precio de un adorno que se compra con Pixel Coins (0 = no se vende: es gratis, de nivel o especial)
 export const precioDe = id => (CAT[id] && CAT[id][0] > 0 && !NIVREQ[id] && id !== 'casa') ? CAT[id][0] : 0;
+
+/* ---------- chat libre (06/12/2026) ----------
+   chatOk(texto) → { s } si se puede mandar, o { r } con el motivo si no. Se revisa en el servidor: lo que diga el teléfono no cuenta.
+   Bloquea: insultos y cosas feas (aunque estén con puntos, espacios, números o letras repetidas), links, mails, @, teléfonos
+   y cualquier intento de pasar a hablar afuera del juego o de pedir datos personales (lo más importante si hay chicos). */
+export const CHAT_MAX = 80;
+const AFUERA = ['instagram', 'insta', 'ig', 'whatsapp', 'whatsap', 'wsp', 'wpp', 'wasap', 'guasap', 'telegram', 'discord', 'snapchat', 'snap', 'tiktok', 'facebook', 'face', 'messenger', 'kik', 'skype', 'twitter', 'onlyfans', 'privado', 'priv', 'dm', 'md', 'numero', 'telefono', 'celular', 'cel', 'tel', 'direccion', 'gmail', 'hotmail', 'mail', 'email', 'correo', 'link', 'url', 'www', 'http', 'https', 'com'];
+const DATOS = [/donde\s+viv/, /de\s+donde\s+sos/, /que\s+edad/, /cuantos\s+anos/, /tu\s+edad/, /how\s+old/, /where\s+do\s+you\s+live/, /pasame\s+tu/, /pasa\s+tu/, /dame\s+tu/, /manda(me)?\s+(una\s+)?foto/, /foto\s+tuya/, /tu\s+foto/, /tu\s+cara/, /send\s+pic/, /a\s+que\s+colegio/, /que\s+colegio/, /tu\s+escuela/, /tu\s+colegio/, /vivis\s+sol/, /estas\s+sol[oa]/, /tus\s+papas/, /no\s+le\s+digas/, /es\s+un\s+secreto/, /nuestro\s+secreto/, /tengo\s+\w+\s+anos/, /mi\s+edad/, /vivo\s+en/, /encontrarnos/, /vernos\s+en/, /juntarnos/];
+const MALAS = LARGAS.concat(['sexual', 'desnud', 'nude', 'nudes', 'pack', 'garch', 'chingad', 'pendej', 'cabron', 'mamon', 'verg', 'culer', 'joto', 'negr', 'sudac', 'judi', 'kill', 'rape', 'nigg', 'fag', 'whore', 'slut', 'cunt', 'bastard', 'motherf', 'retard', 'suicid', 'matate', 'matarte', 'cortarte', 'morite']);
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/0/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[4@]/g, 'a').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/8/g, 'b').replace(/9/g, 'g');
+const sinRep = s => s.replace(/(.)\1+/g, '$1'); // puuuuta → puta
+export function chatOk(raw) {
+  let s = String(raw || '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
+  if (!s) return { r: 'vacio' };
+  if (s.length > CHAT_MAX) return { r: 'largo' };
+  if (!/^[\p{L}\p{N}\p{Emoji_Presentation}\p{Extended_Pictographic}\p{Emoji_Component} ¿?¡!.,;:'"()\-+*=%&~^_<>#/@$|]+$/u.test(s)) return { r: 'raro' };
+  if (/(?!\p{Script=Latin})\p{L}/u.test(s)) return { r: 'raro' }; // solo letras latinas (así no se esquiva el filtro con letras parecidas de otros alfabetos)
+  if ((s.match(/\d/g) || []).length >= 5) return { r: 'numeros' }; // teléfonos y códigos
+  if (/@|https?:|www\.|\.(com|net|org|py|ar|mx|co|es|me|ly|gg|io|app|link|xyz|tv)\b|\b[a-z0-9-]+\s*(\.|punto|dot)\s*(com|net|org|py)\b/i.test(s)) return { r: 'link' };
+  const n = norm(s), pal = n.split(/[^a-z]+/).filter(Boolean), palR = pal.map(sinRep);
+  // letras sueltas separadas ("p u t a", "p.u.t.a") se juntan para revisarlas
+  const sueltas = []; let run = ''; for (const p of pal) { if (p.length === 1) run += p; else { if (run.length > 2) sueltas.push(run, sinRep(run)); run = ''; } } if (run.length > 2) sueltas.push(run, sinRep(run));
+  const todas = [...new Set([...pal, ...palR, ...sueltas])];
+  if (todas.some(p => AFUERA.includes(p))) return { r: 'afuera' };
+  const plano = palR.join(' ');
+  if (DATOS.some(re => re.test(plano) || re.test(pal.join(' ')))) return { r: 'datos' };
+  if (todas.some(p => MALAS.some(m => p.startsWith(m)) || CORTAS.includes(p))) return { r: 'feo' };
+  if (/(.)\1{7,}/.test(s)) return { r: 'spam' };
+  if (s.length > 12 && s.replace(/[^\p{L}]/gu, '').length > 8 && s === s.toUpperCase() && /\p{Lu}/u.test(s)) s = s[0] + s.slice(1).toLowerCase(); // sin gritar todo en mayúsculas
+  return { s };
+}

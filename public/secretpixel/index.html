@@ -137,7 +137,12 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 .bai button span { font-size:22px; } .bai button b { font-size:11px; } .bai button small { font-size:10px; color:#555; } .bai button.lock { background:#EEE; } .bai button.ya { background:var(--yel); }
 .frases button em { font-style:normal; font-weight:700; font-size:11px; background:var(--ink); color:#fff; border-radius:999px; padding:2px 7px; margin-left:6px; }
 .frases { max-height:34vh; overflow:auto; }
-.chatlog { max-height:18vh; overflow:auto; }
+.chatlog { max-height:22vh; overflow:auto; }
+.chatlog li span { flex:1; min-width:0; text-align:left; } .chatlog b { display:block; font-size:12px; } .chatlog small { display:block; word-break:break-word; font-size:14px; }
+.chatlog .mini { flex:none; width:auto; min-height:0; padding:4px 7px; font-size:13px; margin-left:4px; background:transparent; border:1.5px solid var(--line, #ccd); border-radius:9px; }
+.escribir { display:flex; gap:6px; margin:8px 0 4px; } .escribir input { flex:1; min-width:0; font:inherit; font-size:16px; padding:10px 12px; border-radius:12px; border:2px solid var(--ink); }
+.escribir button { flex:none; width:auto; padding:0 14px; } .chcont { font-size:11px; text-align:right; opacity:.6; margin:-2px 2px 6px; }
+.reglas { list-style:none; padding:0; margin:6px 0 12px; text-align:left; } .reglas li { margin:7px 0; line-height:1.35; }
 #emos { position:fixed; right:12px; bottom:calc(246px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(3,44px); gap:6px; background:#fff; border:3px solid var(--ink); border-radius:12px; box-shadow:3px 3px 0 var(--ink); padding:6px; z-index:4; }
 #emos button { padding:0; font-size:20px; box-shadow:none; border-width:2px; }
 .mis, .lista { list-style:none; padding:0; margin:10px 0; text-align:left; display:flex; flex-direction:column; gap:6px; }
@@ -247,7 +252,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 <div id="lat"><button id="bBus" aria-label="Lotes de jugadores y de los días">🔎</button><button id="bPlaza" aria-label="Todos los juegos">🕹️</button><button id="bReel" aria-label="Reel de hoy">🎬</button><button id="bRopa" aria-label="Mi armario">👕</button><button id="bReg" aria-label="Regalos y misiones">🎁</button><button id="bAvi" aria-label="Avisos de tu lote">🔔</button><button id="bOnl" aria-label="Quién está en línea">👥</button><button id="bLuz" aria-label="Día y noche"></button><button id="bSon" aria-label="Música" aria-pressed="false">🔇</button></div>
 <div id="juegosCard" hidden><button type="button" data-juego="baile"><small id="jrBaile"></small></button><button type="button" data-juego="memoria"><small id="jrMem"></small></button><p id="jLock"></p></div>
 <div id="juego" hidden><div class="jhead"><button type="button" id="jX" aria-label="Cerrar">✕</button><b id="jTit"></b></div><div id="jBody"></div></div>
-<button id="bChat" hidden aria-label="Chat de frases">💬</button><button id="bEmo" hidden aria-label="Emotes">😀</button><button id="bBaile" hidden aria-label="Bailes">💃</button><button id="bTiro" hidden aria-label="Tirar un globito">🎈</button><div id="emos" hidden></div>
+<button id="bChat" hidden aria-label="Chat">💬</button><button id="bEmo" hidden aria-label="Emotes">😀</button><button id="bBaile" hidden aria-label="Bailes">💃</button><button id="bTiro" hidden aria-label="Tirar un globito">🎈</button><div id="emos" hidden></div>
 <div id="zoom"><button id="zMas" aria-label="Acercar">＋</button><button id="zMenos" aria-label="Alejar">－</button></div>
 <div id="tut" hidden role="status" aria-live="polite"><p id="tutN"></p><p id="tutT"></p><div class="tutB"><button id="tutS">Saltar</button><button id="tutO" class="y">Siguiente</button></div></div>
 <div id="hint">Arrastrá para moverte · pellizcá para zoom · tocá un lote</div>
@@ -2537,21 +2542,55 @@ const EMOS = ['👋', '❤️', '😂', '🎉', '👍', '🚀'];
 const FRASES = [["Saludos", "¡Hola!", null], ["Saludos", "¡Hola a todos!", null], ["Saludos", "¿Cómo estás?", null], ["Saludos", "¡Bien! ¿Y vos?", null], ["Saludos", "¡Bienvenido a mi lote!", null], ["Saludos", "Ya vuelvo", null], ["Saludos", "¡Volví!", null], ["Saludos", "¡Chau, nos vemos!", null], ["Saludos", "¡Buenas noches!", null], ["Jugar", "¿Jugamos a ___?", ["Pixel Dash", "Salto de manzanas", "Carrera voladora", "Encontrá al pixelito", "Copiá el baile", "Memoria", "Carrera de nado", "Apilar pisos", "Atrapá el ramo", "Línea de conga", "Penales", "Touchdown"]], ["Jugar", "¡Te desafío en ___!", ["Pixel Dash", "Salto de manzanas", "Carrera voladora", "Encontrá al pixelito", "Copiá el baile", "Memoria", "Carrera de nado", "Apilar pisos", "Atrapá el ramo", "Línea de conga", "Penales", "Touchdown"]], ["Jugar", "Mi juego favorito es ___", ["Pixel Dash", "Salto de manzanas", "Carrera voladora", "Encontrá al pixelito", "Copiá el baile", "Memoria", "Carrera de nado", "Apilar pisos", "Atrapá el ramo", "Línea de conga", "Penales", "Touchdown"]], ["Jugar", "¡Te gané! 😎", null], ["Jugar", "¡Me ganaste!", null], ["Jugar", "¡Buena partida!", null], ["Jugar", "¡Otra más!", null], ["Jugar", "¿Cuál es tu récord?", null], ["Lugares", "Vamos a ___", ["la Plaza Central", "el Arcade", "mi lote", "tu lote", "el día de hoy", "la pista de baile", "la noria", "la fuente"]], ["Lugares", "Estoy en ___", ["la Plaza Central", "el Arcade", "mi lote", "tu lote", "el día de hoy", "la pista de baile", "la noria", "la fuente"]], ["Lugares", "Seguime", null], ["Lugares", "Te sigo", null], ["Lugares", "Esperame acá", null], ["Lugares", "¿Dónde estás?", null], ["Lugares", "Pasá, entrá a mi casa", null], ["Lugares", "Subí, la habitación está abierta", null], ["Opinar", "Me encanta tu ___", ["lote", "casa", "pixelito", "ropa", "peinado", "habitación", "jardín", "traje"]], ["Opinar", "¡Qué lindo quedó!", null], ["Opinar", "¡Qué bueno el Reel de hoy!", null], ["Opinar", "¿Viste el Reel de hoy?", null], ["Opinar", "Te dejé un regalito 🎁", null], ["Opinar", "Firmé tu libro 📖", null], ["Opinar", "Te di un ❤️", null], ["Opinar", "¡Felicitaciones!", null], ["Opinar", "¿Sos Fundador?", null], ["Opinar", "¿Qué nivel es tu lote?", null], ["Responder", "Sí", null], ["Responder", "No", null], ["Responder", "Dale", null], ["Responder", "Ahora no", null], ["Responder", "Tal vez", null], ["Responder", "Gracias", null], ["Responder", "De nada", null], ["Responder", "Perdón", null], ["Responder", "Jajaja", null], ["Responder", "¡Genial!", null], ["Responder", "No entendí", null], ["Responder", "¡Yo también!", null]]; // [categoría, frase, opciones del hueco]. Solo se agrega AL FINAL: el número de cada frase es lo que viaja
 const fraseTxt = (f, o) => { const q = FRASES[f]; return q ? q[1].replace('___', q[2] ? q[2][o] || '' : '') : ''; };
 const DICE = new Map(), CHATLOG = []; let chatOff = store.get('chatOff', false), chatT = 0;
-function decir(h, f, o) { const s = fraseTxt(f, o); if (!s) return; if (h !== yo.h && chatOff) return; DICE.set(h, { s, t: performance.now() }); CHATLOG.push({ h, s }); if (CHATLOG.length > 12) CHATLOG.shift(); if (h !== yo.h) nota(820, 0.05, 'triangle', 0.04); }
+const MUTE = new Set(store.get('chatMute', [])); // a quién silencié yo (solo para mí)
+function decir(h, f, o) { decirTxt(h, fraseTxt(f, o)); }
+function decirTxt(h, s) { if (!s) return; if (h !== yo.h && (chatOff || MUTE.has(h))) return; DICE.set(h, { s, t: performance.now() }); CHATLOG.push({ h, s }); if (CHATLOG.length > 12) CHATLOG.shift(); if (h !== yo.h) nota(820, 0.05, 'triangle', 0.04); }
 function globo(s, px, py, k) { // el globito de texto sobre un pixelito
   const sz = Math.max(11, Math.min(15, 3.6 * k)), pal = s.split(' '), lin = ['']; for (const p of pal) { if ((lin[lin.length - 1] + ' ' + p).trim().length > 18 && lin[lin.length - 1]) lin.push(p); else lin[lin.length - 1] = (lin[lin.length - 1] + ' ' + p).trim(); }
   c.font = `700 ${sz}px Inter, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = Math.max(...lin.map(l => c.measureText(l).width)) + 16, h = lin.length * (sz + 3) + 10, x = Math.max(4, Math.min(innerWidth - w - 4, px - w / 2)), y = py - h;
   c.fillStyle = INK; c.beginPath(); c.roundRect(x - 2, y - 2, w + 4, h + 4, 9); c.fill(); c.beginPath(); c.moveTo(px - 6, y + h); c.lineTo(px + 6, y + h); c.lineTo(px, y + h + 9); c.fill();
   c.fillStyle = '#FFFFFF'; c.beginPath(); c.roundRect(x, y, w, h, 7); c.fill(); c.beginPath(); c.moveTo(px - 3.5, y + h - 1); c.lineTo(px + 3.5, y + h - 1); c.lineTo(px, y + h + 5); c.fill();
   c.fillStyle = INK; lin.forEach((l, i) => c.fillText(l, x + w / 2, y + 6 + sz / 2 + i * (sz + 3))); }
-function chat(cat) {
+const CHAT_NO = { rapido: 'Esperá 2 segundos entre mensajes', reglas: 'Primero aceptá las reglas del chat', silencio: 'Tu chat está pausado por reportes. Lo revisamos y te avisamos.', largo: 'Muy largo: hasta 80 letras', vacio: 'Escribí algo', raro: 'Ese mensaje tiene letras o símbolos que no se pueden usar', numeros: 'No se pueden mandar números largos (teléfonos o códigos)', link: 'No se pueden mandar links, mails ni @', afuera: 'Acá no se pasan redes, números ni datos para hablar afuera del juego 🙂', datos: 'Por seguridad, no se piden ni se dan datos personales (edad, dónde vivís, fotos)', feo: 'Ese mensaje no pasó el filtro: sin insultos ni cosas feas', spam: 'Eso parece spam' };
+let CHST = null; // estado del chat libre en el servidor: { reglas, silencio }
+async function chatEstado() { if (!VIVO) return { reglas: store.get('chatReglas', false), silencio: 0 }; if (!CHST) { const r = await vivo('chat/estado'); if (!r.error) CHST = r; } return CHST || { reglas: false, silencio: 0 }; }
+function chatReglas(luego) {
+  modal(`<h2>REGLAS DEL CHAT</h2><p class="mut">Pixépolis es para pasarla bien. Antes de escribir:</p><ul class="reglas">
+    <li>🤝 <b>Respeto.</b> Nada de insultos, burlas ni discriminación.</li><li>🚫 <b>Nada sexual</b> ni violento.</li>
+    <li>🔒 <b>Tus datos son tuyos.</b> No pidas ni des edad, dónde vivís, teléfono, redes, fotos ni contraseñas.</li>
+    <li>🙅 <b>Nadie de Pixépolis te va a pedir tu contraseña.</b></li><li>⚑ Si alguien te molesta, <b>reportalo</b> y silencialo: tocá ⚑ o 🔇 al lado de su mensaje.</li>
+    <li>👀 Los mensajes se guardan 7 días y se revisan si hay reportes. Quien no cumple queda sin chat.</li></ul>
+    <button class="big y" id="chAcepto">Acepto</button><button class="big" data-x>Ahora no</button>`);
+  $('chAcepto').onclick = async () => { store.set('chatReglas', true); if (VIVO) { const r = await vivo('chat/reglas', 'POST', {}); if (r.error) return toast('No se pudo guardar, probá de nuevo'); CHST = { ...(CHST || {}), reglas: true }; } luego ? luego() : chat(); };
+}
+function chatReportar(h) {
+  const M = [['insultos', 'Insultos o burlas'], ['sexual', 'Cosas sexuales'], ['datos', 'Me pidió datos, fotos o hablar afuera'], ['acoso', 'Me molesta o me sigue'], ['spam', 'Spam'], ['otro', 'Otra cosa']];
+  modal(`<h2>REPORTAR A ${escH(h)}</h2><p class="mut">¿Qué pasó? Se guarda lo último que se dijo para revisarlo. ${escH(h)} no se entera de que lo reportaste.</p><div class="lista">${M.map(([k, t]) => `<button data-m="${k}">${t}</button>`).join('')}</div><button class="big" id="chVolver">Volver</button>`);
+  $('chVolver').onclick = () => chat();
+  $('mbox').querySelectorAll('[data-m]').forEach(b => b.onclick = async () => {
+    const r = VIVO ? await vivo('chat/reportar', 'POST', { h, motivo: b.dataset.m, sala: NET.sala || '' }) : {};
+    MUTE.add(h); store.set('chatMute', [...MUTE]); $('modal').hidden = true;
+    toast(r.error ? 'No se pudo mandar el reporte, probá de nuevo' : `Gracias. Lo vamos a revisar y ya no ves los mensajes de ${h}.`, 3200); });
+}
+function chat(cat, borrador) {
   const cats = [...new Set(FRASES.map(q => q[0]))]; cat = cat || cats[0];
-  modal(`<h2>CHAT</h2><p class="mut">Elegí una frase: acá no se escribe, así el chat es seguro para todos.</p>${CHATLOG.length ? `<ul class="arm chatlog">${CHATLOG.slice(-5).map(m => `<li><span><b>${escH(m.h === yo.h ? 'Vos' : m.h)}</b><small>${escH(m.s)}</small></span></li>`).join('')}</ul>` : ''}
-    <div class="chips iz">${cats.map(k => `<button data-cat="${k}" class="${k === cat ? 'y' : ''}">${k}</button>`).join('')}</div>
+  const log = CHATLOG.slice(-8).map(m => `<li><span><b>${escH(m.h === yo.h ? 'Vos' : m.h)}</b><small>${escH(m.s)}</small></span>${m.h !== yo.h ? `<button class="mini" data-rep="${escH(m.h)}" aria-label="Reportar">⚑</button><button class="mini" data-mute="${escH(m.h)}" aria-label="Silenciar">${MUTE.has(m.h) ? '🔈' : '🔇'}</button>` : ''}</li>`).join('');
+  modal(`<h2>CHAT</h2>${log ? `<ul class="arm chatlog" id="chLog">${log}</ul>` : '<p class="mut">Todavía nadie dijo nada acá. ¡Saludá!</p>'}
+    <div class="escribir"><input id="chTxt" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Escribí un mensaje…" value="${escH(borrador || '')}"><button class="y" id="chMandar">Enviar</button></div><div class="chcont" id="chCont"></div>
+    <p class="mut">O elegí una frase rápida:</p><div class="chips iz">${cats.map(k => `<button data-cat="${k}" class="${k === cat ? 'y' : ''}">${k}</button>`).join('')}</div>
     <div class="lista frases">${FRASES.map((q, i) => q[0] === cat ? `<button data-f="${i}">${escH(q[1].replace('___', '…'))}${q[2] ? ' <em>elegir</em>' : ''}</button>` : '').join('')}</div>
-    <div class="lista"><button class="sw" id="chOff" role="switch" aria-checked="${chatOff ? 'false' : 'true'}"><span><b>Ver lo que dicen los demás</b><small>Si lo apagás, no ves sus mensajes</small></span><em>${chatOff ? 'No' : 'Sí'}</em></button></div><button class="big" data-x>Cerrar</button>`);
-  $('mbox').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => chat(b.dataset.cat));
-  $('chOff').onclick = () => { chatOff = !chatOff; store.set('chatOff', chatOff); chat(cat); };
+    <div class="lista"><button class="sw" id="chOff" role="switch" aria-checked="${chatOff ? 'false' : 'true'}"><span><b>Ver lo que dicen los demás</b><small>Si lo apagás, no ves sus mensajes</small></span><em>${chatOff ? 'No' : 'Sí'}</em></button><button id="chVerReglas">📜 Reglas del chat</button></div><button class="big" data-x>Cerrar</button>`);
+  const lg = $('chLog'); if (lg) lg.scrollTop = 1e6;
+  const inp = $('chTxt'), cont = () => { $('chCont').textContent = inp.value.length ? inp.value.length + '/80' : ''; }; inp.oninput = cont; cont();
+  $('mbox').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => chat(b.dataset.cat, inp.value));
+  $('mbox').querySelectorAll('[data-rep]').forEach(b => b.onclick = () => chatReportar(b.dataset.rep));
+  $('mbox').querySelectorAll('[data-mute]').forEach(b => b.onclick = () => { const h = b.dataset.mute; if (MUTE.has(h)) MUTE.delete(h); else MUTE.add(h); store.set('chatMute', [...MUTE]); toast(MUTE.has(h) ? `Ya no ves los mensajes de ${h}` : `Volvés a ver los mensajes de ${h}`); chat(cat, inp.value); });
+  $('chOff').onclick = () => { chatOff = !chatOff; store.set('chatOff', chatOff); chat(cat, inp.value); };
+  $('chVerReglas').onclick = () => chatReglas();
+  const enviar = async () => { const s = inp.value.replace(/\s+/g, ' ').trim(); if (!s) return; const t = performance.now(); if (t - chatT < 2000) return toast(CHAT_NO.rapido);
+    const e = await chatEstado(); if (!e.reglas) return chatReglas(() => chat(cat, s)); if (e.silencio > Date.now()) return toast(CHAT_NO.silencio, 3500);
+    chatT = t; $('modal').hidden = true; NET.texto(s); };
+  $('chMandar').onclick = enviar; inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); enviar(); } };
   const mandar = (f, o) => { const t = performance.now(); if (t - chatT < 1500) return toast('Esperá un segundito antes de mandar otra'); chatT = t; $('modal').hidden = true; NET.chat(f, o); };
   $('mbox').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const f = +b.dataset.f, q = FRASES[f]; if (!q[2]) return mandar(f, 0);
     modal(`<h2>CHAT</h2><p class="mut">${escH(q[1].replace('___', '…'))}</p><div class="lista frases">${q[2].map((op, o) => `<button data-o="${o}">${escH(q[1].replace('___', op))}</button>`).join('')}</div><button class="big" id="chVolver">Volver</button>`);
@@ -2562,7 +2601,7 @@ const NET = { sim: true, otros: [], lote: null, t: 0,
     this.otros = Array.from({ length: n }, (_, k) => { const q = pool[Math.floor(r() * pool.length)], x = 3 + Math.floor(r() * (AF.cols - 6)), y = (i.tipo === 'plaza' ? 9 : 8) + Math.floor(r() * (AF.rows - 10)); return { q, x, y, tx: x, ty: y, sig: 1500 + k * 900, flip: false }; }).filter((v, k, a) => a.findIndex(w => w.q === v.q) === k);
     if (this.otros.length) setTimeout(() => { if (this.lote === i && modo === 'isla') toast(`🟢 ${this.otros.length === 1 ? 'Hay 1 vecino' : 'Hay ' + this.otros.length + ' vecinos'} ${i.tipo === 'plaza' ? 'en la plaza' : 'de visita'} (simulado en el prototipo)`, 2600); }, 2900); },
   salir() { this.lote = null; this.otros = []; },
-  baile() {}, tiro() {},
+  baile() {}, tiro() {}, texto(s) { decirTxt(yo.h, s); },
   mover() {}, // en el servidor real: avisa mi posición unas veces por segundo
   chat(f, o) { decir(yo.h, f, o); const v = this.otros[0], resp = FRASES.map((q, i) => q[0] === 'Responder' ? i : -1).filter(i => i >= 0); if (v) setTimeout(() => this.otros.includes(v) && decir(v.q.h, resp[Math.floor(Math.random() * resp.length)], 0), 1300); }, // en el prototipo contesta un vecino simulado
   emote(e) { if (!yoP) return; if (e !== '⬆️') { burbuja(e, yoP.x, yoP.y); mision('saludo'); nota(700, 0.07); } const v = this.otros.slice().sort((a, b) => Math.hypot(a.x - yoP.x, a.y - yoP.y) - Math.hypot(b.x - yoP.x, b.y - yoP.y))[0]; if (v && e !== '⬆️') setTimeout(() => { if (this.otros.includes(v)) { burbuja(EMOS[Math.floor(Math.random() * 3)], v.x, v.y); v.salta = performance.now(); } }, 700); },
@@ -2576,7 +2615,7 @@ function NetWS(url) {
   return { sim: false, otros: [], lote: null, t: 0,
     entrar(i) { this.salir(); this.lote = i; CHATLOG.length = 0; DICE.clear(); this.conectar(); },
     conectar() { const i = this.lote; if (!i) return; const sala = i.tipo === 'plaza' ? 'plaza' : i.tipo === 'reel' ? 'dia-' + i.is.day : i.j.h;
-      try { ws = new WebSocket(`${url}/ws/${encodeURIComponent(sala)}?t=${encodeURIComponent(TOK())}`); } catch (e) { return; }
+      this.sala = sala; try { ws = new WebSocket(`${url}/ws/${encodeURIComponent(sala)}?t=${encodeURIComponent(TOK())}`); } catch (e) { return; }
       ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } const de = h => this.otros.find(v => v.q.h === h), nuevo = (h, x, y, z, d) => { const q = JUG.find(j => j.h === h); if (q && q !== yo && !de(h)) this.otros.push({ q, x, y, z: z || 0, tx: x, ty: y, sig: 1e12, flip: false, baile: d >= 0 ? d : null }); };
         if (m.t === 'hola') { reint = 0; zAnt = -1; this.otros = []; (m.otros || []).forEach(o => nuevo(...o)); if (yoP && yoP.baile != null) setTimeout(() => this.baile(yoP.baile), 300); }
         else if (m.t === 'd') { const v = de(m.h); if (v) v.baile = m.d >= 0 ? m.d : null; }
@@ -2585,12 +2624,15 @@ function NetWS(url) {
         else if (m.t === 'out') this.otros = this.otros.filter(v => v.q.h !== m.h);
         else if (m.t === 'm') { const v = de(m.h); if (v) { const z = m.z || 0; if (z !== v.z) { v.z = z; v.x = m.x; v.y = m.y; } v.tx = m.x; v.ty = m.y; } } // al cambiar de piso aparece directo en su lugar
         else if (m.t === 'e') { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) { burbuja(EMOS[m.e], v.x, v.y); v.salta = performance.now(); } }
-        else if (m.t === 'c') { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) decir(m.h, m.f, m.o); } };
+        else if (m.t === 'c') { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) decir(m.h, m.f, m.o); }
+        else if (m.t === 'x') { if (m.h === yo.h) decirTxt(yo.h, m.s); else { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) decirTxt(m.h, m.s); } } // texto libre: el mío vuelve del servidor tal como lo ven los demás
+        else if (m.t === 'xno') { if (m.r === 'silencio' && CHST) CHST.silencio = m.hasta; if (m.r === 'reglas' && CHST) CHST.reglas = false; toast(CHAT_NO[m.r] || 'No se pudo mandar', 3200); } };
       ws.onclose = ev => { ws = null; if (this.lote === i && ev.code !== 4001) setTimeout(() => this.lote === i && !ws && this.conectar(), Math.min(15000, 1000 * 2 ** reint++)); }; },
     salir() { this.lote = null; this.otros = []; if (ws) { ws.onclose = null; try { ws.close(); } catch (e) {} ws = null; } },
     mover(x, y) { const t = performance.now(), z = zonaYo(); if (ws && ws.readyState === 1 && (t - ult > 150 || z !== zAnt)) { ult = t; zAnt = z; ws.send(JSON.stringify({ t: 'm', x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, z })); } },
     emote(e) { if (!yoP) return; const n = EMOS.indexOf(e); if (e !== '⬆️') { burbuja(e, yoP.x, yoP.y); mision('saludo'); nota(700, 0.07); } if (n >= 0 && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'e', e: n })); },
     chat(f, o) { decir(yo.h, f, o); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'c', f, o })); },
+    texto(s) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'x', s })); else toast('Sin conexión: probá en unos segundos'); },
     baile(d) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'd', d })); },
     tiro(x, y) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'b', x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 })); },
     tick(now) { if (modo !== 'isla') { if (modo === 'mapa' && this.lote) this.salir(); return; } const dt = Math.min(60, now - (this.t || now)); this.t = now; if (yoP && this.lote) this.mover(yoP.x, yoP.y);

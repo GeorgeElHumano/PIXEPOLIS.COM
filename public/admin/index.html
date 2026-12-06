@@ -88,6 +88,7 @@
   <a href="#ventas" data-v="ventas"><span class="ic">🪙</span>Ventas</a>
   <a href="#juegos" data-v="juegos"><span class="ic">🕹️</span>Juegos</a>
   <a href="#ciudad" data-v="ciudad"><span class="ic">🏙️</span>Ciudad</a>
+  <a href="#chat" data-v="chat"><span class="ic">💬</span>Chat<span class="bd" id="bdChat" hidden></span></a>
   <a href="#publi" data-v="publi"><span class="ic">📢</span>Publi</a>
   <a href="#pedidos" data-v="pedidos"><span class="ic">📮</span>Pedidos<span class="bd" id="bdPed" hidden></span></a>
   <a href="#avisos" data-v="avisos"><span class="ic">🔔</span>Avisos</a>
@@ -249,6 +250,35 @@ const V = {
     <div class="card"><h2>ANUNCIOS · ${n(r.anuncios.length)}</h2>${r.anuncios.length ? `<table><tr><th>Anuncio</th><th class="n">7 días<br>vistas / toques</th></tr>${r.anuncios.map(fila).join('')}</table><p class="muted">Abajo de cada número: el total desde que se cargó.</p>` : '<div class="empty">Todavía no hay anuncios: todos los espacios dicen "¡ANUNCIÁ ACÁ!".</div>'}</div>
     <div class="card"><h2>CONTACTO PARA ANUNCIANTES</h2><p class="muted" style="margin-top:0">A dónde lleva "¡ANUNCIÁ ACÁ!". Ahora: <b style="word-break:break-all">${esc(r.contacto)}</b></p>
       <form id="adCto"><input id="adCU" type="text" autocapitalize="none" placeholder="https://wa.me/595981187259" value="${esc(r.contacto)}" style="margin-bottom:8px"><button class="btn" style="width:100%">Guardar contacto</button><div class="msg" id="adCMsg"></div></form></div>`;
+  },
+  async chat() { // reportes del chat libre de la ciudad (servidor en vivo /live/mod)
+    const lv = async (m, p, body) => { const r = await fetch('/live/mod/' + p, { method: m, headers: { authorization: 'Bearer ' + (SES.get() || ''), 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); const j = await r.json().catch(() => ({})); if (r.status === 403) { const e = new Error('Sin acceso'); e.auth = 403; throw e; } if (!r.ok || j.error) throw new Error(j.error || 'Error ' + r.status); return j; };
+    window.__chatLv = lv;
+    const r = await lv('GET', 'reportes?estado=' + (window.__chatEst || 'abiertos'));
+    const MOT = { insultos: 'Insultos', sexual: 'Sexual', datos: 'Pidió datos / hablar afuera', acoso: 'Acoso', spam: 'Spam', otro: 'Otro' };
+    const hora = t => { const d = new Date(t); return d.toLocaleDateString('es', { day: 'numeric', month: 'numeric' }) + ' ' + d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); };
+    const linea = (m, quien) => `<div style="margin:2px 0;${m.h === quien ? 'background:#FFF3B0;border-radius:6px;padding:2px 4px' : ''}"><span class="muted">${new Date(m.t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}</span> <b>${esc(m.h || '')}</b>${m.sala ? ` <span class="muted">(${esc(m.sala)})</span>` : ''}: ${m.ok === 0 ? '<s>' + esc(m.s) + '</s> <span class="muted">bloqueado</span>' : esc(m.s)}</div>`;
+    const ab = r.reportes.filter(x => x.estado !== 'hecho'); const bd = $('bdChat'); if (bd) { bd.hidden = !ab.length; bd.textContent = ab.length; }
+    setTimeout(() => {
+      document.querySelectorAll('[data-cha]').forEach(b => b.onclick = async () => { const [id, ac, horas] = b.dataset.cha.split(':');
+        if (ac === 'bloquear' && !b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Tocá otra vez: sin chat para siempre'; return; }
+        b.disabled = true; try { await lv('POST', 'accion', { id: +id, accion: ac, horas: +horas || 24 }); toast('Listo'); show('chat', true); } catch (e) { b.disabled = false; toast(e.message); } });
+      document.querySelectorAll('[data-quitar]').forEach(b => b.onclick = async () => { try { await lv('POST', 'silencio', { h: b.dataset.quitar, horas: 0 }); toast('Chat devuelto'); show('chat', true); } catch (e) { toast(e.message); } });
+      document.querySelectorAll('[data-est]').forEach(b => b.onclick = () => { window.__chatEst = b.dataset.est; show('chat'); });
+    }, 0);
+    const tarjeta = x => `<div class="card" style="${x.estado === 'george' ? 'border-color:#FF3D7F' : ''}">
+      <h2 style="margin-bottom:4px">${x.estado === 'george' ? '⚠️ PARA VOS · ' : x.estado === 'hecho' ? '✅ ' : '🆕 '}${esc(x.contra)}</h2>
+      <p class="muted" style="margin:0 0 8px">${esc(MOT[x.motivo] || x.motivo)} · reportó <b>${esc(x.de === '@sistema' ? 'el filtro (intentos repetidos)' : x.de)}</b> · ${hora(x.t)}${x.sala ? ' · en ' + esc(x.sala) : ''}</p>
+      ${x.nota ? `<p style="margin:0 0 8px">📝 <b>${esc(x.por === 'claude' ? 'Claude' : x.por || '')}:</b> ${esc(x.nota)}</p>` : ''}${x.accion ? `<p class="muted" style="margin:0 0 8px">Resuelto: <b>${esc(x.accion)}</b> por ${esc(x.por === 'claude' ? 'Claude' : 'vos')}</p>` : ''}
+      <details ${x.estado !== 'hecho' ? 'open' : ''}><summary class="muted">Conversación en la sala</summary><div style="font-size:14px;margin:6px 0">${(x.ctx.sala || []).map(m => linea(m, x.contra)).join('') || '<span class="muted">Sin mensajes en los 10 minutos anteriores.</span>'}</div></details>
+      <details><summary class="muted">Lo último que escribió ${esc(x.contra)} (1 hora)</summary><div style="font-size:14px;margin:6px 0">${(x.ctx.suyo || []).map(m => linea({ ...m }, x.contra)).join('') || '<span class="muted">Nada.</span>'}</div></details>
+      ${x.estado !== 'hecho' ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn" data-cha="${x.id}:descartar">Descartar</button><button class="btn" data-cha="${x.id}:silenciar:24">Silenciar 24 h</button><button class="btn" data-cha="${x.id}:silenciar:168">Silenciar 7 días</button><button class="btn main" data-cha="${x.id}:bloquear">Sin chat para siempre</button></div>` : ''}</div>`;
+    const u = r.ultimas24h, est = window.__chatEst || 'abiertos';
+    return `<div class="card"><h2>CHAT DE LA CIUDAD</h2><div class="kpis"><div class="kpi g"><span>Mensajes 24 h</span><b>${n(u.mensajes)}</b><em>${n(u.personas)} personas</em></div><div class="kpi p"><span>Bloqueados por el filtro</span><b>${n(u.bloqueados)}</b><em>no llegaron a nadie</em></div><div class="kpi y"><span>Reportes abiertos</span><b>${n(ab.length)}</b><em>${n(ab.filter(x => x.estado === 'george').length)} esperan tu decisión</em></div></div>
+      <p class="muted">Claude revisa los reportes una vez por día: resuelve lo simple (spam, insultos leves) con silencios cortos y te deja <b>⚠️ PARA VOS</b> lo grave. Solo vos podés sacarle el chat a alguien para siempre. 3 reportes de personas distintas en 24 h pausan el chat de esa persona hasta que se revise.</p>
+      <div style="display:flex;gap:8px"><button class="btn ${est === 'abiertos' ? 'main' : ''}" data-est="abiertos">Abiertos</button><button class="btn ${est === 'todos' ? 'main' : ''}" data-est="todos">Todos (7 días)</button></div></div>
+      ${r.reportes.length ? r.reportes.map(tarjeta).join('') : '<div class="card"><div class="empty">No hay reportes. 🎉</div></div>'}
+      <div class="card"><h2>SIN CHAT AHORA · ${n(r.silencios.length)}</h2>${r.silencios.length ? `<table>${r.silencios.map(x => `<tr><td><b>${esc(x.handle)}</b><br><span class="muted">${esc(x.motivo || '')} · ${x.por === 'auto' ? 'automático' : x.por === 'claude' ? 'Claude' : 'vos'}</span></td><td>${x.hasta > 4e12 ? 'para siempre' : 'hasta ' + hora(x.hasta)}</td><td class="n"><button class="btn" data-quitar="${esc(x.handle)}">Devolver</button></td></tr>`).join('')}</table>` : '<div class="empty">Nadie.</div>'}</div>`;
   },
   async ciudad() {
     const r = await api('GET', 'ciudad'); let est = null; try { est = await (await fetch('/live/estado', { cache: 'no-store' })).json(); } catch (e) {}

@@ -22,7 +22,7 @@
    POST /avisos/visto {t}         marcar las novedades como vistas
    GET /online?donde=…            avisar dónde estoy y ver quién está en línea y dónde · POST /online/salir al cerrar
    (cada GET /ciudad anota una entrada en ciudad_entradas: el panel /admin → 🏙️ Ciudad muestra cuánta gente entra) */
-import { AF, AD, EMOS, BAILES, STICKERS, REGALITOS, MAX_EN_LOTE, MAX_EN_PLAZA, PTS, nivelDe, TOPE_DIA, MIS, diaPy, esHandle, nombreOk, decoOk, terrOk, precioDe } from './reglas.js';
+import { AF, AD, EMOS, BAILES, STICKERS, REGALITOS, MAX_EN_LOTE, MAX_EN_PLAZA, PTS, nivelDe, TOPE_DIA, MIS, diaPy, esHandle, nombreOk, decoOk, terrOk, precioDe, chatOk, CHAT_MAX } from './reglas.js';
 import FRASES from './frases.json'; // chat de frases: por cada frase, cuántas opciones tiene su hueco (0 = sin hueco)
 
 const SCHEMA = [
@@ -35,6 +35,13 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS bailes(handle TEXT NOT NULL, id INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(handle, id))`, // bailes comprados
   `CREATE TABLE IF NOT EXISTS presencia(handle TEXT PRIMARY KEY, donde TEXT NOT NULL, t INTEGER NOT NULL)`, // quién está en línea y dónde (cada teléfono avisa cada 30 s)
   `CREATE TABLE IF NOT EXISTS ciudad_entradas(handle TEXT NOT NULL, dia TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, primera INTEGER NOT NULL, ultima INTEGER NOT NULL, PRIMARY KEY(handle, dia))`, // quién entró a la ciudad cada día (para el panel)
+  // chat libre (06/12/2026): lo que se escribe queda 7 días para poder revisar reportes; reglas aceptadas; reportes; silencios
+  `CREATE TABLE IF NOT EXISTS chat_log(id INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT NOT NULL, sala TEXT NOT NULL, z INTEGER NOT NULL DEFAULT 0, txt TEXT NOT NULL, ok INTEGER NOT NULL DEFAULT 1, t INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS chat_log_sala ON chat_log(sala, t)`,
+  `CREATE INDEX IF NOT EXISTS chat_log_h ON chat_log(handle, t)`,
+  `CREATE TABLE IF NOT EXISTS chat_reglas(handle TEXT PRIMARY KEY, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS chat_rep(id INTEGER PRIMARY KEY AUTOINCREMENT, de TEXT NOT NULL, contra TEXT NOT NULL, sala TEXT, motivo TEXT, ctx TEXT, t INTEGER NOT NULL, estado TEXT NOT NULL DEFAULT 'nuevo', accion TEXT, nota TEXT, por TEXT, rev INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS chat_sil(handle TEXT PRIMARY KEY, hasta INTEGER NOT NULL, motivo TEXT, por TEXT, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS mision_refs(handle TEXT NOT NULL, dia TEXT NOT NULL, k TEXT NOT NULL, ref TEXT NOT NULL, PRIMARY KEY(handle, dia, k, ref))`,
 ];
 let listo = false, abiertaT = 0, abiertaV = false;
@@ -75,6 +82,23 @@ async function ciudad(env, db) {
     jug.push({ h: r.handle, o: r.ord, f: !!L.regaloOk, L: { s: L.shirt || (b && b[4]) || '#FF3D7F', pa: L.pants || (b && b[7]) || '#37474F', h: L.hair || (b && b[5]) || '#633806', k: L.skin || (b && b[6]) || '#FFD3A5', style: L.style, outfit: L.outfit, traje: L.ropa || {} }, acc: L.acc || '', isla: L.isla == null ? null : L.isla, likes, pts, lote });
   }
   CIU_T = Date.now(); return CIU = { islas: data.islas || [], total, dest: (data.islas || []).filter(i => i.dest).map(i => ({ day: i.day, user: i.dest })), jug };
+}
+/* ---------- chat libre: silencios y reportes ---------- */
+const SIEMPRE = 4102444800000; // "para siempre" (año 2100)
+async function silencioDe(db, h) { const r = await db.prepare('SELECT hasta, motivo FROM chat_sil WHERE handle=?').bind(h).first(); return r && r.hasta > Date.now() ? r.hasta : 0; }
+const MOTIVOS = ['insultos', 'sexual', 'datos', 'acoso', 'spam', 'otro'];
+async function reportar(db, de, contra, sala, motivo) {
+  const t = Date.now();
+  const ya = await db.prepare("SELECT id FROM chat_rep WHERE de=? AND contra=? AND t>?").bind(de, contra, t - 10 * 60e3).first();
+  if (ya) return { ok: true, ya: true }; // un reporte por persona cada 10 minutos
+  // contexto: lo último que se dijo en esa sala (10 minutos) + lo último que escribió el reportado en cualquier lado (1 hora)
+  const sal = (await db.prepare('SELECT handle h, txt s, ok, t FROM chat_log WHERE sala=? AND t>? ORDER BY t DESC LIMIT 25').bind(sala || '', t - 10 * 60e3).all()).results.reverse();
+  const suyo = (await db.prepare('SELECT handle h, sala, txt s, ok, t FROM chat_log WHERE handle=? AND t>? ORDER BY t DESC LIMIT 15').bind(contra, t - 3600e3).all()).results.reverse();
+  await db.prepare('INSERT INTO chat_rep(de, contra, sala, motivo, ctx, t) VALUES(?,?,?,?,?,?)').bind(de, contra, sala || '', motivo, JSON.stringify({ sala: sal, suyo }), t).run();
+  // 3 personas distintas lo reportan en 24 h (sin revisar) → silencio automático de 24 h hasta que se revise
+  const n = (await db.prepare("SELECT COUNT(DISTINCT de) n FROM chat_rep WHERE contra=? AND estado='nuevo' AND t>?").bind(contra, t - 864e5).first()).n;
+  if (n >= 3 && !(await silencioDe(db, contra))) await db.prepare('INSERT INTO chat_sil(handle, hasta, motivo, por, t) VALUES(?,?,?,?,?) ON CONFLICT(handle) DO UPDATE SET hasta=excluded.hasta, motivo=excluded.motivo, por=excluded.por, t=excluded.t').bind(contra, t + 864e5, '3 reportes en 24 h', 'auto', t).run();
+  return { ok: true };
 }
 const invDe = async (db, h) => Object.fromEntries((await db.prepare('SELECT id, n FROM lote_inv WHERE handle=?').bind(h).all()).results.map(r => [r.id, r.n]));
 // lo que es solo tuyo: Pixel Coins, ropa comprada y adornos comprados
@@ -171,7 +195,56 @@ export default {
       }
       if (p[0] === 'estado') return json({ abierto, invitados: String(env.PRUEBA || '').split(',').map(x => x.trim()).filter(Boolean).length });
       if (p[0] === 'ranking') return json({ top: (await db.prepare('SELECT k.handle, COUNT(*) likes, l.nombre FROM lote_likes k LEFT JOIN lotes l ON l.handle = k.handle GROUP BY k.handle ORDER BY likes DESC, k.handle LIMIT 10').all()).results });
+      /* ---------- moderación del chat: panel /admin (sesión de George) o la revisión diaria de Claude (clave MOD_KEY) ---------- */
+      if (p[0] === 'mod') {
+        const clave = req.headers.get('x-mod-key') || '', porClave = !!env.MOD_KEY && env.MOD_KEY.length >= 24 && clave === env.MOD_KEY;
+        const quienMod = porClave ? 'claude' : ((await quien(env, body.t || u.searchParams.get('t') || (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''))) === (env.ADMIN || '@georgeelhumano') ? 'george' : null);
+        if (!quienMod) return json({ error: 'admin' }, 403);
+        const ahora = Date.now();
+        if (p[1] === 'reportes' && req.method === 'GET') {
+          await db.prepare('DELETE FROM chat_log WHERE t < ?').bind(ahora - 7 * 864e5).run(); // lo escrito se guarda 7 días (los reportes guardan su propia copia)
+          const est = u.searchParams.get('estado') || 'abiertos', dias = Math.min(30, +u.searchParams.get('dias') || 7);
+          const q = est === 'abiertos' ? "estado IN ('nuevo','george')" : est === 'todos' ? '1=1' : 'estado=?';
+          const st = db.prepare(`SELECT * FROM chat_rep WHERE ${q} AND t > ? ORDER BY t DESC LIMIT 100`);
+          const filas = (await (est === 'abiertos' || est === 'todos' ? st.bind(ahora - dias * 864e5) : st.bind(est, ahora - dias * 864e5)).all()).results.map(r => ({ ...r, ctx: JSON.parse(r.ctx || '{}') }));
+          const sil = (await db.prepare('SELECT * FROM chat_sil WHERE hasta > ? ORDER BY t DESC').bind(ahora).all()).results;
+          const hoy = await db.prepare('SELECT COUNT(*) n, SUM(ok=0) bloq, COUNT(DISTINCT handle) gente FROM chat_log WHERE t > ?').bind(ahora - 864e5).first();
+          return json({ quien: quienMod, reportes: filas, silencios: sil, ultimas24h: { mensajes: hoy.n || 0, bloqueados: hoy.bloq || 0, personas: hoy.gente || 0 } });
+        }
+        if (p[1] === 'log' && req.method === 'GET' && esHandle(u.searchParams.get('h'))) // todo lo que escribió alguien (7 días), para revisar un caso
+          return json({ lista: (await db.prepare('SELECT sala, txt, ok, t FROM chat_log WHERE handle=? ORDER BY t DESC LIMIT 200').bind(u.searchParams.get('h')).all()).results });
+        if (p[1] === 'silencio' && req.method === 'POST') { // {h, horas}: 0 = quitar, -1 = para siempre
+          if (!esHandle(body.h)) return json({ error: 'h' }, 400);
+          const horas = +body.horas; if (horas === 0) await db.prepare('DELETE FROM chat_sil WHERE handle=?').bind(body.h).run();
+          else { if (!(horas === -1 || (horas > 0 && horas <= 24 * 90))) return json({ error: 'horas' }, 400); await db.prepare('INSERT INTO chat_sil(handle, hasta, motivo, por, t) VALUES(?,?,?,?,?) ON CONFLICT(handle) DO UPDATE SET hasta=excluded.hasta, motivo=excluded.motivo, por=excluded.por, t=excluded.t').bind(body.h, horas === -1 ? SIEMPRE : ahora + horas * 3600e3, String(body.motivo || '').slice(0, 200), quienMod, ahora).run(); }
+          return json({ ok: true });
+        }
+        if (p[1] === 'accion' && req.method === 'POST') { // {id, accion: descartar | silenciar (horas) | bloquear | escalar, nota}
+          const r = await db.prepare('SELECT * FROM chat_rep WHERE id=?').bind(+body.id).first(); if (!r) return json({ error: 'id' }, 404);
+          const ac = body.accion, nota = String(body.nota || '').slice(0, 500);
+          if (!['descartar', 'silenciar', 'bloquear', 'escalar'].includes(ac)) return json({ error: 'accion' }, 400);
+          if (ac === 'escalar') { await db.prepare("UPDATE chat_rep SET estado='george', nota=?, por=?, rev=? WHERE id=?").bind(nota, quienMod, ahora, r.id).run(); return json({ ok: true }); }
+          if (ac === 'bloquear' && quienMod !== 'george') return json({ error: 'solo George bloquea para siempre: usá escalar' }, 403);
+          if (ac === 'silenciar' || ac === 'bloquear') { const horas = ac === 'bloquear' ? -1 : Math.max(1, Math.min(24 * 7, +body.horas || 24));
+            await db.prepare('INSERT INTO chat_sil(handle, hasta, motivo, por, t) VALUES(?,?,?,?,?) ON CONFLICT(handle) DO UPDATE SET hasta=excluded.hasta, motivo=excluded.motivo, por=excluded.por, t=excluded.t').bind(r.contra, horas === -1 ? SIEMPRE : ahora + horas * 3600e3, nota || r.motivo || '', quienMod, ahora).run(); }
+          if (ac === 'descartar' && quienMod === 'george') { const s2 = await db.prepare('SELECT por FROM chat_sil WHERE handle=?').bind(r.contra).first(); if (s2 && s2.por === 'auto') await db.prepare('DELETE FROM chat_sil WHERE handle=?').bind(r.contra).run(); } // si George lo descarta, se levanta el silencio automático
+          // se cierran juntos todos los reportes abiertos contra la misma persona
+          await db.prepare("UPDATE chat_rep SET estado='hecho', accion=?, nota=?, por=?, rev=? WHERE contra=? AND estado IN ('nuevo','george')").bind(ac === 'silenciar' ? 'silenciar ' + (Math.max(1, Math.min(24 * 7, +body.horas || 24))) + ' h' : ac, nota, quienMod, ahora, r.contra).run();
+          return json({ ok: true });
+        }
+        return json({ error: 'ruta' }, 404);
+      }
       const h = await yo(); if (!h) return json({ error: 'sesion' }, 401);
+      if (p[0] === 'chat') { // chat libre: reglas aceptadas, estado y reportes
+        if (p[1] === 'estado') return json({ reglas: !!(await db.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(h).first()), silencio: await silencioDe(db, h), max: CHAT_MAX });
+        if (p[1] === 'reglas' && req.method === 'POST') { await db.prepare('INSERT OR IGNORE INTO chat_reglas(handle, t) VALUES(?,?)').bind(h, Date.now()).run(); return json({ ok: true }); }
+        if (p[1] === 'reportar' && req.method === 'POST') {
+          if (!esHandle(body.h) || body.h === h) return json({ error: 'h' }, 400);
+          const motivo = MOTIVOS.includes(body.motivo) ? body.motivo : 'otro', sala = String(body.sala || '').slice(0, 40);
+          return json(await reportar(db, h, body.h, sala, motivo));
+        }
+        return json({ error: 'ruta' }, 404);
+      }
       if (p[0] === 'online') { // EN LÍNEA: cada teléfono avisa dónde está (mapa, plaza, dia-N o el lote de alguien) y recibe quién más está y dónde
         const ahora = Date.now();
         if (p[1] === 'salir') { await db.prepare('DELETE FROM presencia WHERE handle=?').bind(h).run(); return json({ ok: true }); }
@@ -261,8 +334,9 @@ export class Lote {
     if (gente.filter(([, a]) => a.h !== h).length >= (/^(plaza|dia-)/.test(req.headers.get('x-px-lote') || '') ? MAX_EN_PLAZA : MAX_EN_LOTE)) return json({ error: 'lleno' }, 429);
     const [cliente, servidor] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(servidor);
+    let rg = 0, sil = 0; try { await base(this.env); rg = (await this.env.DB.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(h).first()) ? 1 : 0; sil = await silencioDe(this.env.DB, h); } catch (e) {}
     let bs = []; try { bs = (await this.env.DB.prepare('SELECT id FROM bailes WHERE handle=?').bind(h).all()).results.map(r => r.id); } catch (e) {}
-    const yo = { h, x: Math.floor(AF.cols / 2), y: AF.rows - 1, z: 0, t: 0, n: 0, sal: 0, d: -1, bs, tb: 0 }; // z: 0 afuera, 1 planta baja, 2 habitación · d: baile · bs: bailes comprados
+    const yo = { h, x: Math.floor(AF.cols / 2), y: AF.rows - 1, z: 0, t: 0, n: 0, sal: 0, d: -1, bs, tb: 0, sala: req.headers.get('x-px-lote') || '', rg, sil, sc: Date.now(), tx: 0 }; // rg: aceptó las reglas del chat · sil: silenciado hasta // z: 0 afuera, 1 planta baja, 2 habitación · d: baile · bs: bailes comprados
     servidor.serializeAttachment(yo);
     servidor.send(JSON.stringify({ t: 'hola', yo: h, otros: this.todos().filter(([ws]) => ws !== servidor).map(([, a]) => [a.h, a.x, a.y, a.z || 0, a.d ?? -1]) }));
     this.avisar({ t: 'in', h, x: yo.x, y: yo.y, z: 0 }, servidor);
@@ -288,6 +362,21 @@ export class Lote {
     } else if (m.t === 'e' && Number.isInteger(m.e) && m.e >= 0 && m.e < EMOS) {
       ws.serializeAttachment(a); this.avisar({ t: 'e', h: a.h, e: m.e }, ws);
       if (!a.sal && this.todos().length > 1) { a.sal = 1; ws.serializeAttachment(a); await base(this.env); await avance(this.env.DB, a.h, 'saludo', 'hoy'); } // saludar cuenta si hay alguien más
+    } else if (m.t === 'x' && typeof m.s === 'string') { // chat libre: el texto se revisa acá; si pasa, le llega a todos (también a quien lo mandó, tal como quedó)
+      const no = (r, extra) => { try { ws.send(JSON.stringify({ t: 'xno', r, ...extra })); } catch (e) {} };
+      if (now - (a.tx || 0) < 2000) return no('rapido'); a.tx = now;
+      const db = this.env.DB; await base(this.env);
+      if (!a.rg) { a.rg = (await db.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(a.h).first()) ? 1 : 0; if (!a.rg) { ws.serializeAttachment(a); return no('reglas'); } }
+      a.sil = await silencioDe(db, a.h); a.sc = now; // se mira siempre: un silencio (automático, de George o de Claude) corta al instante
+      ws.serializeAttachment(a);
+      if (a.sil > now) return no('silencio', { hasta: a.sil });
+      const r = chatOk(m.s), txt = String(m.s).slice(0, 120);
+      await db.prepare('INSERT INTO chat_log(handle, sala, z, txt, ok, t) VALUES(?,?,?,?,?,?)').bind(a.h, a.sala, a.z || 0, r.s || txt, r.s ? 1 : 0, now).run().catch(() => {});
+      if (!r.s) { // intentos repetidos de pedir datos o pasar a hablar afuera: el sistema lo reporta solo para revisar
+        if (r.r === 'datos' || r.r === 'afuera') { const k = (await db.prepare("SELECT COUNT(*) n FROM chat_log WHERE handle=? AND ok=0 AND t>?").bind(a.h, now - 3600e3).first()).n; if (k === 3) await reportar(db, '@sistema', a.h, a.sala, 'datos').catch(() => {}); }
+        return no(r.r);
+      }
+      this.avisar({ t: 'x', h: a.h, s: r.s, z: a.z || 0 });
     } else if (m.t === 'c' && Number.isInteger(m.f) && m.f >= 0 && m.f < FRASES.length) { // chat: solo viajan el número de la frase y el de la opción; nunca texto
       const n = FRASES[m.f], o = n ? (Number.isInteger(m.o) && m.o >= 0 && m.o < n ? m.o : -1) : 0; if (o < 0 || now - (a.c || 0) < 1200) return; // una frase cada 1,2 s como mucho
       a.c = now; ws.serializeAttachment(a); this.avisar({ t: 'c', h: a.h, f: m.f, o, z: a.z || 0 }, ws);
