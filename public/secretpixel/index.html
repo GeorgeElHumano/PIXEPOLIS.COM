@@ -2312,6 +2312,12 @@ let LM = null, LX = null; const LK = 1 / 3, CALIDA = 'rgba(255,214,150,1)', FRIA
 function lmIni(n) { const w = Math.ceil(W * LK), h = Math.ceil(H * LK); if (!LM || LM.width !== w || LM.height !== h) { LM = document.createElement('canvas'); LM.width = w; LM.height = h; LX = LM.getContext('2d'); }
   LX.setTransform(1, 0, 0, 1, 0, 0); LX.globalCompositeOperation = 'source-over'; LX.globalAlpha = 1; const m = v => Math.round(255 - (255 - v) * n); LX.fillStyle = `rgb(${m(104)},${m(116)},${m(190)})`; LX.fillRect(0, 0, w, h); LX.globalCompositeOperation = 'lighter'; LX.imageSmoothingEnabled = true; }
 const RANGO = 1.15; // qué tan lejos llega cada luz
+const ACENTOS = ['rgba(255,90,170,1)', 'rgba(80,220,255,1)', 'rgba(255,210,80,1)', 'rgba(150,120,255,1)']; // reflectores de colores de los días
+const BOMB = ['#FFE14D', '#FF3D7F', '#35E0FF', '#7CFF6B', '#FF9F1C']; // lamparitas de las guirnaldas
+function guirnalda(pts, t, s, on) { // lucecitas de colores que titilan alrededor de un día
+  c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true;
+  pts.forEach(([x, y], k) => { const pr = (Math.floor(t / 12) + k) % 3 ? 1 : 0.45, col = BOMB[k % BOMB.length]; c.globalAlpha = 0.55 * on * pr; c.drawImage(glow(rgba(col, 0.9)), x - s * 2.2, y - s * 2.2, s * 4.4, s * 4.4); c.globalAlpha = on * pr; c.fillStyle = col; c.fillRect(x - s / 2, y - s / 2, s, s); });
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false; }
 function luz(x, y, rx, ry, col, i) { if (i <= 0.01) return; rx *= RANGO; ry *= RANGO; LX.globalAlpha = Math.min(1, i); LX.drawImage(glow(col), x - rx, y - ry, rx * 2, ry * 2); }
 function lmFin() { c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(LM, 0, 0, W, H); c.restore(); c.imageSmoothingEnabled = false; }
 const prende = n => Math.max(0, Math.min(1, (n - 0.2) / 0.35)); // las luces se van prendiendo al atardecer
@@ -2325,12 +2331,16 @@ function nocheMapa(t, vis) { // se llama dentro de la transformación del mapa
   vis.forEach((i, n) => { const j = i.j, g = j && j.g ? 2.2 : 1;
     if (i.tipo === 'plaza') { luz(i.x, i.y, 300, 170, CALIDA, on); luz(i.x - 60, i.y - 30, 150, 90, 'rgba(255,90,150,1)', 0.5 * on * (0.7 + 0.3 * Math.sin(t / 9))); luz(i.x + 70, i.y + 20, 150, 90, 'rgba(80,220,255,1)', 0.5 * on * (0.7 + 0.3 * Math.sin(t / 9 + 2))); return; }
     if (i.tipo === 'deco') { if (j.alto && !j.obra) { luz(i.x, i.y - 20, 105, 70, FRIA, 0.8 * on); luz(i.x, i.y - 110, 70, 130, 'rgba(120,220,255,1)', 0.45 * on); } else luz(i.x, i.y, 100, 58, CALIDA, 0.6 * on); return; }
-    if (i.tipo === 'reel') { luz(i.x, i.y, 135, 78, CALIDA, on); luz(i.x, i.y, 80, 46, CALIDA, 0.6 * on); return; }
+    if (i.tipo === 'reel') { const g2 = i.j && i.j.g ? (i.j.g[0] + i.j.g[1]) / 32 : 1; luz(i.x, i.y, 175 * g2, 100 * g2, CALIDA, on); luz(i.x, i.y, 105 * g2, 60 * g2, CALIDA, 0.8 * on); // 06/12: los días van iluminados enteros, como un set
+      luz(i.x + Math.sin(t / 45 + n) * 50 * g2, i.y + Math.cos(t / 60 + n) * 24 * g2, 80 * g2, 46 * g2, ACENTOS[n % ACENTOS.length], 0.45 * on); return; }
     const despierto = Math.sin(t / 240 + n * 1.9) > -0.75; // cada casa prende y apaga sus luces a su ritmo
     luz(i.x, i.y, 112 * g, 64 * g, CALIDA, (despierto ? 0.9 : 0.3) * on * titila(t, n)); if (j && j.alto) luz(i.x - 30, i.y - 50, 60, 70, 'rgba(255,200,80,1)', 0.7 * on); });
   // autos: faros que se mueven por las calles
   for (let n = 0; n < 26; n++) { const N2 = CN + 0.5, k = (n * 5) % (2 * CN) - CN + 0.5, s = ((t / (300 + (n % 5) * 60) + n * 0.37) % 1) * 2 * N2 - N2, sent = n % 2 ? 1 : -1, [x, y] = n % 3 === 0 ? Wp(k + 0.12 * sent, s * sent) : Wp(s * sent, k - 0.12 * sent); luz(x, y, 34, 20, FRIA, 0.7 * on); }
   lmFin();
+  vis.forEach(i => { if (i.tipo !== 'reel') return; const g2 = i.j && i.j.g ? (i.j.g[0] + i.j.g[1]) / 32 : 1, R = 95 * g2, pts = [];
+    for (let k = 0; k < 40; k++) { const q = k / 40 * 4, e = Math.floor(q), f = q - e, A = [[-R, 0], [0, -R / 2], [R, 0], [0, R / 2]], a = A[e], b = A[(e + 1) % 4]; pts.push([i.x + a[0] + (b[0] - a[0]) * f, i.y + a[1] + (b[1] - a[1]) * f - 2]); }
+    guirnalda(pts, t, Math.max(1.6, 2.4 / z), on); });
   // lo que brilla por sí mismo: la lamparita de cada farol
   c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,236,170,${0.9 * on})`; const s = Math.max(1.5, 2.2 / z);
   for (let u = -N; u <= N; u++) for (let v = -N; v <= N; v++) { const [x, y] = Wp(u + 0.5, v + 0.5); if (x < a.x || x > b.x || y < a.y || y > b.y) continue; c.fillRect(x - s / 2, y - 9 - s / 2, s, s); }
@@ -2350,7 +2360,7 @@ function postes3D(P, t, cosas) { if (dentro || !actual || !actual.j) return; for
 // [color, radio en casillas, fuerza] de lo que alumbra cada objeto; lo que no está acá usa el color de LUCES
 const LUZ = { casa: [CALIDA, 4.4, 1], farolF: [CALIDA, 4.2, 1], farol: [CALIDA, 4.2, 1], poste: [CALIDA, 4, 1], torre: [FRIA, 7, 0.9], arcade: ['rgba(255,120,170,1)', 8, 1], escenario: ['rgba(255,120,170,1)', 8, 1], noria: [FRIA, 8, 0.9], pantalla: [CALIDA, 5, 1], kiosco: [CALIDA, 3.6, 1], parada: [FRIA, 3.4, 0.9], fogata: ['rgba(255,170,90,1)', 4, 1], fuente: [FRIA, 3.4, 0.8], fuenteG: [FRIA, 5.5, 0.9], hostal: [CALIDA, 7, 1], lampara: [CALIDA, 5, 1], tv: [FRIA, 3.4, 0.8], pcgamer: ['rgba(255,140,190,1)', 3, 0.8] };
 function noche3D(P, t, now, deco) {
-  if (NOCHE < 0.01) return; const n = dentro ? NOCHE * 0.6 : NOCHE, on = prende(NOCHE), S = P.S, G = P.G;
+  if (NOCHE < 0.01) return; const esDia = !dentro && actual && actual.tipo === 'reel', n = dentro ? NOCHE * 0.6 : esDia ? NOCHE * 0.7 : NOCHE, on = prende(NOCHE), S = P.S, G = P.G;
   lmIni(n); LX.setTransform(LK, 0, 0, LK, 0, 0);
   const piso = (x, y, r, col, i, z = 0) => { const [sx, sy] = P.pr(x, y, z); if (sx < -r * S * RANGO || sx > W + r * S * RANGO || sy < -r * S * RANGO || sy > H + r * S * RANGO) return; luz(sx, sy, r * S, r * S * 0.62, col, i); };
   if (dentro) piso(G.cols / 2, G.rows / 2, 11, CALIDA, 0.75 * on); // la luz del techo
@@ -2359,7 +2369,8 @@ function noche3D(P, t, now, deco) {
     const PX = G.cols + 6.6, PY = G.rows + 6.6; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (a || b) piso(a * PX + G.cols / 2, b * PY + G.rows / 2, Math.max(8, G.cols * 0.45), (a + b) % 2 ? FRIA : CALIDA, 0.6 * on); // ventanas de las manzanas vecinas
     for (let k = 0; k < 3; k++) { const L = G.cols + 16, x = ((t / 22 + k * 9.3) % L) - 8, y = G.rows + (k % 2 ? 4.2 : 2.2); piso((k % 2 ? G.cols - x : x) + 1, y + 0.5, 3, FRIA, 0.85 * on, -0.65); } // faros de los autos
     NET.otros.forEach(v => (v.z || 0) === 0 && piso(v.x + 0.5, v.y + 0.5, 2.3, CALIDA, 0.7 * on)); // la linterna de cada visita
-    if (actual && actual.tipo === 'reel') { for (let x = 3; x < G.cols; x += 5) for (let y = 3; y < G.rows; y += 5) piso(x, y, 5.6, CALIDA, 0.9 * on); piso(G.cols / 2, G.rows / 2, Math.max(G.cols, G.rows) * 0.75, CALIDA, 0.55 * on); } // los días son escenarios: van iluminados enteros, como un set
+    if (esDia) { for (let x = 2; x < G.cols; x += 4) for (let y = 2; y < G.rows; y += 4) piso(x, y, 5.2, CALIDA, 0.95 * on); piso(G.cols / 2, G.rows / 2, Math.max(G.cols, G.rows) * 0.8, CALIDA, 0.7 * on); // los días son escenarios: van iluminados enteros, como un set
+      for (let k = 0; k < 3; k++) piso(G.cols / 2 + Math.sin(t / 50 + k * 2.1) * G.cols * 0.32, G.rows / 2 + Math.cos(t / 63 + k * 1.7) * G.rows * 0.32, 4.6, ACENTOS[k], 0.55 * on); } // reflectores de colores
   }
   for (const o of deco) { const b = o._bb, L = LUZ[o.id] || (LUCES[o.id] && [rgba(LUCES[o.id], 1), 3, 0.75]); if (!L || !b || b[0] > 1e8) continue; const [, , w, d2] = OBJ[o.id]; piso(o.x + w / 2, o.y + d2 / 2 + 0.3, L[1] + Math.max(w, d2) * 0.5, L[0], L[2] * on * titila(t, o.x + o.y)); }
   if (yoP && yoP._s) luz(yoP._s[0], yoP._s[1] - S * 0.2, S * 2.6, S * 1.7, CALIDA, 0.85 * on); // tu linterna
@@ -2367,6 +2378,7 @@ function noche3D(P, t, now, deco) {
   // lo que brilla por sí mismo: ventanas, lamparitas y pantallas
   c.globalCompositeOperation = 'screen'; c.imageSmoothingEnabled = true;
   for (const o of deco) { const col = LUCES[o.id], b = o._bb; if (!col || !b || b[0] > 1e8) continue; const w = Math.max(S * 1.6, (b[2] - b[0]) * 1.1), h = Math.max(S * 1.6, (b[3] - b[1]) * 0.9); c.globalAlpha = 0.5 * on * titila(t, o.x * 3 + o.y); c.drawImage(glow(rgba(col, 0.9)), (b[0] + b[2]) / 2 - w / 2, (b[1] + b[3]) / 2 - h / 2 - (b[3] - b[1]) * 0.08, w, h); }
+  if (esDia) { const pts = [], e = 0.15; for (let x = 0; x <= G.cols; x += 1) pts.push(P.pr(x, -e, 0.3), P.pr(x, G.rows + e, 0.3)); for (let y = 1; y < G.rows; y += 1) pts.push(P.pr(-e, y, 0.3), P.pr(G.cols + e, y, 0.3)); guirnalda(pts.filter(([x, y]) => x > -20 && x < W + 20 && y > -20 && y < H + 20), t, Math.max(2.5, S * 0.14), on); c.globalCompositeOperation = 'screen'; c.imageSmoothingEnabled = true; }
   if (!dentro) { c.globalAlpha = 0.85 * on; for (const [x, y] of postesDe(G)) { const [sx, sy] = P.pr(x + 0.5, y + 0.85, 1.35); if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) continue; c.drawImage(glow('rgba(255,236,170,.95)'), sx - S * 0.75, sy - S * 0.75, S * 1.5, S * 1.5); } }
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false;
 }
