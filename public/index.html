@@ -34,6 +34,7 @@
   :root { --sky:#1FB6FF; --ink:#14121F; --yel:#FFE14D; --pink:#FF3D7F; --grn:#27AE60; --blue:#2F80ED; color-scheme:light; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; min-width:0; }
   html, body { margin:0; touch-action:pan-x pan-y; -webkit-text-size-adjust:100%; }
+  button, a, canvas { touch-action:manipulation; }
   body { background:linear-gradient(#1FB6FF 0, #4CC7FF 45%, #80D8FF 100%); color:var(--ink); font-family:Inter, system-ui, sans-serif; min-height:100vh; }
   body.bar-on { padding-bottom:96px; }
   main { max-width:460px; margin:0 auto; padding:18px 16px 40px; }
@@ -278,7 +279,7 @@
   #juegosCard.lock .jbtn { background:#EEE; filter:grayscale(1); opacity:.75; }
   #juegosCard.lock #jLock { font-weight:700; }
   body.jugando { overflow:hidden; }
-  #juego { position:fixed; inset:0; z-index:60; background:linear-gradient(#1FB6FF, #80D8FF); overflow:auto; -webkit-overflow-scrolling:touch; padding:calc(8px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
+  #juego { touch-action:manipulation; position:fixed; inset:0; z-index:60; background:linear-gradient(#1FB6FF, #80D8FF); overflow:auto; -webkit-overflow-scrolling:touch; padding:calc(8px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
   #juego[hidden] { display:none; }
   .jhead { display:flex; align-items:center; gap:12px; max-width:520px; margin:0 auto 10px; }
   .jhead b { font:12px 'Press Start 2P', monospace; color:#fff; text-shadow:2px 2px 0 var(--ink); }
@@ -323,6 +324,13 @@
   .jfoto img { max-height:70vh; max-width:100%; border:3px solid #fff; border-radius:10px; }
   .jfoto .btn { max-width:300px; }
 </style>
+<script>/* 06/12: sin zoom de la página (ni doble toque ni pellizco): en los juegos el doble toque agrandaba todo. El zoom propio de la ciudad sigue andando. */
+(() => { const no = e => e.preventDefault(), op = { passive: false };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, no, op)); // pellizco en iPhone
+  document.addEventListener('touchmove', e => { if (e.scale !== undefined && e.scale !== 1) e.preventDefault(); }, op);
+  let ult = 0; document.addEventListener('touchend', e => { const a = Date.now(), t = e.target; if (a - ult < 350 && !(t.closest && t.closest('button,a,input,textarea,select,label,[contenteditable]'))) e.preventDefault(); ult = a; }, op); // doble toque
+  document.addEventListener('dblclick', no, op);
+})();</script>
 </head>
 <body>
 <div class="demo" id="demoBar" hidden>MODO PRUEBA · LOS RECLAMOS SE GUARDAN SOLO EN ESTE CELULAR</div>

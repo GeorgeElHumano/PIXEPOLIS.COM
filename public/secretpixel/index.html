@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Pixépolis · Ciudad</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -14,6 +14,7 @@
 :root { --ink:#14121F; --yel:#FFE14D; --pink:#FF3D7F; color-scheme:light; }
 * { box-sizing:border-box; min-width:0; }
 html, body { margin:0; height:100%; overflow:hidden; background:#0B1030; font:16px/1.5 Inter, system-ui, sans-serif; color:var(--ink); -webkit-user-select:none; user-select:none; }
+html, body { touch-action:manipulation; -webkit-text-size-adjust:100%; }
 #cv { position:fixed; inset:0; width:100vw; height:100vh; touch-action:none; display:block; }
 .bar { position:fixed; left:0; right:0; display:flex; align-items:center; gap:8px; padding:calc(10px + env(safe-area-inset-top)) 12px 10px; pointer-events:none; }
 .bar > * { pointer-events:auto; }
@@ -167,7 +168,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
   #juegosCard.lock .jbtn { background:#EEE; filter:grayscale(1); opacity:.75; }
   #juegosCard.lock #jLock { font-weight:700; }
   body.jugando { overflow:hidden; }
-  #juego { position:fixed; inset:0; z-index:60; background:linear-gradient(#1FB6FF, #80D8FF); overflow:auto; -webkit-overflow-scrolling:touch; padding:calc(8px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
+  #juego { touch-action:manipulation; position:fixed; inset:0; z-index:60; background:linear-gradient(#1FB6FF, #80D8FF); overflow:auto; -webkit-overflow-scrolling:touch; padding:calc(8px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
   #juego[hidden] { display:none; }
   .jhead { display:flex; align-items:center; gap:12px; max-width:520px; margin:0 auto 10px; }
   .jhead b { font:12px 'Press Start 2P', monospace; color:#fff; text-shadow:2px 2px 0 var(--ink); }
@@ -213,7 +214,14 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
   .jfoto .btn { max-width:300px; }
 #juego button { box-shadow:none; }
 #juego .btn, #juego #jX, #juego .jpad button { box-shadow:4px 4px 0 var(--ink); }
-</style></head><body>
+</style><script>/* 06/12: sin zoom de la página (ni doble toque ni pellizco): en los juegos el doble toque agrandaba todo. El zoom propio de la ciudad sigue andando. */
+(() => { const no = e => e.preventDefault(), op = { passive: false };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, no, op)); // pellizco en iPhone
+  document.addEventListener('touchmove', e => { if (e.scale !== undefined && e.scale !== 1) e.preventDefault(); }, op);
+  let ult = 0; document.addEventListener('touchend', e => { const a = Date.now(), t = e.target; if (a - ult < 350 && !(t.closest && t.closest('button,a,input,textarea,select,label,[contenteditable]'))) e.preventDefault(); ult = a; }, op); // doble toque
+  document.addEventListener('dblclick', no, op);
+})();</script>
+</head><body>
 <canvas id="cv" aria-label="Mapa de la ciudad de Pixépolis"></canvas>
 <div id="niveles" role="group" aria-label="Nivel de la ciudad"><button data-nv="dias" class="on" aria-pressed="true">🎬 Días</button><button data-nv="jug" aria-pressed="false">👾 Jugadores</button></div>
 <div class="bar" id="mapBar"><div class="logo"><b>PIXÉPOLIS CLUB</b><span id="nIslas"></span></div><div class="btns"><button id="centro" aria-label="Volver al centro">🎯</button><button id="miIsla" class="pk">🏠 Mi lote</button></div></div>
