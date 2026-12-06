@@ -32,6 +32,7 @@
     conga: { bpm: 132, raiz: 123.5, bajo: [0, N, 0, 7, N, 7, 0, N, 5, N, 5, 12, N, 7, 10, N], lead: [12, 12, N, 15, N, 17, 19, N, 12, 12, N, 15, N, 17, 22, N, 19, 19, N, 17, N, 15, 12, N, 10, 12, N, 15, 17, N, N, N] },
     penales: { bpm: 124, raiz: 98, bajo: [0, 0, N, 0, 0, N, 7, N, 5, 5, N, 5, 5, N, 7, 10], lead: [N, N, 19, N, N, 19, 22, N, N, N, 24, N, N, 22, 19, N, N, N, 19, N, N, 19, 22, N, 24, N, 27, N, 24, N, N, N] },
     touch: { bpm: 150, raiz: 110, bajo: [0, 0, 12, 0, 3, 3, 15, 3, 5, 5, 17, 5, 7, 7, 19, 10], lead: [12, N, 12, 15, N, 12, 19, N, 15, N, 15, 19, N, 15, 22, N, 17, N, 17, 20, N, 17, 24, N, 22, 19, 17, 15, 19, N, N, N] },
+    shhh: { bpm: 112, raiz: 110, bajo: [0, N, 0, N, 3, N, 3, N, 5, N, 5, N, 3, N, 7, N], lead: [12, N, N, 15, N, 12, N, N, 10, N, 12, N, 15, N, 19, N, 17, N, N, 15, N, 12, N, 15, 14, N, 10, N, 12, N, N, N] },
     baile: { bpm: 118, raiz: 123.5, bajo: [0, N, 0, 12, N, 0, 10, N, 0, N, 0, 12, N, 3, 5, N], lead: [N, N, 12, N, 15, N, N, 12, N, 17, N, 15, N, N, 12, N, N, N, 12, N, 15, N, N, 19, N, 17, N, 15, N, 12, 10, N] },
   };
   const MUS = { on: guardado.get('musica', true), tema: null, iv: 0, paso: 0, sig: 0, g: null, ruido: null };
@@ -818,6 +819,56 @@
       requestAnimationFrame(loop); })(ant);
   }
 
+  /* ---------- ¡SHHH! (día 20, cine): en la sala oscura alguien se para a hablar o prende el celu. Tocalo antes de que arme lío. ---------- */
+  function shhh() {
+    const J = abrir('🎬 ¡SHHH!', 'shhh', 480), { c, W, H } = J, gente = vecinos(12, 'cine'), cabs = gente.map(p => cabeza(p.L, p.acc, 30));
+    J.tapSiempre = true;
+    const COLS = 4, FIL = 3, X0 = 30, Y0 = 220, DX = (W - 60) / COLS, DY = 76;
+    let asientos, pts, vidas, estado, muerto = 0, fin = null, sig, flash, cartel, t0 = performance.now();
+    const silla = i => ({ x: X0 + (i % COLS) * DX + DX / 2, y: Y0 + Math.floor(i / COLS) * DY });
+    function empezar() { asientos = Array.from({ length: COLS * FIL }, (_, i) => ({ i, k: i % Math.max(1, cabs.length), lio: 0, tipo: 0, calma: 0 })); pts = 0; vidas = 3; sig = 1.2; flash = null; cartel = null; fin = null; estado = 'espera'; }
+    const pintaInfo = () => { const r = recDe('shhh'); J.info.textContent = `Tocá al que habla o prende el celu, no a los que miran tranquilos · Récord: ${r ? r + ' shhh' : '—'}`; };
+    const quedan = () => Math.max(1.1, 2.6 - pts * 0.05);
+    function perder(s2) { vidas--; pierde(); flash = { col: 'rgba(255,61,127,.28)', v: 0.25 }; cartel = { s: s2, v: 0.8, col: ROSA }; if (vidas <= 0) { estado = 'fin'; muerto = performance.now(); const r = record('shhh', pts); fin = { n: pts, ...r }; pintaInfo(); } }
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') { estado = 'juega'; return; }
+      const [x, y] = J.pos(e); let mejor = null, dm = 1e9; for (const a of asientos) { const p = silla(a.i), d = Math.hypot(x - p.x, y - (p.y - 10)); if (d < dm) { dm = d; mejor = a; } }
+      if (!mejor || dm > 46) return;
+      if (mejor.lio > 0) { mejor.lio = 0; mejor.calma = 0.6; pts++; nota(880 + (pts % 5) * 60, 0.08); cartel = { s: '¡SHHH!', v: 0.5, col: AMA }; }
+      else if (mejor.calma <= 0) { mejor.calma = 0.5; perder('¡ESE MIRABA TRANQUILO!'); } };
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      if (estado === 'juega') {
+        sig -= dt; if (sig <= 0) { const libres = asientos.filter(a => !a.lio && a.calma <= 0); if (libres.length) { const a = libres[Math.floor(Math.random() * libres.length)]; a.lio = quedan(); a.tipo = Math.random() < 0.5 ? 0 : 1; } sig = Math.max(0.35, 1.15 - pts * 0.03) * (0.7 + Math.random() * 0.6); }
+        for (const a of asientos) { if (a.calma > 0) a.calma -= dt; if (a.lio > 0) { a.lio -= dt; if (a.lio <= 0) { a.lio = 0; a.calma = 0.4; perder(a.tipo ? '¡EL CELU ENCANDILÓ A TODOS!' : '¡NO DEJA ESCUCHAR!'); } } } }
+      // sala
+      c.fillStyle = '#1A1028'; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#ECEFF1'; c.fillRect(24, 52, W - 48, 118); c.fillStyle = '#0E0B1E'; c.fillRect(28, 56, W - 56, 110);
+      for (let i = 0; i < 26; i++) { c.fillStyle = '#FFFFFF'; c.fillRect(28 + ((i * 47 - t / 30 * (1 + i % 3)) % (W - 60) + (W - 60)) % (W - 60), 58 + (i * 29) % 104, 2, 2); }
+      const cx = 28 + ((t / 12) % (W - 40)), cy = 100 + Math.sin(t / 300) * 14; c.fillStyle = '#E53935'; c.fillRect(cx - 22, cy + 4, 14, 12); c.fillStyle = AMA; c.fillRect(cx - 28, cy + 7, 6, 6); c.fillStyle = '#FFD3A5'; c.fillRect(cx - 8, cy - 4, 16, 16); c.fillStyle = '#633806'; c.fillRect(cx - 8, cy - 4, 16, 5); c.fillStyle = ROSA; c.fillRect(cx - 8, cy + 12, 16, 12);
+      c.fillStyle = '#C62828'; c.fillRect(10, 46, 16, 128); c.fillRect(W - 26, 46, 16, 128); c.fillRect(10, 42, W - 20, 10);
+      // la luz del proyector
+      c.fillStyle = 'rgba(255,255,220,.05)'; c.beginPath(); c.moveTo(W / 2 - 10, H); c.lineTo(28, 60); c.lineTo(W - 28, 60); c.lineTo(W / 2 + 10, H); c.fill();
+      for (let f = 0; f < FIL; f++) for (const a of asientos.filter(a => Math.floor(a.i / COLS) === f)) {
+        const p = silla(a.i), arriba = a.lio > 0 ? 14 : 0, bob = a.lio > 0 ? Math.abs(Math.sin(t / 90)) * 3 : 0;
+        c.fillStyle = INK; c.fillRect(p.x - 26, p.y - 18, 52, 40); c.fillStyle = '#B71C1C'; c.fillRect(p.x - 24, p.y - 16, 48, 34);
+        if (cabs.length) c.drawImage(cabs[a.k], Math.round(p.x - 15), Math.round(p.y - 30 - arriba - bob));
+        else { c.fillStyle = '#FFD3A5'; c.fillRect(p.x - 12, p.y - 28 - arriba, 24, 24); }
+        c.fillStyle = '#8E1B1B'; c.fillRect(p.x - 26, p.y + 2, 52, 22);
+        if (a.lio > 0) { const q = a.lio / quedan();
+          if (a.tipo) { c.fillStyle = 'rgba(180,230,255,.35)'; c.fillRect(p.x - 34, p.y - 70 - arriba, 68, 46); c.fillStyle = INK; c.fillRect(p.x + 12, p.y - 22 - arriba, 12, 18); c.fillStyle = '#B3E5FC'; c.fillRect(p.x + 14, p.y - 20 - arriba, 8, 13); }
+          else { c.fillStyle = INK; c.fillRect(p.x - 30, p.y - 68 - arriba, 60, 24); c.fillRect(p.x - 4, p.y - 46 - arriba, 8, 6); c.fillStyle = '#FFFFFF'; c.fillRect(p.x - 28, p.y - 66 - arriba, 56, 20); c.fillRect(p.x - 2, p.y - 47 - arriba, 4, 4); T(c, 'BLA', p.x, p.y - 56 - arriba, 9, ROSA); }
+          c.fillStyle = INK; c.fillRect(p.x - 22, p.y + 26, 44, 6); c.fillStyle = q > 0.4 ? AMA : ROSA; c.fillRect(p.x - 21, p.y + 27, 42 * q, 4); }
+        else if ((a.i + Math.floor(t / 700)) % 4 === 0) { c.fillStyle = '#FFFFFF'; c.fillRect(p.x + 14, p.y - 8, 10, 10); c.fillStyle = '#E53935'; c.fillRect(p.x + 16, p.y - 8, 2, 10); c.fillRect(p.x + 20, p.y - 8, 2, 10); c.fillStyle = '#FFF3B0'; c.fillRect(p.x + 14, p.y - 12, 10, 4); }
+        if (a.calma > 0 && a.lio <= 0) T(c, 'shh', p.x, p.y - 44, 7, CIAN);
+      }
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, '🤫 ' + pts, 12, 19, 12, '#FFFFFF', 'left'); T(c, '♥'.repeat(Math.max(0, vidas)), W - 12, 19, 14, ROSA, 'right');
+      if (flash && (flash.v -= dt) > 0) { c.fillStyle = flash.col; c.fillRect(0, 40, W, H); }
+      if (cartel && (cartel.v -= dt) > 0) T(c, cartel.s, W / 2, 196, cartel.s.length > 12 ? 8 : 14, cartel.col);
+      if (estado === 'espera') { velo(c, W, H); T(c, '¡SHHH!', W / 2, 180, 26, AMA); T(c, 'EMPIEZA LA PELÍCULA', W / 2, 228, 8, '#FFFFFF'); T(c, 'TOCÁ AL QUE HABLA', W / 2, 250, 8, '#FFFFFF'); T(c, 'O PRENDE EL CELU', W / 2, 270, 8, '#FFFFFF'); T(c, 'NO A LOS QUE MIRAN TRANQUILOS', W / 2, 290, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 330, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.n + ' SHHH', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
   /* ---------- LÍNEA DE CONGA: sumá vecinos a la fila sin chocarte. Deslizá para doblar. ---------- */
   function conga() {
     const J = abrir('💃 LÍNEA DE CONGA', 'conga', 480), { c, W, H } = J, m = yo(), gente = vecinos(40, 'conga'), CEL = 30, COLS = 12, FIL = 14, OY = 60;
@@ -912,9 +963,9 @@
   }
 
   const LISTA = { dash: ['⚡', 'Pixel Dash', dash, v => v + ' m'], salto: ['🏙️', 'Salto de manzanas', salto, v => v + ' techos'], carrera: ['🚀', 'Carrera voladora', carrera, v => v + ' m'], buscar: ['🔎', 'Encontrá al pixelito', buscar, v => v + ' encontrados'],
-    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], tijeras: ['✂️', 'Tijeritas', tijeras, v => v + ' cm'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
+    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], tijeras: ['✂️', 'Tijeritas', tijeras, v => v + ' cm'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], shhh: ['🎬', '¡Shhh!', shhh, v => v + ' shhh'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
   // qué juego le toca a cada acción de los Reels: [juego, variante]. 'baile' es Copiá el baile, que vive en juegos.js
-  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], manualidades: ['tijeras'], parque: ['regar'] };
+  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], manualidades: ['tijeras'], parque: ['regar'], cine: ['shhh'] };
   // cada isla tiene SU juego temático (pedido de George, 29/11/2026): la rutina diaria arma uno nuevo para cada acción nueva, no se reusan los del Arcade
   const juegoDe = act => POR_ACCION[act] || null;
   window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; actual = k; LISTA[k][2](variante); return true; },
