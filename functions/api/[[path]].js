@@ -873,8 +873,9 @@ export async function onRequest(ctx) {
         const eHora = await q(() => one('SELECT COUNT(*) n FROM ciudad_entradas WHERE ultima>=?', now() - 3600e3), {});
         const eDias = await q(() => all('SELECT dia, COUNT(*) gente, SUM(n) veces FROM ciudad_entradas WHERE dia>=? GROUP BY dia', d14d), []);
         const eUlt = await q(() => all('SELECT handle, n, ultima FROM ciudad_entradas WHERE dia=? ORDER BY ultima DESC LIMIT 40', dHoy), []);
+        const enLinea = await q(() => all('SELECT handle, donde, t FROM presencia WHERE t >= ? ORDER BY donde, t DESC LIMIT 400', now() - 75000), []); // quién está en la ciudad ahora y dónde
         const entradas = { hoy: eHoy.gente || 0, hoyVeces: eHoy.veces || 0, sem: eSem.gente || 0, semVeces: eSem.veces || 0, total: eTot.gente || 0, totalVeces: eTot.veces || 0, desde: eTot.desde || null, ultimaHora: eHora.n || 0,
-          dias: Array.from({ length: 14 }, (_, i) => { const day = pyDay(now() - (13 - i) * 864e5), f = eDias.find(r => r.dia === day); return { day, gente: f ? f.gente : 0, veces: f ? f.veces : 0 }; }), hoyLista: eUlt };
+          dias: Array.from({ length: 14 }, (_, i) => { const day = pyDay(now() - (13 - i) * 864e5), f = eDias.find(r => r.dia === day); return { day, gente: f ? f.gente : 0, veces: f ? f.veces : 0 }; }), hoyLista: eUlt, enLinea };
         await pxSchema(db);
         const subs = await one("SELECT COUNT(DISTINCT handle) n FROM pxsub WHERE handle IS NOT NULL");
         const res = await all("SELECT title, body, t, sent, total FROM difusion WHERE tipo='ciudad' ORDER BY id DESC LIMIT 10");

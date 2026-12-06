@@ -115,6 +115,10 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #lat button { width:44px; padding:0; font-size:18px; box-shadow:2px 2px 0 var(--ink); position:relative; }
 #bReg.av { background:var(--yel); }
 #bAvi.av { background:var(--yel); }
+#bOnl::after { content:attr(data-n); position:absolute; right:-7px; top:-7px; min-width:18px; height:18px; padding:0 3px; box-sizing:border-box; border-radius:9px; background:#27AE60; color:#fff; border:2px solid var(--ink); font:700 10px/14px Inter, sans-serif; text-align:center; }
+#bOnl:not([data-n])::after, #bOnl[data-n=""]::after { display:none; }
+.onl h3 { font:700 13px Inter, sans-serif; margin:12px 0 4px; } .onl .f { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 0; border-bottom:1px solid #eee; font:600 14px Inter, sans-serif; }
+.onl .f button { padding:5px 10px; font-size:13px; } .onl .pt { display:inline-block; width:8px; height:8px; border-radius:50%; background:#27AE60; margin-right:6px; }
 #bAvi.av::after { content:attr(data-n); position:absolute; right:-7px; top:-7px; min-width:18px; height:18px; padding:0 3px; box-sizing:border-box; border-radius:9px; background:var(--pink); color:#fff; border:2px solid var(--ink); font:700 10px/14px Inter, sans-serif; text-align:center; }
 .avis li.nv { background:#FFF7CC; }
 .avis { max-height:34vh; overflow:auto; }
@@ -232,7 +236,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 <div id="rot" hidden><button data-r="-1" aria-label="Girar a la izquierda">◀</button><button data-r="0" aria-label="Vista del centro">●</button><button data-r="1" aria-label="Girar a la derecha">▶</button></div>
 <div id="joy" hidden><i></i></div>
 <button id="act" hidden><b>A</b><small id="actLbl">Saltar</small></button>
-<div id="lat"><button id="bBus" aria-label="Lotes de jugadores y de los días">🔎</button><button id="bPlaza" aria-label="Ir a la sala de Arcade">🕹️</button><button id="bReel" aria-label="Reel de hoy">🎬</button><button id="bRopa" aria-label="Mi armario">👕</button><button id="bReg" aria-label="Regalos y misiones">🎁</button><button id="bAvi" aria-label="Avisos de tu lote">🔔</button><button id="bLuz" aria-label="Día y noche"></button><button id="bSon" aria-label="Música" aria-pressed="false">🔇</button></div>
+<div id="lat"><button id="bBus" aria-label="Lotes de jugadores y de los días">🔎</button><button id="bPlaza" aria-label="Ir a la sala de Arcade">🕹️</button><button id="bReel" aria-label="Reel de hoy">🎬</button><button id="bRopa" aria-label="Mi armario">👕</button><button id="bReg" aria-label="Regalos y misiones">🎁</button><button id="bAvi" aria-label="Avisos de tu lote">🔔</button><button id="bOnl" aria-label="Quién está en línea">👥</button><button id="bLuz" aria-label="Día y noche"></button><button id="bSon" aria-label="Música" aria-pressed="false">🔇</button></div>
 <div id="juegosCard" hidden><button type="button" data-juego="baile"><small id="jrBaile"></small></button><button type="button" data-juego="memoria"><small id="jrMem"></small></button><p id="jLock"></p></div>
 <div id="juego" hidden><div class="jhead"><button type="button" id="jX" aria-label="Cerrar">✕</button><b id="jTit"></b></div><div id="jBody"></div></div>
 <button id="bChat" hidden aria-label="Chat de frases">💬</button><button id="bEmo" hidden aria-label="Emotes">😀</button><div id="emos" hidden></div>
@@ -2834,6 +2838,25 @@ function avisos() {
   AV.d = hoy(); AV.visto = l.length; store.set('avisos', AV); pintarAvisos();
 }
 $('bAvi').onclick = avisos; pintarAvisos();
+/* ---------- EN LÍNEA (06/12): quién está conectado y dónde. Cada 30 s (y al cambiar de lugar) el teléfono avisa dónde está ---------- */
+const ONL = { gente: [], n: 0, ult: '', t: 0 };
+const dondeYo = () => { const i = NET.lote || (modo === 'isla' ? actual : null); if (!i) return 'mapa'; return i.tipo === 'plaza' ? 'plaza' : i.tipo === 'reel' ? 'dia-' + i.is.day : i.j ? i.j.h : 'mapa'; };
+async function onlinePing(forzar) { if (!VIVO || document.hidden) return; const d = dondeYo(), a = Date.now(); if (!forzar && d === ONL.ult && a - ONL.t < 30000) return; ONL.ult = d; ONL.t = a;
+  try { const r = await fetch(`/live/online?donde=${encodeURIComponent(d)}&t=${encodeURIComponent(TOK())}`, { cache: 'no-store' }); const x = await r.json(); if (x && x.gente) { ONL.gente = x.gente; ONL.n = x.n; pintarOnl(); } } catch (e) {} }
+function pintarOnl() { const b = $('bOnl'); b.dataset.n = ONL.n ? (ONL.n > 99 ? '99+' : ONL.n) : ''; b.setAttribute('aria-label', `En línea: ${ONL.n}`); }
+const lugarDe = d => { if (d === 'mapa') return ['🏙️ Paseando por la ciudad', null]; if (d === 'plaza') return ['🕹️ Plaza Central y Arcade', ISLAS.find(i => i.tipo === 'plaza')];
+  const m = /^dia-(\d+)$/.exec(d); if (m) { const i = diaLote(+m[1]); return [`🎬 Día ${m[1]}${i ? ' · ' + i.is.label : ''}`, i]; } const i = loteDe(d); return [`🏠 Lote de ${d}${i && i.j.nombre ? ' · ' + i.j.nombre : ''}`, i]; };
+function irLugar(i) { $('modal').hidden = true; if (!i) return; const va = () => { if (modo === 'mapa' && !tween) entrar(i); else setTimeout(va, 120); }; if (modo !== 'mapa') { if (dentro) volver(); setTimeout(() => { if (modo !== 'mapa') volver(); va(); }, 350); } else va(); }
+async function verOnline() { await onlinePing(true); const g = {}; ONL.gente.forEach(x => (g[x.d] = g[x.d] || []).push(x.h));
+  const orden = Object.keys(g).sort((a, b) => (a === 'mapa') - (b === 'mapa') || g[b].length - g[a].length);
+  modal(`<div class="onl"><h2>👥 EN LÍNEA · ${ONL.n}</h2>${ONL.n ? '' : '<p>Ahora no hay nadie más conectado.</p>'}${orden.map((d, k) => { const [nom, i] = lugarDe(d); return `<h3>${escH(nom)} · ${g[d].length}</h3>${i && !(actual === i && modo === 'isla') ? `<button class="y" data-ir="${k}" style="width:100%;margin:2px 0 6px">Ir ahí</button>` : ''}` + g[d].map(h => `<div class="f"><span><i class="pt"></i>${escH(h)}${h === yo.h ? ' (vos)' : ''}</span>${loteDe(h) && h !== yo.h ? `<button data-lote="${escH(h)}">Su lote</button>` : ''}</div>`).join(''); }).join('')}<button data-x style="width:100%;margin-top:14px">Cerrar</button></div>`);
+  $('mbox').querySelectorAll('[data-ir]').forEach(b => b.onclick = () => irLugar(lugarDe(orden[+b.dataset.ir])[1]));
+  $('mbox').querySelectorAll('[data-lote]').forEach(b => b.onclick = () => irLugar(loteDe(b.dataset.lote))); }
+$('bOnl').onclick = verOnline;
+if (VIVO) { setInterval(() => onlinePing(false), 3000); onlinePing(true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { try { navigator.sendBeacon('/live/online/salir', new Blob([JSON.stringify({ t: TOK() })], { type: 'application/json' })); } catch (e) {} ONL.t = 0; } else onlinePing(true); });
+  addEventListener('pagehide', () => { try { navigator.sendBeacon('/live/online/salir', new Blob([JSON.stringify({ t: TOK() })], { type: 'application/json' })); } catch (e) {} }); }
+else $('bOnl').hidden = true;
 if (VIVO) { avisosSync(); misSync(); libroSync(yo); setInterval(avisosSync, 60000); }
 setTimeout(() => { const n = avisosNuevos(); if (n && !tut && $('modal').hidden) toast(`🔔 ${n} ${n === 1 ? 'novedad' : 'novedades'} en tu lote`, 2800); }, 2600);
 /* puente para juegos.js: lo mismo que le da index.html en el sitio. DEMO = no llama al servidor (los récords quedan en la sesión). */

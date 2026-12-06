@@ -257,7 +257,10 @@ const V = {
     setTimeout(() => { const b = $('bResCiu'); if (b) b.onclick = async () => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Tocá otra vez para mandarlo ahora'; return; } b.disabled = true; try { const x = await api('POST', 'ciudad/resumen'); b.textContent = x.gente ? `Listo: ${x.gente} ${x.gente === 1 ? 'persona' : 'personas'} con novedades, llegó a ${x.sent} ${x.sent === 1 ? 'dispositivo' : 'dispositivos'}` : 'Nadie tiene novedades nuevas'; } catch (e) { b.textContent = 'No se pudo mandar'; } }; }, 0);
     return `<div class="card"><h2>ESTADO</h2><p>${est ? (est.abierto ? '🟢 <b>Abierta para todos</b>' : `🔒 <b>Cerrada</b> · entrás vos y ${est.invitados} ${est.invitados === 1 ? 'invitado' : 'invitados'} a probar`) : '⚠️ El servidor en vivo no responde'} · <a href="/secretpixel/">Entrar a la ciudad</a></p></div>
     ${(() => { const e = r.entradas || { hoy: 0, hoyVeces: 0, sem: 0, semVeces: 0, total: 0, totalVeces: 0, ultimaHora: 0, dias: [], hoyLista: [] }, mx = Math.max(1, ...e.dias.map(d => d.gente));
-      return `<div class="card"><h2>GENTE QUE ENTRA A LA CIUDAD</h2>
+      const ol = e.enLinea || [], gr = {}; ol.forEach(x => (gr[x.donde] = gr[x.donde] || []).push(x.handle));
+      const lugar = d => d === 'mapa' ? '🏙️ Paseando por la ciudad' : d === 'plaza' ? '🕹️ Plaza Central y Arcade' : /^dia-/.test(d) ? '🎬 Día ' + d.slice(4) : '🏠 Lote de ' + d;
+      const enLin = `<div class="card"><h2>EN LÍNEA AHORA · ${n(ol.length)}</h2>${ol.length ? Object.keys(gr).sort((a, b) => gr[b].length - gr[a].length).map(d => `<p style="margin:10px 0 4px"><b>${esc(lugar(d))}</b> · ${n(gr[d].length)}</p><p class="muted" style="margin:0">${gr[d].map(esc).join(', ')}</p>`).join('') : '<div class="empty">Ahora no hay nadie en la ciudad.</div>'}<p class="muted" style="margin-top:10px">Se actualiza al abrir esta sección (cuenta a quien estuvo en el último minuto y medio).</p></div>`;
+      return enLin + `<div class="card"><h2>GENTE QUE ENTRA A LA CIUDAD</h2>
       <div class="kpis">
         <div class="kpi g"><span>Entraron hoy</span><b>${n(e.hoy)}</b><em>${n(e.hoyVeces)} ${e.hoyVeces === 1 ? 'entrada' : 'entradas'} · ${n(e.ultimaHora)} en la última hora</em></div>
         <div class="kpi b"><span>Últimos 7 días</span><b>${n(e.sem)}</b><em>${n(e.semVeces)} ${e.semVeces === 1 ? 'entrada' : 'entradas'}</em></div>
