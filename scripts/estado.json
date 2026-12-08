@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 20,
+ "day": 21,
  "groups": [
   {
    "d": 0,
@@ -252,7 +252,7 @@
     },
     {
      "n": "@crab.48525926",
-     "out": false
+     "out": true
     },
     {
      "n": "@kr1zs_",
@@ -396,7 +396,7 @@
     },
     {
      "n": "@jr.cntrs",
-     "out": false
+     "out": true
     },
     {
      "n": "@crxzv_ale",
@@ -572,7 +572,7 @@
      "out": false
     },
     {
-     "n": "@juan.jara_cruz",
+     "n": "@detonador_de_morenas5000",
      "out": false
     },
     {
@@ -1757,7 +1757,7 @@
     },
     {
      "n": "@camm_tmi",
-     "out": false
+     "out": true
     },
     {
      "n": "@ikermorenosantamari",
@@ -2017,7 +2017,7 @@
      "out": true
     },
     {
-     "n": "@lu_gonzalez20_",
+     "n": "@lu_gonzalez20_12",
      "out": false
     },
     {
@@ -2403,7 +2403,7 @@
     },
     {
      "n": "@sof1v.ii",
-     "out": false
+     "out": true
     },
     {
      "n": "@martinbjj",
@@ -2782,11 +2782,11 @@
     },
     {
      "n": "@xenlanig",
-     "out": false
+     "out": true
     },
     {
      "n": "@kirby_porquesi17",
-     "out": false
+     "out": true
     },
     {
      "n": "@kaisernt_",
@@ -3713,7 +3713,7 @@
     },
     {
      "n": "@yeiyei.s23",
-     "out": false
+     "out": true
     },
     {
      "n": "@viajera.nostalgica",
@@ -4469,7 +4469,7 @@
     },
     {
      "n": "@_.pauly23._",
-     "out": false
+     "out": true
     },
     {
      "n": "@cuadradito__33",
@@ -4489,7 +4489,7 @@
     },
     {
      "n": "@mbree_en",
-     "out": false
+     "out": true
     },
     {
      "n": "@gabyyboos",
@@ -4509,7 +4509,7 @@
     },
     {
      "n": "@nxyiii._",
-     "out": false
+     "out": true
     },
     {
      "n": "@nahualrabia",
@@ -4829,6 +4829,115 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 21,
+   "a": "hielo",
+   "label": "pista de hielo",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@chocolate.otaku_",
+     "out": false
+    },
+    {
+     "n": "@coaltys",
+     "out": false
+    },
+    {
+     "n": "@estelism",
+     "out": false
+    },
+    {
+     "n": "@jota_pe_21",
+     "out": false
+    },
+    {
+     "n": "@parakaedo",
+     "out": false
+    },
+    {
+     "n": "@mwtvrhx",
+     "out": false
+    },
+    {
+     "n": "@chavezzvil",
+     "out": false
+    },
+    {
+     "n": "@meowiwi_66",
+     "out": false
+    },
+    {
+     "n": "@zoeee.gg_",
+     "out": false
+    },
+    {
+     "n": "@ash_patino_vh",
+     "out": false
+    },
+    {
+     "n": "@zans_xc",
+     "out": false
+    },
+    {
+     "n": "@crmnbxpv",
+     "out": false
+    },
+    {
+     "n": "@cttnwd_",
+     "out": false
+    },
+    {
+     "n": "@juan_ma_0207",
+     "out": false
+    },
+    {
+     "n": "@pal_mew_mew",
+     "out": false
+    },
+    {
+     "n": "@al12345xd",
+     "out": false
+    },
+    {
+     "n": "@yk.aless_",
+     "out": false
+    },
+    {
+     "n": "@c.rove004",
+     "out": false
+    },
+    {
+     "n": "@noahxd143",
+     "out": false
+    },
+    {
+     "n": "@sw3eet1e",
+     "out": false
+    },
+    {
+     "n": "@stweyy._",
+     "out": false
+    },
+    {
+     "n": "@fraire.alejandra",
+     "out": false
+    },
+    {
+     "n": "@juan.exo",
+     "out": false
+    },
+    {
+     "n": "@madeinengene",
+     "out": false
+    },
+    {
+     "n": "@paupiripop",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -5063,6 +5172,18 @@
    },
    "act": "cine",
    "destacado": "@bianmray"
+  },
+  {
+   "day": 21,
+   "new": 25,
+   "unfollows": 10,
+   "winner": {
+    "user": "@yazmin_landa_",
+    "text": "hacen una pista de hielo",
+    "likes": 4
+   },
+   "act": "hielo",
+   "destacado": "@valentina.sin.amor"
   }
  ],
  "sorteos": [
@@ -5109,10 +5230,14 @@
   {
    "day": 20,
    "user": "@bianmray"
+  },
+  {
+   "day": 21,
+   "user": "@valentina.sin.amor"
   }
  ],
  "destacado": {
-  "user": "@bianmray",
-  "desde": 20
+  "user": "@valentina.sin.amor",
+  "desde": 21
  }
 }
