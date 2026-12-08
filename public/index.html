@@ -1126,6 +1126,15 @@ function decor(c, isla, x, y, w, h, t, e) {
     const kx = sx0 + 6 * e, ky = ty - 6 * e; F(c, kx - 3 * e, ky - 2 * e, 6 * e, 4 * e, '#212121'); F(c, kx + 3 * e, ky - e, 2 * e, 2 * e, '#616161'); F(c, kx - 0.5 * e, ky + 2 * e, e, 6 * e, '#424242'); if (Math.floor(t / 25) % 2) F(c, kx - 2 * e, ky - e, e, e, '#E53935');
     const rx = sx0 + sw - 6 * e, ry = ty - 7 * e; for (let a2 = 0; a2 < 12; a2++) { const an = a2 * Math.PI / 6; F(c, rx + Math.cos(an) * 3.5 * e - 0.5 * e, ry + Math.sin(an) * 3.5 * e - 0.5 * e, e, e, '#FFFFFF'); } F(c, rx - 0.5 * e, ry + 3.5 * e, e, 5 * e, '#424242');
     const q = t % 300; if (q < 14) { let yy = y - 10 * e, xx = cx; while (yy < ty - 4 * e) { const nx = cx + ((Math.floor(yy) * 7) % 9 - 4) * e, ny = yy + 6 * e; for (let s2 = 0; s2 < 6; s2++) F(c, xx + (nx - xx) * s2 / 6 - e, yy + (ny - yy) * s2 / 6 - e, 2 * e, 2 * e, (s2 + q) % 3 ? '#FFE14D' : '#FF8AB8'); xx = nx; yy = ny; } }
+  } else if (a === 'acuatico') {
+    const py0 = y + h * 0.5; F(c, x + 2 * e, py0 - e, w - 4 * e, h * 0.5 - e, '#ECEFF1'); F(c, x + 3 * e, py0, w - 6 * e, h * 0.5 - 3 * e, '#29B6F6');
+    for (let i = 0; i < 6; i++) F(c, x + 4 * e + ((i * 23 + t * 0.6) % (w - 10 * e)), py0 + 2 * e + (i % 3) * 4 * e, 4 * e, 0.8 * e, '#B3E5FC');
+    const tx = x + 6 * e; F(c, tx, y + 4 * e, 3 * e, py0 - y - 4 * e, '#FFC300'); for (let yy = y + 6 * e; yy < py0; yy += 3 * e) F(c, tx + 0.5 * e, yy, 2 * e, 0.6 * e, '#8D6E63');
+    const pts = [[tx + 3 * e, y + 5 * e], [x + w - 10 * e, y + h * 0.18], [tx + 8 * e, y + h * 0.32], [x + w - 6 * e, py0 + e]];
+    for (let k = 0; k < 3; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1]; for (let q = 0; q <= 1; q += 0.04) F(c, ax + (bx - ax) * q - e, ay + (by - ay) * q - e, 2.4 * e, 2 * e, '#1565C0'); }
+    const u = (t % 140) / 140, seg = Math.min(2, Math.floor(u * 3)), q = u * 3 - seg, [ax, ay] = pts[seg], [bx, by] = pts[seg + 1]; F(c, ax + (bx - ax) * q - e, ay + (by - ay) * q - 3 * e, 2.4 * e, 2.4 * e, '#FFD3A5');
+    for (let i = 0; i < 4; i++) { const fx = x + 10 * e + i * (w - 20 * e) / 4, fy = py0 + h * 0.2 + Math.sin(t / 20 + i) * e; F(c, fx - 2 * e, fy, 4 * e, 1.4 * e, ['#FF3D7F', '#FFE14D', '#00C2A8', '#FF9F1C'][i]); F(c, fx - e, fy - 2 * e, 2 * e, 2 * e, '#FFD3A5'); }
+    const mw = Math.min(w * 0.75, 50 * e); F(c, x + w / 2 - mw / 2, y - 2 * e, mw, 7 * e, '#00C2A8'); txt(c, 'PARQUE ACUÁTICO', x + w / 2, y + 1.5 * e, 2.6 * e, '#FFFFFF');
   } else if (a === 'hielo') {
     const cx = x + w / 2, cy = y + h * 0.52, rx = w * 0.44, ry = h * 0.38;
     for (let j = -ry; j < ry; j += e) { const half = rx * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2)); F(c, cx - half, cy + j, half * 2, e + 0.3, (Math.floor((j + ry) / (3 * e)) % 2) ? '#DFF4FF' : '#D2EEFF'); }
