@@ -1779,7 +1779,7 @@ function drawStory(c, W, t) {
   nameTag(c, p.handle, 540, 1430, 52, t, esFundador(cl), 960, 7);
   c.fillStyle = INK; c.fillRect(150, 1520, 800, 140); c.fillRect(160, 1530, 800, 140);
   c.fillStyle = '#FFE14D'; c.fillRect(156, 1526, 788, 128);
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = INK; c.font = '36px "Press Start 2P", monospace'; c.fillText(`PIXELITO #${p.num}`, 540, 1568);
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = INK; c.font = '36px "Press Start 2P", monospace'; c.fillText(p.num != null ? `PIXELITO #${p.num}` : 'PIXELITO NUEVO', 540, 1568);  // 09/12: los que siguieron hoy todavía no tienen número (sale en el próximo Reel)
   c.fillStyle = '#B23A1E'; c.font = '28px "Press Start 2P", monospace'; c.fillText(esFundador(cl) ? `FUNDADOR #${cl.ord}` : 'RECLAMADO', 540, 1618);
   T('¿Y EL TUYO? SEGUINOS Y RECLAMALO', 540, 1722, 28, '#FFE14D', 5);
   T('@somoslospixelitos', 540, 1790, 36, '#FFFFFF', 6);
@@ -1827,7 +1827,7 @@ $('comp').addEventListener('click', e => { if (e.target === $('comp')) cerrarCom
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('comp').hidden) cerrarComp(); });
 $('compBtn').onclick = async () => {
   try { await navigator.clipboard.writeText('@somoslospixelitos'); } catch (e) {}
-  const ok = await shareFile(imgBlob, `pixepolis-${me.pixelito.num}.png`, 'image/png');
+  const ok = await shareFile(imgBlob, `pixepolis-${me.pixelito.num ?? "nuevo"}.png`, 'image/png');
   $('compMsg').textContent = ok ? '¡Gracias! En la historia, pegá @somoslospixelitos como mención.' : $('shareMsg').textContent;
   if (ok) $('compNo').textContent = 'Listo';
 };
@@ -1875,8 +1875,8 @@ async function shareFile(blob, name, type) {
   catch (e) { if (e && e.code === 'declined') return; }
   $('shareMsg').textContent = type.startsWith('image') ? 'Mantené apretada la imagen y tocá “Guardar en Fotos”.' : 'No se pudo compartir el video desde acá. Abrí la página en Safari.';
 }
-$('shareImgBtn').onclick = () => shareFile(imgBlob, `pixepolis-${me.pixelito.num}.png`, 'image/png');
-$('shareVidBtn').onclick = () => shareFile(vidBlob, `pixepolis-${me.pixelito.num}.${vidExt}`, vidBlob ? vidBlob.type : 'video/mp4');
+$('shareImgBtn').onclick = () => shareFile(imgBlob, `pixepolis-${me.pixelito.num ?? "nuevo"}.png`, 'image/png');
+$('shareVidBtn').onclick = () => shareFile(vidBlob, `pixepolis-${me.pixelito.num ?? "nuevo"}.${vidExt}`, vidBlob ? vidBlob.type : 'video/mp4');
 
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

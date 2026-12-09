@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 22,
+ "day": 23,
  "groups": [
   {
    "d": 0,
@@ -536,7 +536,7 @@
      "out": false
     },
     {
-     "n": "@gmnz.06",
+     "n": "@xgmnz1",
      "out": false
     },
     {
@@ -1328,7 +1328,7 @@
      "out": false
     },
     {
-     "n": "@mara_143_h",
+     "n": "@mar_143_h",
      "out": false
     },
     {
@@ -2271,7 +2271,7 @@
     },
     {
      "n": "@soffuica",
-     "out": false
+     "out": true
     },
     {
      "n": "@alex_guzman_dl",
@@ -2637,7 +2637,7 @@
     },
     {
      "n": "@camilagrciann",
-     "out": false
+     "out": true
     },
     {
      "n": "@valen_marx",
@@ -3681,7 +3681,7 @@
     },
     {
      "n": "@h.aljdr.to",
-     "out": false
+     "out": true
     },
     {
      "n": "@redshy_13",
@@ -3830,7 +3830,7 @@
     },
     {
      "n": "@mathias9878790",
-     "out": false
+     "out": true
     },
     {
      "n": "@idk._st4r",
@@ -4127,7 +4127,7 @@
     },
     {
      "n": "@_n1l.yy_",
-     "out": false
+     "out": true
     },
     {
      "n": "@te.zki",
@@ -4569,7 +4569,7 @@
     },
     {
      "n": "@_anth.nty",
-     "out": false
+     "out": true
     },
     {
      "n": "@carlota163uwu",
@@ -4718,7 +4718,7 @@
     },
     {
      "n": "@drediaz__",
-     "out": false
+     "out": true
     },
     {
      "n": "@ariel_gaol",
@@ -4798,7 +4798,7 @@
     },
     {
      "n": "@sr.magnata__",
-     "out": false
+     "out": true
     },
     {
      "n": "@mariuwu7354",
@@ -4894,7 +4894,7 @@
      "out": false
     },
     {
-     "n": "@pal_mew_mew",
+     "n": "@sakura_kirk_captor",
      "out": false
     },
     {
@@ -4948,7 +4948,7 @@
    "people": [
     {
      "n": "@nain_1416",
-     "out": false
+     "out": true
     },
     {
      "n": "@fridaaa.at",
@@ -5240,7 +5240,7 @@
     },
     {
      "n": "@xinita.xoxo",
-     "out": false
+     "out": true
     },
     {
      "n": "@sofiig49",
@@ -5288,6 +5288,167 @@
     },
     {
      "n": "@loha.way",
+     "out": true
+    }
+   ]
+  },
+  {
+   "d": 23,
+   "a": "zoo",
+   "label": "zoológico",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@issa_flx9",
+     "out": false
+    },
+    {
+     "n": "@fatu_fmg",
+     "out": false
+    },
+    {
+     "n": "@whitesxfi",
+     "out": false
+    },
+    {
+     "n": "@hussittaaa",
+     "out": false
+    },
+    {
+     "n": "@enyel_payan",
+     "out": false
+    },
+    {
+     "n": "@yoursxn4is._",
+     "out": false
+    },
+    {
+     "n": "@lanegra4982",
+     "out": false
+    },
+    {
+     "n": "@bambaml._",
+     "out": false
+    },
+    {
+     "n": "@chxxs_97",
+     "out": false
+    },
+    {
+     "n": "@naomi_czt",
+     "out": false
+    },
+    {
+     "n": "@soph__maya",
+     "out": false
+    },
+    {
+     "n": "@grett.dm",
+     "out": false
+    },
+    {
+     "n": "@raphazuniga",
+     "out": false
+    },
+    {
+     "n": "@may.its.dump",
+     "out": false
+    },
+    {
+     "n": "@vanx_.s4nd",
+     "out": false
+    },
+    {
+     "n": "@caceres.abriiil",
+     "out": false
+    },
+    {
+     "n": "@demon.nx_",
+     "out": false
+    },
+    {
+     "n": "@3stefy_fex",
+     "out": false
+    },
+    {
+     "n": "@villxs_is",
+     "out": false
+    },
+    {
+     "n": "@sweetswether",
+     "out": false
+    },
+    {
+     "n": "@weird_sow",
+     "out": false
+    },
+    {
+     "n": "@madafokinmorena",
+     "out": false
+    },
+    {
+     "n": "@sxfiapaz",
+     "out": false
+    },
+    {
+     "n": "@_dy1ng_ic0n",
+     "out": false
+    },
+    {
+     "n": "@nani0_9m",
+     "out": false
+    },
+    {
+     "n": "@chxiss.gxarcx",
+     "out": false
+    },
+    {
+     "n": "@gmc124f",
+     "out": false
+    },
+    {
+     "n": "@fati_pc_18",
+     "out": false
+    },
+    {
+     "n": "@yara_dorantes",
+     "out": false
+    },
+    {
+     "n": "@sabrinag_0325",
+     "out": false
+    },
+    {
+     "n": "@geraldinemichellcarminagauna",
+     "out": false
+    },
+    {
+     "n": "@duanec.p",
+     "out": false
+    },
+    {
+     "n": "@cxsxrs_",
+     "out": false
+    },
+    {
+     "n": "@poteitom",
+     "out": false
+    },
+    {
+     "n": "@angel_mendoza1979",
+     "out": false
+    },
+    {
+     "n": "@abio_otx",
+     "out": false
+    },
+    {
+     "n": "@ary_dgzzz",
+     "out": false
+    },
+    {
+     "n": "@_cxnito.707_",
      "out": false
     }
    ]
@@ -5549,6 +5710,18 @@
    },
    "act": "acuatico",
    "destacado": "@azul101025"
+  },
+  {
+   "day": 23,
+   "new": 38,
+   "unfollows": 11,
+   "winner": {
+    "user": "@yazmin_landa_",
+    "text": "hacen un zoológico",
+    "likes": 17
+   },
+   "act": "zoo",
+   "destacado": "@sxfiapaz"
   }
  ],
  "sorteos": [
@@ -5603,10 +5776,14 @@
   {
    "day": 22,
    "user": "@azul101025"
+  },
+  {
+   "day": 23,
+   "user": "@sxfiapaz"
   }
  ],
  "destacado": {
-  "user": "@azul101025",
-  "desde": 22
+  "user": "@sxfiapaz",
+  "desde": 23
  }
 }
