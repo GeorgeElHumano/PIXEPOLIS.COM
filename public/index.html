@@ -1126,6 +1126,15 @@ function decor(c, isla, x, y, w, h, t, e) {
     const kx = sx0 + 6 * e, ky = ty - 6 * e; F(c, kx - 3 * e, ky - 2 * e, 6 * e, 4 * e, '#212121'); F(c, kx + 3 * e, ky - e, 2 * e, 2 * e, '#616161'); F(c, kx - 0.5 * e, ky + 2 * e, e, 6 * e, '#424242'); if (Math.floor(t / 25) % 2) F(c, kx - 2 * e, ky - e, e, e, '#E53935');
     const rx = sx0 + sw - 6 * e, ry = ty - 7 * e; for (let a2 = 0; a2 < 12; a2++) { const an = a2 * Math.PI / 6; F(c, rx + Math.cos(an) * 3.5 * e - 0.5 * e, ry + Math.sin(an) * 3.5 * e - 0.5 * e, e, e, '#FFFFFF'); } F(c, rx - 0.5 * e, ry + 3.5 * e, e, 5 * e, '#424242');
     const q = t % 300; if (q < 14) { let yy = y - 10 * e, xx = cx; while (yy < ty - 4 * e) { const nx = cx + ((Math.floor(yy) * 7) % 9 - 4) * e, ny = yy + 6 * e; for (let s2 = 0; s2 < 6; s2++) F(c, xx + (nx - xx) * s2 / 6 - e, yy + (ny - yy) * s2 / 6 - e, 2 * e, 2 * e, (s2 + q) % 3 ? '#FFE14D' : '#FF8AB8'); xx = nx; yy = ny; } }
+  } else if (a === 'zoo') {
+    const pw = (w - 8 * e) / 4, py0 = y + 4 * e, ph = h * 0.55, cols = ['#C5E1A5', '#E6D3A3', '#E6D3A3', '#E3F2FD'];
+    for (let i = 0; i < 4; i++) { const px = x + 4 * e + i * pw; F(c, px + 0.5 * e, py0, pw - e, ph, cols[i]); for (let k = 0; k < pw - e; k += 2 * e) F(c, px + 0.5 * e + k, py0 + ph - 2 * e, 0.6 * e, 2 * e, '#8D6E63'); }
+    const b = y + 4 * e + ph - 3 * e, bob = Math.sin(t / 15) * 0.4 * e;
+    F(c, x + 6 * e, b - 6 * e, 9 * e, 5 * e, '#90A4AE'); F(c, x + 13 * e, b - 8 * e, 4 * e, 4 * e, '#90A4AE'); F(c, x + 16 * e, b - 5 * e, e, 4 * e, '#90A4AE');
+    const jx = x + 4 * e + pw + pw / 2; F(c, jx - 3 * e, b - 5 * e, 6 * e, 3 * e, '#F4C542'); F(c, jx + 2 * e, b - 13 * e + bob, 1.4 * e, 9 * e, '#F4C542'); F(c, jx + 1.5 * e, b - 14 * e + bob, 3 * e, 2 * e, '#F4C542');
+    const lx = x + 4 * e + 2 * pw + pw / 2; F(c, lx - 3 * e, b - 3.5 * e, 5 * e, 2.5 * e, '#FFB74D'); F(c, lx + e, b - 6 * e, 4 * e, 4 * e, '#8D5524'); F(c, lx + 1.8 * e, b - 5.2 * e, 2.4 * e, 2.4 * e, '#FFB74D');
+    const qx = x + 4 * e + 3 * pw; F(c, qx + e, b - 3 * e, pw - 2 * e, 3 * e, '#4FC3F7'); for (let k = 0; k < 3; k++) { const hp = Math.abs(Math.sin(t / 12 + k)) * e; F(c, qx + 2 * e + k * (pw - 4 * e) / 3, b - 7 * e - hp, 1.6 * e, 3 * e, '#212121'); F(c, qx + 2.4 * e + k * (pw - 4 * e) / 3, b - 6.4 * e - hp, 0.8 * e, 2 * e, '#FFFFFF'); }
+    const mw = Math.min(w * 0.6, 34 * e); F(c, x + w / 2 - mw / 2, y - 2 * e, mw, 7 * e, '#27AE60'); txt(c, 'ZOOLÓGICO', x + w / 2, y + 1.5 * e, 3 * e, '#FFFFFF');
   } else if (a === 'acuatico') {
     const py0 = y + h * 0.5; F(c, x + 2 * e, py0 - e, w - 4 * e, h * 0.5 - e, '#ECEFF1'); F(c, x + 3 * e, py0, w - 6 * e, h * 0.5 - 3 * e, '#29B6F6');
     for (let i = 0; i < 6; i++) F(c, x + 4 * e + ((i * 23 + t * 0.6) % (w - 10 * e)), py0 + 2 * e + (i % 3) * 4 * e, 4 * e, 0.8 * e, '#B3E5FC');
