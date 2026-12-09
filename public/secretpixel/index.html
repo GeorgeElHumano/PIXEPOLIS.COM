@@ -2615,12 +2615,12 @@ function chatReglas(luego) {
     <button class="big y" id="chAcepto">Acepto</button><button class="big" data-x>Ahora no</button>`);
   $('chAcepto').onclick = async () => { store.set('chatReglas', true); if (VIVO) { const r = await vivo('chat/reglas', 'POST', {}); if (r.error) return toast('No se pudo guardar, probá de nuevo'); CHST = { ...(CHST || {}), reglas: true }; } luego ? luego() : chat(); };
 }
-function chatReportar(h) {
+function chatReportar(h, salaRep) {
   const M = [['insultos', 'Insultos o burlas'], ['sexual', 'Cosas sexuales'], ['datos', 'Me pidió datos, fotos o hablar afuera'], ['acoso', 'Me molesta o me sigue'], ['spam', 'Spam'], ['otro', 'Otra cosa']];
   modal(`<h2>REPORTAR A ${escH(h)}</h2><p class="mut">¿Qué pasó? Se guarda lo último que se dijo para revisarlo. ${escH(h)} no se entera de que lo reportaste.</p><div class="lista">${M.map(([k, t]) => `<button data-m="${k}">${t}</button>`).join('')}</div><button class="big" id="chVolver">Volver</button>`);
-  $('chVolver').onclick = () => chat();
+  $('chVolver').onclick = () => salaRep ? $('modal').hidden = true : chat();
   $('mbox').querySelectorAll('[data-m]').forEach(b => b.onclick = async () => {
-    const r = VIVO ? await vivo('chat/reportar', 'POST', { h, motivo: b.dataset.m, sala: NET.sala || '' }) : {};
+    const r = VIVO ? await vivo('chat/reportar', 'POST', { h, motivo: b.dataset.m, sala: salaRep || NET.sala || '' }) : {};
     MUTE.add(h); store.set('chatMute', [...MUTE]); $('modal').hidden = true;
     toast(r.error ? 'No se pudo mandar el reporte, probá de nuevo' : `Gracias. Lo vamos a revisar y ya no ves los mensajes de ${h}.`, 3200); });
 }
@@ -2901,8 +2901,9 @@ function visitasDe(j) { // simuladas: mismas para todos durante el día
 async function libroSync(j) { // trae el libro real de un lote y lo deja donde lo leen el libro, los avisos y las cajitas de regalo
   if (!VIVO || !j) return; const r = await vivo('libro/' + encodeURIComponent(j.h)); if (r.error || !r.lista) return; const ah = Date.now(), m = libroHoy();
   j._vis = r.lista.filter(f => f.de !== yo.h).map(f => ({ q: JUG.find(q => q.h === f.de), s: f.s == null ? -1 : f.s, g: f.g == null ? -1 : f.g, ab: !!f.abierto, hace: Math.max(0, Math.round((ah - f.t) / 3600e3)) })).filter(v => v.q); j._visD = hoy();
+  j._msgs = (r.mensajes || []).map(x => ({ ...x, q: JUG.find(q => q.h === x.de) })).filter(x => x.q || x.de === yo.h); // mensajes escritos (últimos 30 días)
   if (j === yo) m.ab = j._vis.filter(v => v.ab).map(v => v.q.h);
-  else { const mia = r.lista.find(f => f.de === yo.h); if (mia && mia.s != null) m.f[j.h] = mia.s; if (mia && mia.g != null && mia.g >= 0) m.r[j.h] = mia.g; }
+  else { const mia = r.lista.find(f => f.de === yo.h); if (mia && mia.s != null) m.f[j.h] = mia.s; if (mia && mia.g != null && mia.g >= 0) m.r[j.h] = mia.g; if (mia && mia.m) { m.msg = m.msg || {}; m.msg[j.h] = mia.m; } }
   store.set('libro', m); pintarLibro(); }
 const regalosMios = () => visitasDe(yo).filter(v => v.g >= 0 && !libroHoy().ab.includes(v.q.h));
 function pintarLibro() { const b = $('bLibro'); if (!b || !actual || !actual.j) return; const n = actual.j === yo ? regalosMios().length : 0; b.classList.toggle('av', n > 0); b.setAttribute('aria-label', n ? `Libro de visitas: ${n} regalitos sin abrir` : 'Libro de visitas'); }
@@ -2912,10 +2913,27 @@ function libro(j) {
   let filas = vis.map(v => fila(v.q.h, v.s, mio && m.ab.includes(v.q.h) ? v.g : mio ? -1 : v.g, v.hace ? `hace ${v.hace} h` : 'hace un rato', mio && v.g >= 0 && !m.ab.includes(v.q.h) ? `<button class="y" data-ab="${escH(v.q.h)}">🎁 Abrir</button>` : '')).join('');
   if (!mio && (m.f[j.h] !== undefined || m.r[j.h] !== undefined)) filas = fila(yo.h + ' (vos)', m.f[j.h] ?? -1, m.r[j.h] ?? -1, 'recién') + filas;
   const firmar = mio ? '' : m.f[j.h] !== undefined ? '<p class="mut">Ya firmaste hoy. Mañana podés dejar otro sticker.</p>' : `<h3>Dejá tu sticker</h3><div class="stks">${STK.map((s, k) => `<button data-s="${k}" aria-label="Sticker ${s}">${s}</button>`).join('')}</div>`;
+  m.msg = m.msg || {}; const yaMsg = m.msg[j.h];
+  const escribir = mio ? '' : yaMsg ? `<p class="mut">Tu mensaje de hoy: “${escH(yaMsg)}”</p>` : `<h3>Dejale un mensaje</h3><div class="escribir"><input id="lbTxt" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="Escribí algo lindo para ${escH(j.h)}…"><button class="y" id="lbMandar">Firmar</button></div><p class="chcont mut" style="text-align:left">Uno por día. Lo ve el dueño y quien visite su lote. Mismas reglas del chat.</p>`;
+  const msgs = (VIVO ? (j._msgs || []) : []).filter(x => !x.oculto || mio || x.de === yo.h);
+  const cuandoM = t => { const h = Math.round((Date.now() - t) / 3600e3); return h < 1 ? 'recién' : h < 24 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`; };
+  const listaMsgs = msgs.length ? `<h3>💌 Mensajes</h3><ul class="arm libro chatlog">${msgs.map((x, k) => `<li${x.oculto ? ' style="opacity:.5"' : ''}><span><b>${escH(x.de === yo.h ? 'Vos' : x.de)}</b><small>“${escH(x.m)}” · ${cuandoM(x.t)}${x.oculto ? ' · oculto' : ''}</small></span>${x.de !== yo.h ? `<button class="mini" data-rmsg="${k}" aria-label="Reportar">⚑</button>` : ''}${mio ? `<button class="mini" data-omsg="${k}" aria-label="${x.oculto ? 'Mostrar' : 'Ocultar'}">${x.oculto ? '👁️' : '🙈'}</button>` : ''}</li>`).join('')}</ul>` : '';
   const regalar = mio ? '' : m.r[j.h] !== undefined ? '<p class="mut">Ya le dejaste un regalito hoy 🎁</p>' : `<h3>Dejale un regalito</h3><div class="chips iz">${REG.map(([e, n], k) => `<button data-g="${k}">${e} ${n}</button>`).join('')}</div>`;
-  modal(`<h2></h2><p class="mut">${mio ? `Hoy pasaron <b>${vis.length}</b> vecinos por tu lote.` : `Hoy pasaron <b>${vis.length + 1}</b> vecinos, contándote a vos.`}</p>${firmar}${regalar}<ul class="arm libro">${filas || '<li><span>Todavía nadie firmó hoy. ¡Sé el primero!</span></li>'}</ul><button class="big" data-x>Cerrar</button>`);
+  modal(`<h2></h2><p class="mut">${mio ? `Hoy pasaron <b>${vis.length}</b> vecinos por tu lote.` : `Hoy pasaron <b>${vis.length + 1}</b> vecinos, contándote a vos.`}</p>${firmar}${escribir}${regalar}${listaMsgs}<h3>Visitas de hoy</h3><ul class="arm libro">${filas || '<li><span>Todavía nadie firmó hoy. ¡Sé el primero!</span></li>'}</ul><button class="big" data-x>Cerrar</button>`);
   $('mbox').querySelector('h2').textContent = mio ? 'MI LIBRO DE VISITAS' : 'LIBRO DE ' + j.h.toUpperCase();
   $('mbox').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { m.f[j.h] = +b.dataset.s; store.set('libro', m); if (VIVO) vivo('libro', 'POST', { h: j.h, s: m.f[j.h] }).then(r => { if (r.error && r.error !== 'ya') toast('No se pudo firmar. Probá de nuevo.'); }); nota(700, 0.08); if (yoP) burbuja(STK[m.f[j.h]], yoP.x, yoP.y); toast('Firmaste el libro de ' + j.h + ' ' + STK[m.f[j.h]]); libro(j); });
+  if ($('lbMandar')) { const inp = $('lbTxt'), mandar = async () => { const txt = inp.value.replace(/\s+/g, ' ').trim(); if (!txt) return toast('Escribí algo');
+      if (!VIVO) { m.msg[j.h] = txt; store.set('libro', m); toast('Le dejaste un mensaje a ' + j.h + ' 💌'); return libro(j); }
+      const e = await chatEstado(); if (!e.reglas) return chatReglas(() => libro(j)); if (e.silencio > Date.now()) return toast(CHAT_NO.silencio, 3500);
+      $('lbMandar').disabled = true; const r = await vivo('libro/msg', 'POST', { h: j.h, m: txt });
+      if (r.error === 'filtro') { $('lbMandar').disabled = false; return toast(CHAT_NO[r.r] || 'Ese mensaje no pasó el filtro', 3200); }
+      if (r.error === 'reglas') { CHST = { ...(CHST || {}), reglas: false }; return chatReglas(() => libro(j)); }
+      if (r.error === 'silencio') return toast(CHAT_NO.silencio, 3500);
+      if (r.error && r.error !== 'ya') { $('lbMandar').disabled = false; return toast('No se pudo mandar. Probá de nuevo.'); }
+      m.msg[j.h] = r.m || txt; store.set('libro', m); nota(880, 0.08); setTimeout(() => nota(1175, 0.1), 90); toast('Le dejaste un mensaje a ' + j.h + ' 💌', 2400); j._sinc = 0; libro(j); };
+    $('lbMandar').onclick = mandar; inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); mandar(); } }; }
+  $('mbox').querySelectorAll('[data-rmsg]').forEach(b => b.onclick = () => chatReportar(msgs[+b.dataset.rmsg].de, 'libro-' + j.h));
+  $('mbox').querySelectorAll('[data-omsg]').forEach(b => b.onclick = async () => { const x = msgs[+b.dataset.omsg]; const r = await vivo('libro/ocultar', 'POST', { de: x.de, t: x.t, mostrar: x.oculto }); if (r.error) return toast('No se pudo. Probá de nuevo.'); x.oculto = !x.oculto; toast(x.oculto ? 'Mensaje oculto: ya no lo ven las visitas' : 'Mensaje visible de nuevo'); libro(j); });
   $('mbox').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { m.r[j.h] = +b.dataset.g; store.set('libro', m); if (VIVO) vivo('regalo', 'POST', { h: j.h, g: m.r[j.h] }).then(r => { if (r.error && r.error !== 'ya') toast('No se pudo dejar el regalito. Probá de nuevo.'); }); nota(784, 0.1); setTimeout(() => nota(988, 0.12), 100); toast(`Le dejaste ${REG[m.r[j.h]][0]} a ${j.h}. Lo va a ver cuando entre.`, 2600); libro(j); });
   $('mbox').querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { const v = vis.find(q => q.q.h === b.dataset.ab); m.ab.push(v.q.h); store.set('libro', m); if (VIVO) vivo('regalo/abrir', 'POST', { de: v.q.h }); nota(880, 0.1); setTimeout(() => nota(1175, 0.16), 100); if (yoP) { burbuja(REG[v.g][0], yoP.x, yoP.y); emitir('heart', yoP.x + 0.5, yoP.y + 0.5, 1.4, 6); } toast(`${v.q.h} te dejó ${REG[v.g][0]} ${REG[v.g][1]}`, 2400); pintarLibro(); libro(j); });
 }
@@ -3019,7 +3037,7 @@ const avisosNuevos = () => VIVO ? (AVV && !AVV._visto ? avisosHoy().length : 0) 
 function resumenAviso(l) { const v = new Set(l.filter(a => a.tipo !== 'like').map(a => a.q.h)).size, k = l.filter(a => a.tipo === 'like').length, g = l.filter(a => a.tipo === 'regalo').length, p = []; if (v) p.push(v === 1 ? '1 vecino pasó por tu lote' : v + ' vecinos pasaron por tu lote'); if (k) p.push(k + ' ❤️'); if (g) p.push(g === 1 ? '1 regalito para abrir' : g + ' regalitos para abrir'); return p.join(' · '); }
 function pintarAvisos() { const n = avisosNuevos(), b = $('bAvi'); b.classList.toggle('av', n > 0); b.dataset.n = n > 9 ? '9+' : n; b.setAttribute('aria-label', n ? `Avisos: ${n} novedades en tu lote` : 'Avisos de tu lote'); }
 function avisos() {
-  const l = avisosHoy(), nuevos = avisosNuevos(), txt = { visita: 'pasó por tu lote', sticker: 'firmó tu libro', regalo: 'te dejó un regalito', like: 'le dio ❤️ a tu lote' };
+  const l = avisosHoy(), nuevos = avisosNuevos(), txt = { visita: 'pasó por tu lote', sticker: 'firmó tu libro', mensaje: 'te dejó un mensaje 💌', regalo: 'te dejó un regalito', like: 'le dio ❤️ a tu lote' };
   const filas = l.map((a, k) => `<li${k < nuevos ? ' class="nv"' : ''}><span><b>${escH(a.q.h)}</b><small>${txt[a.tipo]} · ${a.hace ? 'hace ' + a.hace + ' h' : 'hace un rato'}</small></span><span class="stk">${a.tipo === 'like' ? '❤️' : a.tipo === 'regalo' ? '🎁' : a.tipo === 'sticker' ? STK[a.s] : '👋'}</span></li>`).join('');
   const sw = (k, t, d) => `<button class="sw" data-sw="${k}" role="switch" aria-checked="${AV[k] ? 'true' : 'false'}"><span><b>${t}</b><small>${d}</small></span><em>${AV[k] ? 'Sí' : 'No'}</em></button>`;
   modal(`<h2>AVISOS</h2><p class="mut">${l.length ? (VIVO ? 'Novedades: ' : 'Hoy: ') + resumenAviso(l) + '.' : 'Todavía no pasó nadie hoy. Visitá a otros vecinos: muchos devuelven la visita.'}</p><ul class="arm libro avis">${filas}</ul><div class="chips iz"><button class="y" data-lib>📖 Abrir mi libro</button><button data-ir>🏠 Ir a mi lote</button></div>

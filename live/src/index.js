@@ -10,6 +10,7 @@
    GET  /ranking                  los 10 lotes con más ❤️
    GET  /libro/@dueño             libro de visitas de hoy: quién pasó, stickers y regalitos
    POST /libro           {t,h,s}  firmar con un sticker (número 0..7, uno por día por lote)
+   POST /libro/msg       {t,h,m}  dejar un mensaje escrito al firmar (uno por día por lote; filtro y reglas del chat) · POST /libro/ocultar {t,de,t,mostrar} el dueño lo oculta
    POST /regalo          {t,h,g}  dejar un regalito (0..2, uno por día por lote)
    POST /regalo/abrir    {t,de}   abrir un regalito que me dejaron
    GET  /misiones?t=TOKEN         regalo y misiones de hoy
@@ -47,7 +48,9 @@ const SCHEMA = [
 let listo = false, abiertaT = 0, abiertaV = false;
 // la ciudad se abre sola: el sitio anota 'px:abierta' cuando los seguidores llegan a 1.000 (misma base). Se vuelve a mirar cada minuto hasta que abre.
 async function abiertaSola(db) { if (abiertaV || Date.now() - abiertaT < 60e3) return abiertaV; abiertaT = Date.now(); try { abiertaV = !!(await db.prepare("SELECT 1 FROM pushkv WHERE k='px:abierta'").first()); } catch (e) {} return abiertaV; }
-async function base(env) { if (!listo) { await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))); listo = true; } return env.DB; }
+async function base(env) { if (!listo) { await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s)));
+  for (const c of ['msg TEXT', 'msg_t INTEGER', 'msg_oculto INTEGER NOT NULL DEFAULT 0']) await env.DB.prepare('ALTER TABLE libro ADD COLUMN ' + c).run().catch(() => {}); // 08/12/2026: mensaje personalizado al firmar (ya existe = error, se ignora)
+  listo = true; } return env.DB; }
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -114,9 +117,9 @@ const reclamado = async (db, h) => !!(await db.prepare('SELECT 1 FROM reclamos W
 // suma un avance; con ref solo cuenta una vez por lote/persona (no sirve visitar 3 veces el mismo lote)
 // novedades de un lote desde un momento: lo que dejaron los demás en el libro y los ❤️. Sirve para la campanita y para el resumen diario.
 export async function novedades(db, h, desde) {
-  const lib = (await db.prepare('SELECT de, sticker, regalo, abierto, t FROM libro WHERE handle=? AND t>? ORDER BY t DESC LIMIT 60').bind(h, desde).all()).results;
+  const lib = (await db.prepare('SELECT de, sticker, regalo, abierto, t, msg, msg_oculto FROM libro WHERE handle=? AND t>? ORDER BY t DESC LIMIT 60').bind(h, desde).all()).results;
   const lk = (await db.prepare('SELECT de, t FROM lote_likes WHERE handle=? AND t>? ORDER BY t DESC LIMIT 60').bind(h, desde).all()).results;
-  const lista = lib.map(r => ({ tipo: r.regalo !== null ? 'regalo' : r.sticker !== null ? 'sticker' : 'visita', de: r.de, s: r.sticker, g: r.regalo !== null && r.abierto ? r.regalo : null, abierto: !!r.abierto, t: r.t })).concat(lk.map(r => ({ tipo: 'like', de: r.de, t: r.t }))).sort((a, b) => b.t - a.t);
+  const lista = lib.map(r => ({ tipo: r.regalo !== null ? 'regalo' : r.msg && !r.msg_oculto ? 'mensaje' : r.sticker !== null ? 'sticker' : 'visita', de: r.de, s: r.sticker, g: r.regalo !== null && r.abierto ? r.regalo : null, abierto: !!r.abierto, t: r.t })).concat(lk.map(r => ({ tipo: 'like', de: r.de, t: r.t }))).sort((a, b) => b.t - a.t);
   return { visitas: lib.length, stickers: lib.filter(r => r.sticker !== null).length, regalos: lib.filter(r => r.regalo !== null).length, likes: lk.length, lista };
 }
 // texto del resumen (una sola notificación por día y por persona; null = no hay nada que contar)
@@ -189,9 +192,12 @@ export default {
         return json({ handle: p[1], puntos: pts, nivel: nivelDe(pts), nombre: l?.nombre || null, afuera: l ? JSON.parse(l.afuera) : null, adentro: l ? JSON.parse(l.adentro) : null, candado: l ? !!l.candado : true, arriba: !l ? null : (l.candado && (await yo()) !== p[1]) ? null : JSON.parse(l.arriba || '[]'), terr: l?.terr ? JSON.parse(l.terr) : null, likes: n.n });
       }
       if (p[0] === 'libro' && req.method === 'GET' && esHandle(p[1])) {
-        const yoH = await yo(), filas = (await db.prepare('SELECT de, sticker, regalo, abierto, t FROM libro WHERE handle=? AND dia=? ORDER BY t DESC LIMIT 60').bind(p[1], diaPy()).all()).results;
+        const yoH = await yo(), filas = (await db.prepare('SELECT de, sticker, regalo, abierto, t, msg, msg_oculto FROM libro WHERE handle=? AND dia=? ORDER BY t DESC LIMIT 60').bind(p[1], diaPy()).all()).results;
+        // mensajes de los últimos 30 días (los que el dueño ocultó no se ven, salvo el propio autor)
+        const msgs = (await db.prepare('SELECT de, msg, msg_t t, dia, msg_oculto FROM libro WHERE handle=? AND msg IS NOT NULL AND msg_t>? ORDER BY msg_t DESC LIMIT 50').bind(p[1], Date.now() - 30 * 864e5).all()).results.filter(r => !r.msg_oculto || r.de === yoH);
         // los regalitos sin abrir son sorpresa: solo los ve el dueño
-        return json({ handle: p[1], visitas: filas.length, lista: filas.map(f => ({ de: f.de, s: f.sticker, g: f.regalo == null ? null : (yoH === p[1] || f.abierto || f.de === yoH) ? f.regalo : -1, abierto: !!f.abierto, t: f.t })) });
+        return json({ handle: p[1], visitas: filas.length, lista: filas.map(f => ({ de: f.de, s: f.sticker, g: f.regalo == null ? null : (yoH === p[1] || f.abierto || f.de === yoH) ? f.regalo : -1, abierto: !!f.abierto, t: f.t, m: f.msg && (!f.msg_oculto || f.de === yoH) ? f.msg : null })),
+          mensajes: msgs.map(r => ({ de: r.de, m: r.msg, t: r.t, oculto: !!r.msg_oculto })) });
       }
       if (p[0] === 'estado') return json({ abierto, invitados: String(env.PRUEBA || '').split(',').map(x => x.trim()).filter(Boolean).length });
       if (p[0] === 'ranking') return json({ top: (await db.prepare('SELECT k.handle, COUNT(*) likes, l.nombre FROM lote_likes k LEFT JOIN lotes l ON l.handle = k.handle GROUP BY k.handle ORDER BY likes DESC, k.handle LIMIT 10').all()).results });
@@ -291,7 +297,7 @@ export default {
         else { await db.prepare('INSERT INTO lote_likes(handle, de, t) VALUES(?,?,?)').bind(body.h, h, Date.now()).run(); await avance(db, h, 'like', body.h); }
         return json({ ok: true, mio: !ya, likes: (await db.prepare('SELECT COUNT(*) n FROM lote_likes WHERE handle=?').bind(body.h).first()).n });
       }
-      if ((p[0] === 'libro' || (p[0] === 'regalo' && !p[1])) && req.method === 'POST') {
+      if (((p[0] === 'libro' || p[0] === 'regalo') && !p[1]) && req.method === 'POST') {
         const esReg = p[0] === 'regalo', v = esReg ? body.g : body.s, tope = esReg ? REGALITOS : STICKERS;
         if (!esHandle(body.h) || body.h === h || !(await reclamado(db, body.h))) return json({ error: 'lote' }, 400);
         if (!Number.isInteger(v) || v < 0 || v >= tope) return json({ error: esReg ? 'regalo' : 'sticker' }, 400);
@@ -299,6 +305,25 @@ export default {
         await db.prepare('INSERT OR IGNORE INTO libro(handle, de, dia, t) VALUES(?,?,?,?)').bind(body.h, h, dia, Date.now()).run();
         const r = await db.prepare(`UPDATE libro SET ${col}=?1 WHERE handle=?2 AND de=?3 AND dia=?4 AND ${col} IS NULL`).bind(v, body.h, h, dia).run();
         return r.meta.changes ? json({ ok: true }) : json({ error: 'ya' }, 409);
+      }
+      if (p[0] === 'libro' && p[1] === 'msg' && req.method === 'POST') { // mensaje personalizado al firmar un lote ajeno (uno por día y por lote, con el mismo filtro y las mismas reglas del chat)
+        if (!esHandle(body.h) || body.h === h || !(await reclamado(db, body.h))) return json({ error: 'lote' }, 400);
+        if (!(await db.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(h).first())) return json({ error: 'reglas' }, 403);
+        const sil = await silencioDe(db, h); if (sil) return json({ error: 'silencio', hasta: sil }, 403);
+        const r = chatOk(body.m), dia = diaPy(), t = Date.now(), sala = 'libro-' + body.h;
+        await db.prepare('INSERT INTO chat_log(handle, sala, z, txt, ok, t) VALUES(?,?,?,?,?,?)').bind(h, sala, 0, r.s || String(body.m || '').slice(0, 120), r.s ? 1 : 0, t).run().catch(() => {});
+        if (!r.s) {
+          if (r.r === 'datos' || r.r === 'afuera') { const k = (await db.prepare('SELECT COUNT(*) n FROM chat_log WHERE handle=? AND ok=0 AND t>?').bind(h, t - 3600e3).first()).n; if (k === 3) await reportar(db, '@sistema', h, sala, 'datos').catch(() => {}); }
+          return json({ error: 'filtro', r: r.r }, 400);
+        }
+        await db.prepare('INSERT OR IGNORE INTO libro(handle, de, dia, t) VALUES(?,?,?,?)').bind(body.h, h, dia, t).run();
+        const u = await db.prepare('UPDATE libro SET msg=?1, msg_t=?2 WHERE handle=?3 AND de=?4 AND dia=?5 AND msg IS NULL').bind(r.s, t, body.h, h, dia).run();
+        return u.meta.changes ? json({ ok: true, m: r.s }) : json({ error: 'ya' }, 409);
+      }
+      if (p[0] === 'libro' && p[1] === 'ocultar' && req.method === 'POST') { // el dueño oculta (o vuelve a mostrar) un mensaje de su libro
+        if (!esHandle(body.de)) return json({ error: 'de' }, 400);
+        const r = await db.prepare('UPDATE libro SET msg_oculto=? WHERE handle=? AND de=? AND msg_t=?').bind(body.mostrar ? 0 : 1, h, body.de, +body.t || 0).run();
+        return r.meta.changes ? json({ ok: true }) : json({ error: 'msg' }, 404);
       }
       if (p[0] === 'regalo' && p[1] === 'abrir') {
         if (!esHandle(body.de)) return json({ error: 'de' }, 400);
