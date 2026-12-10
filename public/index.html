@@ -1126,6 +1126,13 @@ function decor(c, isla, x, y, w, h, t, e) {
     const kx = sx0 + 6 * e, ky = ty - 6 * e; F(c, kx - 3 * e, ky - 2 * e, 6 * e, 4 * e, '#212121'); F(c, kx + 3 * e, ky - e, 2 * e, 2 * e, '#616161'); F(c, kx - 0.5 * e, ky + 2 * e, e, 6 * e, '#424242'); if (Math.floor(t / 25) % 2) F(c, kx - 2 * e, ky - e, e, e, '#E53935');
     const rx = sx0 + sw - 6 * e, ry = ty - 7 * e; for (let a2 = 0; a2 < 12; a2++) { const an = a2 * Math.PI / 6; F(c, rx + Math.cos(an) * 3.5 * e - 0.5 * e, ry + Math.sin(an) * 3.5 * e - 0.5 * e, e, e, '#FFFFFF'); } F(c, rx - 0.5 * e, ry + 3.5 * e, e, 5 * e, '#424242');
     const q = t % 300; if (q < 14) { let yy = y - 10 * e, xx = cx; while (yy < ty - 4 * e) { const nx = cx + ((Math.floor(yy) * 7) % 9 - 4) * e, ny = yy + 6 * e; for (let s2 = 0; s2 < 6; s2++) F(c, xx + (nx - xx) * s2 / 6 - e, yy + (ny - yy) * s2 / 6 - e, 2 * e, 2 * e, (s2 + q) % 3 ? '#FFE14D' : '#FF8AB8'); xx = nx; yy = ny; } }
+  } else if (a === 'acuario') {
+    const tx = x + 3 * e, ty = y + 2 * e, tw = w - 6 * e, th = h * 0.62;
+    F(c, tx - e, ty - e, tw + 2 * e, th + 2 * e, '#263238'); F(c, tx, ty, tw, th * 0.5, '#0288D1'); F(c, tx, ty + th * 0.5, tw, th * 0.5, '#01579B'); F(c, tx, ty + th - 3 * e, tw, 3 * e, '#E6CF95');
+    for (let i = 0; i < 6; i++) { const fx = tx + ((i * 37 + t * (0.5 + i % 3 * 0.3)) % (tw - 4 * e)), fy = ty + th * (0.2 + (i * 0.13) % 0.55) + Math.sin(t / 12 + i) * e; F(c, fx, fy, 3 * e, 1.6 * e, ['#FF7043', '#FFEB3B', '#E91E63', '#00E5FF', '#76FF03', '#B388FF'][i]); F(c, fx - e, fy - 0.3 * e, e, 2.2 * e, ['#FF7043', '#FFEB3B', '#E91E63', '#00E5FF', '#76FF03', '#B388FF'][i]); }
+    const mx = tx + tw * 0.7, my = ty + th * 0.35 + Math.sin(t / 15) * e; F(c, mx - 2 * e, my - e, 4 * e, 2 * e, '#F8BBD0'); for (let j = 0; j < 3; j++) F(c, mx - 1.6 * e + j * 1.3 * e, my + e, 0.5 * e, 2.5 * e, '#F48FB1');
+    for (let i = 0; i < 5; i++) F(c, tx + e + i * tw / 5, ty + th - 3 * e - 3 * e, e, 3 * e, i % 2 ? '#43A047' : '#FF7043');
+    const mw = Math.min(w * 0.6, 30 * e); F(c, x + w / 2 - mw / 2, y - 2 * e, mw, 7 * e, '#0288D1'); txt(c, 'ACUARIO', x + w / 2, y + 1.5 * e, 3 * e, '#FFFFFF');
   } else if (a === 'zoo') {
     const pw = (w - 8 * e) / 4, py0 = y + 4 * e, ph = h * 0.55, cols = ['#C5E1A5', '#E6D3A3', '#E6D3A3', '#E3F2FD'];
     for (let i = 0; i < 4; i++) { const px = x + 4 * e + i * pw; F(c, px + 0.5 * e, py0, pw - e, ph, cols[i]); for (let k = 0; k < pw - e; k += 2 * e) F(c, px + 0.5 * e + k, py0 + ph - 2 * e, 0.6 * e, 2 * e, '#8D6E63'); }

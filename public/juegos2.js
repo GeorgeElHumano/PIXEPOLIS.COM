@@ -33,6 +33,7 @@
     penales: { bpm: 124, raiz: 98, bajo: [0, 0, N, 0, 0, N, 7, N, 5, 5, N, 5, 5, N, 7, 10], lead: [N, N, 19, N, N, 19, 22, N, N, N, 24, N, N, 22, 19, N, N, N, 19, N, N, 19, 22, N, 24, N, 27, N, 24, N, N, N] },
     touch: { bpm: 150, raiz: 110, bajo: [0, 0, 12, 0, 3, 3, 15, 3, 5, 5, 17, 5, 7, 7, 19, 10], lead: [12, N, 12, 15, N, 12, 19, N, 15, N, 15, 19, N, 15, 22, N, 17, N, 17, 20, N, 17, 24, N, 22, 19, 17, 15, 19, N, N, N] },
     zoo: { bpm: 116, raiz: 123.5, bajo: [0, N, 7, N, 0, N, 7, N, 5, N, 12, N, 7, N, 4, N], lead: [12, N, 14, 16, N, 19, N, 16, 14, N, 12, N, 9, N, N, N, 12, N, 16, 19, N, 21, N, 19, 16, N, 14, N, 12, N, N, N] },
+    buzo: { bpm: 96, raiz: 130.8, bajo: [0, N, N, 7, N, N, 5, N, 3, N, N, 10, N, N, 7, N], lead: [19, N, 17, N, 15, N, 12, N, N, N, 15, N, 17, N, 19, N, 22, N, 19, N, 17, N, 15, N, 12, N, N, N, 10, N, 12, N] },
     tobogan: { bpm: 140, raiz: 147, bajo: [0, N, 0, 7, N, 0, 5, N, 0, N, 0, 7, N, 3, 5, N], lead: [12, 14, 16, N, 19, N, 16, 14, 12, N, 9, N, 12, N, N, N, 14, 16, 17, N, 21, N, 19, 17, 16, N, 14, N, 12, N, N, N] },
     hielo: { bpm: 126, raiz: 131, bajo: [0, N, 7, N, 5, N, 7, N, 0, N, 7, N, 9, N, 7, N], lead: [12, N, 16, N, 19, N, 16, N, 17, N, 21, N, 19, N, 16, N, 12, N, 16, 19, 24, N, 21, N, 19, N, 17, N, 16, N, N, N] },
     shhh: { bpm: 112, raiz: 110, bajo: [0, N, 0, N, 3, N, 3, N, 5, N, 5, N, 3, N, 7, N], lead: [12, N, N, 15, N, 12, N, N, 10, N, 12, N, 15, N, 19, N, 17, N, N, 15, N, 12, N, 15, 14, N, 10, N, 12, N, N, N] },
@@ -823,6 +824,55 @@
       requestAnimationFrame(loop); })(ant);
   }
 
+  /* ---------- BUCEO EN EL ACUARIO (día 24, acuario): tu pixelito bucea; mantené apretado para subir, esquivá medusas y tiburones y juntá perlas ---------- */
+  function buzo() {
+    const J = abrir('🐠 Buceo en el acuario', 'buzo', 480), { c, W, H } = J, me = yo(), cab = cabeza(me.L, me.acc, 24);
+    let y, vy, cosas, pts, vel, estado, muerto = 0, fin = null, apreta = false, dist, sig, t0 = performance.now(), burb;
+    const X = 90, TOP = 50, FONDO = H - 40;
+    function empezar() { y = H / 2; vy = 0; cosas = []; pts = 0; vel = 120; estado = 'espera'; fin = null; dist = 0; sig = 0.8; burb = []; }
+    const pintaInfo = () => { const r = recDe('buzo'); J.info.textContent = `Mantené apretado (o la flecha ↑) para subir; soltá para bajar · Récord: ${r ? r + ' perlas' : '—'}`; };
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 700) empezar(); return; } if (estado === 'espera') estado = 'juega'; apreta = true; };
+    J.cv.onpointerup = J.cv.onpointercancel = () => { apreta = false; };
+    empezar(); pintaInfo(); let ant = performance.now();
+    function pez(x, y, col, k) { c.fillStyle = col; c.fillRect(x - 8 * k, y - 4 * k, 16 * k, 8 * k); c.fillRect(x + 8 * k, y - 5 * k, 5 * k, 10 * k); c.fillStyle = INK; c.fillRect(x - 5 * k, y - 2 * k, 2 * k, 2 * k); }
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      const sube_ = apreta || J.teclas.has(' ') || J.teclas.has('ArrowUp'); if (estado === 'espera' && (J.teclas.has(' ') || J.teclas.has('ArrowUp'))) estado = 'juega';
+      if (estado === 'juega') {
+        vy += (sube_ ? -420 : 300) * dt; vy = Math.max(-200, Math.min(200, vy)); y += vy * dt;
+        if (y < TOP + 14) { y = TOP + 14; vy = 0; } if (y > FONDO - 14) { y = FONDO - 14; vy = 0; }
+        vel = 120 + Math.min(200, dist / 30); dist += vel * dt;
+        sig -= dt; if (sig <= 0) { const r = Math.random(), yy = TOP + 30 + Math.random() * (FONDO - TOP - 60);
+          cosas.push(r < 0.42 ? { k: 'perla', x: W + 20, y: yy } : r < 0.8 ? { k: 'medusa', x: W + 20, y: yy, f: Math.random() * 6 } : { k: 'tibu', x: W + 60, y: yy });
+          sig = Math.max(0.35, 0.9 - dist / 8000) * (0.7 + Math.random() * 0.6); }
+        for (const o of cosas) { o.x -= vel * dt * (o.k === 'tibu' ? 1.8 : 1); if (o.k === 'medusa') o.y += Math.sin(t / 400 + o.f) * 40 * dt; }
+        for (const o of cosas) { if (o.hit) continue; const d = Math.hypot(o.x - X, o.y - y);
+          if (o.k === 'perla' && d < 24) { o.hit = 1; pts++; nota(880 + (pts % 6) * 60, 0.06); sube(); }
+          else if (o.k === 'medusa' && d < 22 || o.k === 'tibu' && Math.abs(o.x - X) < 34 && Math.abs(o.y - y) < 16) { estado = 'fin'; muerto = now; pierde(); const r = record('buzo', pts); fin = { n: pts, ...r }; pintaInfo(); } }
+        cosas = cosas.filter(o => o.x > -80 && !(o.k === 'perla' && o.hit));
+        if (Math.random() < 0.25) burb.push({ x: X + 14, y: y - 12, v: 1.2 });
+      }
+      // agua, arena, algas y vidrio de la pecera
+      for (let i = 0; i < H; i += 8) { c.fillStyle = i < H * 0.45 ? '#0288D1' : '#01579B'; c.fillRect(0, i, W, 8); }
+      for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(179,229,252,.15)'; c.fillRect(((i * 140 - dist * 0.2) % (W + 80) + W + 80) % (W + 80) - 40, 0, 26, H * 0.7); }
+      c.fillStyle = '#E6CF95'; c.fillRect(0, FONDO, W, H - FONDO);
+      for (let i = 0; i < 10; i++) { const ax = ((i * 70 - dist * 0.6) % (W + 70) + W + 70) % (W + 70) - 20; c.fillStyle = i % 2 ? '#43A047' : '#FF7043'; for (let j = 0; j < 5; j++) c.fillRect(ax + Math.sin(t / 300 + i + j) * 3, FONDO - 8 - j * 8, 6, 8); }
+      for (const o of cosas) {
+        if (o.k === 'perla') { c.fillStyle = '#F8BBD0'; c.fillRect(o.x - 12, o.y + 2, 24, 6); c.fillStyle = '#FFFFFF'; c.fillRect(o.x - 7, o.y - 7, 14, 14); c.fillStyle = '#E1F5FE'; c.fillRect(o.x - 4, o.y - 4, 4, 4); }
+        else if (o.k === 'medusa') { c.fillStyle = '#F48FB1'; c.fillRect(o.x - 13, o.y - 12, 26, 12); c.fillRect(o.x - 9, o.y - 16, 18, 4); for (let j = 0; j < 4; j++) c.fillRect(o.x - 11 + j * 7, o.y, 3, 12 + ((j + Math.floor(t / 200)) % 2) * 6); c.fillStyle = INK; c.fillRect(o.x - 5, o.y - 8, 3, 3); c.fillRect(o.x + 2, o.y - 8, 3, 3); }
+        else { c.fillStyle = '#78909C'; c.fillRect(o.x - 30, o.y - 9, 60, 18); c.fillRect(o.x - 4, o.y - 22, 12, 13); c.fillRect(o.x + 30, o.y - 14, 10, 28); c.fillStyle = '#ECEFF1'; c.fillRect(o.x - 28, o.y + 2, 52, 6); c.fillStyle = INK; c.fillRect(o.x - 22, o.y - 4, 4, 4); c.fillStyle = '#FFFFFF'; for (let j = 0; j < 4; j++) c.fillRect(o.x - 28 + j * 5, o.y + 6, 3, 3); }
+      }
+      for (let i = 0; i < 4; i++) pez(((i * 160 + t / 12) % (W + 60)) - 30, 90 + i * 70 + Math.sin(t / 500 + i) * 10, ['#FFEB3B', '#FF7043', '#00E5FF', '#E91E63'][i], 0.9);
+      for (const b of burb) { b.y -= 60 * dt; b.x -= vel * dt * 0.3; b.v -= dt; if (b.v > 0) { c.fillStyle = '#E1F5FE'; c.fillRect(b.x, b.y, 4, 4); } } burb = burb.filter(b => b.v > 0);
+      if (estado !== 'fin') { const ang = Math.max(-0.4, Math.min(0.4, vy / 400)); c.save(); c.translate(X, y); c.rotate(ang);
+        c.fillStyle = '#FFC107'; c.fillRect(-16, -10, 8, 18); c.fillStyle = (me.L && me.L.s) || ROSA; c.fillRect(-10, -6, 22, 14); c.fillStyle = (me.L && me.L.pa) || '#37474F'; c.fillRect(-24, -4, 14, 5); c.fillRect(-24, 2, 14, 5);
+        c.fillStyle = '#212121'; c.fillRect(-32, -5, 8, 6); c.fillRect(-32, 2, 8, 6); c.drawImage(cab, 8, -22); c.fillStyle = '#00E5FF'; c.fillRect(14, -14, 14, 6); c.restore(); }
+      c.fillStyle = '#263238'; c.fillRect(0, 36, W, 8); c.fillRect(0, H - 6, W, 6);
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, '🫧 ' + pts, 12, 19, 12, '#FFFFFF', 'left'); T(c, Math.floor(dist / 10) + ' m', W - 12, 19, 11, AMA, 'right');
+      if (estado === 'espera') { velo(c, W, H); T(c, 'BUCEO', W / 2, 170, 22, AMA); T(c, 'MANTENÉ APRETADO PARA SUBIR', W / 2, 222, 8, '#FFFFFF'); T(c, 'SOLTÁ PARA BAJAR', W / 2, 244, 8, '#FFFFFF'); T(c, 'JUNTÁ PERLAS · ESQUIVÁ MEDUSAS Y TIBURONES', W / 2, 272, 7, CIAN); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 320, 9, AMA); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.n + ' PERLAS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
   /* ---------- ¡A COMER! (día 23, zoológico): cada animal pide su comida; tocá la correcta antes de que se enoje ---------- */
   function zoo() {
     const J = abrir('🦒 ¡A comer!', 'zoo', 480), { c, W, H } = J;
@@ -1095,9 +1145,9 @@
   }
 
   const LISTA = { dash: ['⚡', 'Pixel Dash', dash, v => v + ' m'], salto: ['🏙️', 'Salto de manzanas', salto, v => v + ' techos'], carrera: ['🚀', 'Carrera voladora', carrera, v => v + ' m'], buscar: ['🔎', 'Encontrá al pixelito', buscar, v => v + ' encontrados'],
-    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], tijeras: ['✂️', 'Tijeritas', tijeras, v => v + ' cm'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], shhh: ['🎬', '¡Shhh!', shhh, v => v + ' shhh'], hielo: ['⛸️', 'Patinaje sobre hielo', hielo, v => v + ' copos'], tobogan: ['🌊', 'Tobogán gigante', tobogan, v => v + ' m'], zoo: ['🦒', '¡A comer!', zoo, v => v + ' animales'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
+    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], tijeras: ['✂️', 'Tijeritas', tijeras, v => v + ' cm'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], shhh: ['🎬', '¡Shhh!', shhh, v => v + ' shhh'], hielo: ['⛸️', 'Patinaje sobre hielo', hielo, v => v + ' copos'], tobogan: ['🌊', 'Tobogán gigante', tobogan, v => v + ' m'], zoo: ['🦒', '¡A comer!', zoo, v => v + ' animales'], buzo: ['🐠', 'Buceo en el acuario', buzo, v => v + ' perlas'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
   // qué juego le toca a cada acción de los Reels: [juego, variante]. 'baile' es Copiá el baile, que vive en juegos.js
-  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], manualidades: ['tijeras'], parque: ['regar'], cine: ['shhh'], hielo: ['hielo'], acuatico: ['tobogan'], zoo: ['zoo'] };
+  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], manualidades: ['tijeras'], parque: ['regar'], cine: ['shhh'], hielo: ['hielo'], acuatico: ['tobogan'], zoo: ['zoo'], acuario: ['buzo'] };
   // cada isla tiene SU juego temático (pedido de George, 29/11/2026): la rutina diaria arma uno nuevo para cada acción nueva, no se reusan los del Arcade
   const juegoDe = act => POR_ACCION[act] || null;
   window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; actual = k; LISTA[k][2](variante); return true; },
