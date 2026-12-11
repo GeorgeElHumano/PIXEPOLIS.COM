@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 24,
+ "day": 25,
  "groups": [
   {
    "d": 0,
@@ -497,7 +497,7 @@
     },
     {
      "n": "@monsee.spam0",
-     "out": false
+     "out": true
     },
     {
      "n": "@chulita.chu",
@@ -1441,7 +1441,7 @@
     },
     {
      "n": "@valenn_._1",
-     "out": false
+     "out": true
     },
     {
      "n": "@its.barr4lesc",
@@ -1653,7 +1653,7 @@
     },
     {
      "n": "@brittany_xyk",
-     "out": false
+     "out": true
     },
     {
      "n": "@niniichan1",
@@ -2042,7 +2042,7 @@
     },
     {
      "n": "@bryaningold32",
-     "out": false
+     "out": true
     },
     {
      "n": "@lligam_mj_",
@@ -3556,7 +3556,7 @@
      "out": false
     },
     {
-     "n": "@malditaliozza",
+     "n": "@she.waldorf",
      "out": false
     },
     {
@@ -4393,7 +4393,7 @@
     },
     {
      "n": "@gxnesis_ub",
-     "out": false
+     "out": true
     },
     {
      "n": "@prendelaveela",
@@ -5337,7 +5337,7 @@
     },
     {
      "n": "@naomi_czt",
-     "out": false
+     "out": true
     },
     {
      "n": "@soph__maya",
@@ -5409,7 +5409,7 @@
     },
     {
      "n": "@fati_pc_18",
-     "out": false
+     "out": true
     },
     {
      "n": "@yara_dorantes",
@@ -5618,7 +5618,7 @@
     },
     {
      "n": "@isha_kamuwu",
-     "out": false
+     "out": true
     },
     {
      "n": "@waniyurei",
@@ -5646,6 +5646,163 @@
     },
     {
      "n": "@quibaa",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 25,
+   "a": "pizzeria",
+   "label": "pizzería con animatrónicos",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@iamti_zi",
+     "out": false
+    },
+    {
+     "n": "@04_lpa",
+     "out": false
+    },
+    {
+     "n": "@mebutliar",
+     "out": false
+    },
+    {
+     "n": "@antoouvu",
+     "out": false
+    },
+    {
+     "n": "@its.lizeth56",
+     "out": false
+    },
+    {
+     "n": "@amand_v95",
+     "out": false
+    },
+    {
+     "n": "@tlaca_cuache",
+     "out": false
+    },
+    {
+     "n": "@c4stn1a.1985",
+     "out": false
+    },
+    {
+     "n": "@painful_gd",
+     "out": false
+    },
+    {
+     "n": "@estebanda855",
+     "out": false
+    },
+    {
+     "n": "@zxlnmhao",
+     "out": false
+    },
+    {
+     "n": "@omedas_spam",
+     "out": false
+    },
+    {
+     "n": "@_4lixvp",
+     "out": false
+    },
+    {
+     "n": "@ceswapito_priv",
+     "out": false
+    },
+    {
+     "n": "@nyunaar",
+     "out": false
+    },
+    {
+     "n": "@rebelliousrom4nce",
+     "out": false
+    },
+    {
+     "n": "@lean_brgr",
+     "out": false
+    },
+    {
+     "n": "@c.j.emerald_",
+     "out": false
+    },
+    {
+     "n": "@obssebass__",
+     "out": false
+    },
+    {
+     "n": "@pug.din",
+     "out": false
+    },
+    {
+     "n": "@bubblegumcarol_",
+     "out": false
+    },
+    {
+     "n": "@estrella_lobatos",
+     "out": false
+    },
+    {
+     "n": "@leonel_rmz2",
+     "out": false
+    },
+    {
+     "n": "@garikzita_kd",
+     "out": false
+    },
+    {
+     "n": "@dianascb_",
+     "out": false
+    },
+    {
+     "n": "@moy_gmorale",
+     "out": false
+    },
+    {
+     "n": "@zofit.o",
+     "out": false
+    },
+    {
+     "n": "@s4m.r6_",
+     "out": false
+    },
+    {
+     "n": "@naty_oxlaj.804",
+     "out": false
+    },
+    {
+     "n": "@pvaathz",
+     "out": false
+    },
+    {
+     "n": "@joshua_1839fg",
+     "out": false
+    },
+    {
+     "n": "@jeennnzx",
+     "out": false
+    },
+    {
+     "n": "@azaqui07",
+     "out": false
+    },
+    {
+     "n": "@said_reyes930",
+     "out": false
+    },
+    {
+     "n": "@aldaaa_ac",
+     "out": false
+    },
+    {
+     "n": "@val._.ry2416",
+     "out": false
+    },
+    {
+     "n": "@cryinyourveil",
      "out": false
     }
    ]
@@ -5931,6 +6088,18 @@
    },
    "act": "acuario",
    "destacado": "@panchitobur.bjj"
+  },
+  {
+   "day": 25,
+   "new": 37,
+   "unfollows": 8,
+   "winner": {
+    "user": "@villxs_is",
+    "text": "una pizzería con animatrónicos",
+    "likes": 12
+   },
+   "act": "pizzeria",
+   "destacado": "@yazmin_landa_"
   }
  ],
  "sorteos": [
@@ -5993,10 +6162,14 @@
   {
    "day": 24,
    "user": "@panchitobur.bjj"
+  },
+  {
+   "day": 25,
+   "user": "@yazmin_landa_"
   }
  ],
  "destacado": {
-  "user": "@panchitobur.bjj",
-  "desde": 24
+  "user": "@yazmin_landa_",
+  "desde": 25
  }
 }
