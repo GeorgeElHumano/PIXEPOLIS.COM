@@ -33,6 +33,7 @@
     penales: { bpm: 124, raiz: 98, bajo: [0, 0, N, 0, 0, N, 7, N, 5, 5, N, 5, 5, N, 7, 10], lead: [N, N, 19, N, N, 19, 22, N, N, N, 24, N, N, 22, 19, N, N, N, 19, N, N, 19, 22, N, 24, N, 27, N, 24, N, N, N] },
     touch: { bpm: 150, raiz: 110, bajo: [0, 0, 12, 0, 3, 3, 15, 3, 5, 5, 17, 5, 7, 7, 19, 10], lead: [12, N, 12, 15, N, 12, 19, N, 15, N, 15, 19, N, 15, 22, N, 17, N, 17, 20, N, 17, 24, N, 22, 19, 17, 15, 19, N, N, N] },
     zoo: { bpm: 116, raiz: 123.5, bajo: [0, N, 7, N, 0, N, 7, N, 5, N, 12, N, 7, N, 4, N], lead: [12, N, 14, 16, N, 19, N, 16, 14, N, 12, N, 9, N, N, N, 12, N, 16, 19, N, 21, N, 19, 16, N, 14, N, 12, N, N, N] },
+    box: { bpm: 150, raiz: 110, bajo: [0, N, 0, N, 7, N, 0, N, 3, N, 3, N, 10, N, 7, N], lead: [12, N, 15, N, 12, N, 19, N, 17, N, 15, N, 12, N, N, N, 12, N, 15, N, 17, N, 19, N, 22, N, 19, N, 17, N, N, N] },
     pizza: { bpm: 128, raiz: 146.8, bajo: [0, N, 7, N, 0, N, 7, N, 5, N, 12, N, 5, N, 7, N], lead: [12, 14, 16, N, 19, N, 16, N, 14, N, 12, N, 9, N, N, N, 12, 14, 16, N, 19, N, 21, N, 19, N, 16, N, 14, N, N, N] },
     buzo: { bpm: 96, raiz: 130.8, bajo: [0, N, N, 7, N, N, 5, N, 3, N, N, 10, N, N, 7, N], lead: [19, N, 17, N, 15, N, 12, N, N, N, 15, N, 17, N, 19, N, 22, N, 19, N, 17, N, 15, N, 12, N, N, N, 10, N, 12, N] },
     tobogan: { bpm: 140, raiz: 147, bajo: [0, N, 0, 7, N, 0, 5, N, 0, N, 0, 7, N, 3, 5, N], lead: [12, 14, 16, N, 19, N, 16, 14, 12, N, 9, N, 12, N, N, N, 14, 16, 17, N, 21, N, 19, 17, 16, N, 14, N, 12, N, N, N] },
@@ -825,6 +826,54 @@
       requestAnimationFrame(loop); })(ant);
   }
 
+  /* ---------- ¡ESQUIVÁ Y PEGÁ! (día 26, ring de box): el robot avisa con qué guante va a pegar; tocá del otro lado para esquivar y después pegale ---------- */
+  function boxeo() {
+    const J = abrir('🥊 ¡Esquivá y pegá!', 'box', 480), { c, W, H } = J, me = yo(), cab = cabeza(me.L, me.acc, 30);
+    let fase, lado, tf, pts, vidas, estado, muerto = 0, fin = null, yoX, msg, sacude = 0, flashRojo = 0, t0 = performance.now();
+    const RY = 190, PY = H - 150;
+    function sig() { fase = 'aviso'; lado = Math.random() < 0.5 ? -1 : 1; tf = Math.max(0.45, 1.1 - pts * 0.03); }
+    function empezar() { pts = 0; vidas = 3; estado = 'espera'; fin = null; yoX = 0; msg = null; fase = 'quieto'; tf = 1; }
+    const pintaInfo = () => { const r = recDe('box'); J.info.textContent = `Tocá del lado contrario al guante que brilla para esquivar, y después tocá rápido para pegar · Récord: ${r ? r + ' golpes' : '—'}`; };
+    function terminar() { estado = 'fin'; muerto = performance.now(); const r = record('box', pts); fin = { n: pts, ...r }; pintaInfo(); if (r.mejor) sube(); else pierde(); }
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 800) empezar(); return; } if (estado === 'espera') { estado = 'juega'; sig(); return; }
+      const [x] = J.pos(e), toque = x < W / 2 ? -1 : 1;
+      if (fase === 'aviso') { if (toque === -lado) { yoX = toque; fase = 'abierto'; tf = Math.max(0.5, 0.9 - pts * 0.02); nota(660, 0.05); } }
+      else if (fase === 'abierto') { pts++; sube(); msg = { t: ['¡POW!', '¡PUM!', '¡ZAS!'][pts % 3], v: 0.5 }; sacude = 0.2; fase = 'pausa'; tf = 0.35; } };
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      if (estado === 'juega') { tf -= dt;
+        if (tf <= 0) {
+          if (fase === 'aviso') { if (yoX !== -lado) { vidas--; pierde(); msg = { t: '¡AY!', v: 0.6 }; sacude = 0.3; flashRojo = 0.25; if (vidas <= 0) { terminar(); } else { fase = 'pausa'; tf = 0.6; } } }
+          else if (fase === 'abierto') { fase = 'pausa'; tf = 0.3; }
+          else { yoX = 0; sig(); } } }
+      const sx = sacude > 0 ? (Math.random() - 0.5) * 10 : 0; sacude = Math.max(0, sacude - dt);
+      // ring
+      c.fillStyle = '#1A237E'; c.fillRect(0, 0, W, H); for (let i = 0; i < 8; i++) { c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(i * 70 + Math.sin(t / 900 + i) * 20, 40, 30, H * 0.5); }
+      c.fillStyle = '#ECEFF1'; c.fillRect(0, H * 0.55, W, H * 0.45); ['#E53935', '#FFFFFF', '#1E88E5'].forEach((col, j) => { c.fillStyle = col; c.fillRect(0, H * 0.42 + j * 16, W, 5); });
+      c.fillStyle = '#E53935'; c.fillRect(8, H * 0.38, 10, H * 0.25); c.fillStyle = '#1E88E5'; c.fillRect(W - 18, H * 0.38, 10, H * 0.25);
+      // robot rival
+      const rx = W / 2 + sx, golpe = fase === 'pausa' && msg && msg.t === '¡AY!', abierto = fase === 'abierto';
+      c.fillStyle = INK; c.fillRect(rx - 52, RY - 72, 104, 84); c.fillStyle = '#B0BEC5'; c.fillRect(rx - 48, RY - 68, 96, 76);
+      c.fillStyle = abierto ? AMA : '#00E5FF'; c.fillRect(rx - 30, RY - 46, 20, 20); c.fillRect(rx + 10, RY - 46, 20, 20); c.fillStyle = '#455A64'; c.fillRect(rx - 20, RY - 14, 40, 8);
+      c.fillStyle = '#9E9E9E'; c.fillRect(rx - 3, RY - 96, 6, 24); c.fillStyle = Math.floor(t / 300) % 2 ? '#FF3D3D' : AMA; c.fillRect(rx - 8, RY - 104, 16, 12);
+      c.fillStyle = '#7E57C2'; c.fillRect(rx - 56, RY + 12, 112, 110);
+      for (const sd of [-1, 1]) { const brilla = fase === 'aviso' && lado === sd, ext = (fase === 'pausa' && golpe && lado === sd) ? 60 : 0, gy = RY + 40 + (brilla ? -20 : 0) + ext;
+        c.fillStyle = INK; c.fillRect(rx + sd * 84 - 32, gy - 32, 64, 64); c.fillStyle = brilla && Math.floor(t / 120) % 2 ? '#FF8A80' : '#C62828'; c.fillRect(rx + sd * 84 - 28, gy - 28, 56, 56); c.fillStyle = '#FFFFFF'; c.fillRect(rx + sd * 84 - 28, gy + 18, 56, 8);
+        if (brilla) T(c, '!', rx + sd * 84, gy - 50, 20, AMA); }
+      if (abierto) T(c, '¡AHORA!', W / 2, RY + 160, 16, AMA);
+      // tu pixelito, de espaldas
+      const px = W / 2 + yoX * 120;
+      c.fillStyle = (me.L && me.L.s) || ROSA; c.fillRect(px - 34, PY, 68, 80); c.drawImage(cab, px - 30, PY - 62, 60, 60);
+      c.fillStyle = INK; c.fillRect(px - 66, PY + 6, 40, 40); c.fillRect(px + 26, PY + 6, 40, 40); c.fillStyle = '#C62828'; c.fillRect(px - 63, PY + 9, 34, 34); c.fillRect(px + 29, PY + 9, 34, 34);
+      // marcador
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, '🥊 ' + pts, 12, 19, 12, '#FFFFFF', 'left'); T(c, '❤'.repeat(Math.max(0, vidas)), W - 12, 19, 12, ROSA, 'right');
+      if (msg && (msg.v -= dt) > 0) T(c, msg.t, W / 2, 80, 22, msg.t === '¡AY!' ? ROSA : AMA);
+      if (flashRojo > 0) { flashRojo -= dt; c.fillStyle = 'rgba(229,57,53,.3)'; c.fillRect(0, 0, W, H); }
+      if (estado === 'espera') { velo(c, W, H); T(c, '¡ESQUIVÁ', W / 2, 150, 22, AMA); T(c, 'Y PEGÁ!', W / 2, 186, 22, AMA); T(c, 'CUANDO UN GUANTE BRILLA,', W / 2, 232, 8, '#FFFFFF'); T(c, 'TOCÁ DEL OTRO LADO', W / 2, 252, 8, '#FFFFFF'); T(c, 'CUANDO LOS OJOS SE PONEN AMARILLOS,', W / 2, 282, 8, '#FFFFFF'); T(c, '¡TOCÁ PARA PEGAR!', W / 2, 302, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 350, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.n + ' GOLPES', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
   /* ---------- ¡ARMÁ LA PIZZA! (día 25, pizzería): el robot pide una pizza; tocá los ingredientes justos y entregala antes de que se acabe el tiempo ---------- */
   function pizza() {
     const J = abrir('🍕 ¡Armá la pizza!', 'pizza', 480), { c, W, H } = J;
@@ -1186,9 +1235,9 @@
   }
 
   const LISTA = { dash: ['⚡', 'Pixel Dash', dash, v => v + ' m'], salto: ['🏙️', 'Salto de manzanas', salto, v => v + ' techos'], carrera: ['🚀', 'Carrera voladora', carrera, v => v + ' m'], buscar: ['🔎', 'Encontrá al pixelito', buscar, v => v + ' encontrados'],
-    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], tijeras: ['✂️', 'Tijeritas', tijeras, v => v + ' cm'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], shhh: ['🎬', '¡Shhh!', shhh, v => v + ' shhh'], hielo: ['⛸️', 'Patinaje sobre hielo', hielo, v => v + ' copos'], tobogan: ['🌊', 'Tobogán gigante', tobogan, v => v + ' m'], zoo: ['🦒', '¡A comer!', zoo, v => v + ' animales'], buzo: ['🐠', 'Buceo en el acuario', buzo, v => v + ' perlas'], pizza: ['🍕', '¡Armá la pizza!', pizza, v => v + ' pizzas'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
+    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], tijeras: ['✂️', 'Tijeritas', tijeras, v => v + ' cm'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], shhh: ['🎬', '¡Shhh!', shhh, v => v + ' shhh'], hielo: ['⛸️', 'Patinaje sobre hielo', hielo, v => v + ' copos'], tobogan: ['🌊', 'Tobogán gigante', tobogan, v => v + ' m'], zoo: ['🦒', '¡A comer!', zoo, v => v + ' animales'], buzo: ['🐠', 'Buceo en el acuario', buzo, v => v + ' perlas'], pizza: ['🍕', '¡Armá la pizza!', pizza, v => v + ' pizzas'], box: ['🥊', '¡Esquivá y pegá!', boxeo, v => v + ' golpes'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
   // qué juego le toca a cada acción de los Reels: [juego, variante]. 'baile' es Copiá el baile, que vive en juegos.js
-  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], manualidades: ['tijeras'], parque: ['regar'], cine: ['shhh'], hielo: ['hielo'], acuatico: ['tobogan'], zoo: ['zoo'], acuario: ['buzo'], pizzeria: ['pizza'] };
+  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], manualidades: ['tijeras'], parque: ['regar'], cine: ['shhh'], hielo: ['hielo'], acuatico: ['tobogan'], zoo: ['zoo'], acuario: ['buzo'], pizzeria: ['pizza'], box: ['box'] };
   // cada isla tiene SU juego temático (pedido de George, 29/11/2026): la rutina diaria arma uno nuevo para cada acción nueva, no se reusan los del Arcade
   const juegoDe = act => POR_ACCION[act] || null;
   window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; actual = k; LISTA[k][2](variante); return true; },

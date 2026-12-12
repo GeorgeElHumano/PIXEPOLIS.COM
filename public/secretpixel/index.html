@@ -1945,7 +1945,7 @@ const GL = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3
 (() => { const N = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101011001', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111', '!': '010010010000010' }; for (const k in N) if (!GL[k]) GL[k] = N[k]; })();
 const sinTilde = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 // de qué "familia" es un día: si la acción ya tiene escena se usa esa; si es nueva, se adivina por las palabras del nombre
-const ESCENAS = ['piscina', 'olimpica', 'hostal', 'boda', 'conga', 'parque', 'futbol', 'quince', 'americano', 'pareja', 'torre', 'tienda', 'banquete', 'diversiones', 'fiesta', 'copa', 'navidad', 'manualidades', 'cine', 'hielo', 'acuatico', 'zoo', 'acuario', 'pizzeria'];
+const ESCENAS = ['piscina', 'olimpica', 'hostal', 'boda', 'conga', 'parque', 'futbol', 'quince', 'americano', 'pareja', 'torre', 'tienda', 'banquete', 'diversiones', 'fiesta', 'copa', 'navidad', 'manualidades', 'cine', 'hielo', 'acuatico', 'zoo', 'acuario', 'pizzeria', 'box'];
 const FAMILIAS = [[/DIVERSION|FERIA|KERMES|CALESITA|PATITO|MONTANA RUSA/, 'diversiones'], [/BANQUETE|TEIBOL|MESA|CENA|ALMUERZO|ASADO|COMIDA/, 'banquete'], [/ALBERCA|OLIMPI|NATACI|NADO/, 'olimpica'], [/PILETA|PISCINA|PLAYA|RIO|LAGO/, 'piscina'], [/BODA|CASAMIENTO/, 'boda'], [/CONGA|TREN/, 'conga'], [/PLAZA|PARQUE|PICNIC/, 'parque'], [/AMERICANO|RUGBY/, 'americano'], [/COPA|MUNDIAL|CAMPEONATO|COPA AMERICA/, 'copa'], [/NAVIDAD|ARBOLITO|PESEBRE|PAPA NOEL/, 'navidad'], [/MANUALIDAD|TALLER|ARTESAN|ORIGAMI|PINTA/, 'manualidades'], [/FUTBOL|MUNDIAL|TORNEO|PENAL/, 'futbol'], [/QUINCE|CUMPLE/, 'quince'], [/PAREJA|AMOR|NOVI|CITA/, 'pareja'], [/TORRE|EDIFICIO|RASCACIELO/, 'torre'], [/HOSTAL|HOTEL|CONSTRU|OBRA/, 'hostal'], [/TIENDA|KIOSCO|SUPER|MERCADO|DESPENSA|SHOPPING/, 'tienda'], [/FIESTA|BAILE|DISCO|BOLICHE|CONCIERTO|RECITAL/, 'fiesta']];
 function familiaDia(is) { if (ESCENAS.includes(is.act)) return is.act; const t = sinTilde(is.act + ' ' + is.label); const f = FAMILIAS.find(([re]) => re.test(t)); return f ? f[1] : ''; }
 function textoCartel(label) { const pal = sinTilde(label).replace(/[^A-Z0-9! ]/g, '').split(' ').filter(w => w.length > 2 || /\d/.test(w)); let t = ''; for (const w of pal) { if ((t + ' ' + w).trim().length > 13) break; t = (t + ' ' + w).trim(); } return t || sinTilde(label).slice(0, 13) || 'PIXELITOS'; }
@@ -2021,6 +2021,16 @@ Object.assign(OBJ3, {
     return o; },
   regaloNav: (t, s_, ob) => { const P = [['#FF3D3D', '#FFE14D'], ['#2F80ED', '#FFFFFF'], ['#27AE60', '#FF3D3D'], ['#9B51E0', '#FFC300']][((ob && ob.v) || 0) % 4], h = 6 + (((ob && ob.v) || 0) % 3) * 2;
     return [[3, 3, 0, 10, 10, h, P[0]], [7, 2.8, 0, 2, 10.4, h + 0.4, P[1]], [2.8, 7, 0, 10.4, 2, h + 0.4, P[1]], [6, 6, h + 0.4, 4, 4, 2, P[1]]]; } });
+// isla del día 26 "ring de box": ring con cuerdas y postes, bolsa de boxeo y robot sparring
+Object.assign(OBJ, { ringBox: ['Ring de box', -1, 3, 3, 'fx', 'a'], bolsaBox: ['Bolsa de boxeo', -1, 1, 1, 'fx', 'a'] });
+Object.assign(OBJ3, {
+  ringBox: (t) => { const o = [[0, 0, 0, 96, 96, 6, '#1565C0'], [2, 2, 6, 92, 92, 1, '#ECEFF1']];
+    [[2, 2, '#E53935'], [90, 2, '#FFFFFF'], [2, 90, '#FFFFFF'], [90, 90, '#1E88E5']].forEach(([x, y, col]) => o.push([x, y, 6, 4, 4, 22, col]));
+    [10, 16, 22].forEach((z, j) => { const col = ['#E53935', '#FFFFFF', '#1E88E5'][j]; o.push([4, 3, 6 + z - 6, 88, 1, 1, col], [4, 92, 6 + z - 6, 88, 1, 1, col], [3, 4, 6 + z - 6, 1, 88, 1, col], [92, 4, 6 + z - 6, 1, 88, 1, col]); });
+    const h = Math.abs(Math.sin(t * 0.15)) * 2; o.push([56, 44, 7 + h, 10, 8, 10, '#7E57C2'], [57, 45, 17 + h, 8, 6, 7, '#B0BEC5'], [58, 44.6, 20 + h, 2, 0.5, 2, '#00E5FF'], [62, 44.6, 20 + h, 2, 0.5, 2, '#00E5FF'], [52, 42, 12 + h, 4, 4, 4, '#C62828'], [66, 42, 12 + h, 4, 4, 4, '#C62828']);
+    return o; },
+  bolsaBox: (t) => { const s = Math.sin(t * 0.1) * 1.5; return [[14, 14, 0, 4, 4, 2, '#424242'], [15, 15, 26, 2, 2, 10, '#9E9E9E'], [10 + s, 10, 8, 12, 12, 18, '#C62828'], [10 + s, 10, 14, 12, 12, 2, '#FFFFFF']]; }
+});
 // isla del día 25 "pizzería con animatrónicos": escenario con robots que bailan, horno y mesas con pizza
 Object.assign(OBJ, { escenarioPz: ['Escenario de animatrónicos', -1, 4, 2, 'fx', 'a'], horno: ['Horno de pizza', -1, 1, 1, 'fx', 'a'], mesaPizza: ['Mesa con pizza', -1, 1, 1, 'sentar', 'a'] });
 Object.assign(OBJ3, {
@@ -2157,6 +2167,12 @@ function diaJ(is) { // arma la isla 3D de un día del Reel según su acción
     [[6, 5], [10, 5], [6, 8], [10, 8], [7, 9], [9, 9], [5, 6], [11, 7]].forEach(([x, y], v) => put('regaloNav', x, y, { v })); put('cartelDia', 1, 10, { txt: 'NAVIDAD', col: '#C62828' });
     put('guirnalda', 1, 1); put('guirnalda', 13, 1); put('cartelAd', 6, 1, { k: 'dia' + is.day }); put('mesa', 14, 5); put('terere', 15, 4); put('torta', 2, 5);
     [[16, 10], [16, 1], [1, 7], [14, 8]].forEach(([x, y]) => put('palmera', x, y)); j.marip = 3; }
+  else if (a === 'box') { // ring de box: ring en el medio, bolsas de boxeo, bancos para mirar y caminito
+    for (let x = 2; x < 16; x++) for (let y = 2; y < 8; y++) piso(x, y, '#90CAF9');
+    put('ringBox', 7, 3); put('bolsaBox', 3, 3); put('bolsaBox', 3, 6); put('bolsaBox', 13, 3); put('bolsaBox', 13, 6);
+    for (let x = 1; x < 16; x++) put('camino', x, 9); put('banco', 4, 10); put('banco', 11, 10);
+    put('cartelDia', 1, 10, { txt: 'RING DE BOX', col: '#E53935' }); put('cartelAd', 7, 10, { k: 'dia' + is.day }); put('terere', 14, 10);
+    [[16, 1], [0, 1], [16, 11], [0, 7]].forEach(([x, y]) => put('palmera', x, y)); j.marip = 4; }
   else if (a === 'pizzeria') { // pizzería: escenario con animatrónicos, horno, mesas con pizza y caminito
     for (let x = 2; x < 16; x++) for (let y = 2; y < 8; y++) piso(x, y, (x + y) % 2 ? '#FFFFFF' : '#E53935');
     put('escenarioPz', 6, 2); put('horno', 2, 2); put('horno', 15, 2);
