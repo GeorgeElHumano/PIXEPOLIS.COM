@@ -793,6 +793,33 @@ export async function onRequest(ctx) {
       return fail('No existe', 404);
     }
 
+    /* ---------- publicar el Reel diario por la API oficial de Instagram (13/12/2026, pedido de George) ----------
+       Solo con la cabecera x-pub-key = PUB_KEY (secreto en Cloudflare). Claude lo usa recién cuando George aprueba el video.
+       El video y la portada tienen que estar en https://pixepolis.com/reels/ (se suben con el repo). */
+    if (path.startsWith('publicar/')) {
+      if (!env.PUB_KEY || req.headers.get('x-pub-key') !== env.PUB_KEY) return fail('sin permiso', 403);
+      if (!env.IG_TOKEN) return fail('Falta IG_TOKEN', 500);
+      const { base, me } = api(env), tk = env.IG_TOKEN, sub = path.slice(9);
+      const g = async (u, post) => { const r = await fetch(u, post ? { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: `Bearer ${tk}` }, body: new URLSearchParams(post) } : { headers: { authorization: `Bearer ${tk}` } }); return r.json().catch(() => ({ error: { message: 'respuesta rara ' + r.status } })); };
+      const nuestra = u => typeof u === 'string' && u.startsWith('https://pixepolis.com/reels/');
+      if (sub === 'permiso' && M === 'GET') return json(await g(`${base}/${me}/content_publishing_limit?fields=quota_usage,config`));
+      if (sub === 'crear' && M === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        if (!nuestra(b.video) || (b.portada && !nuestra(b.portada))) return fail('el video y la portada tienen que estar en pixepolis.com/reels/', 400);
+        const q = { media_type: 'REELS', video_url: b.video, caption: String(b.texto || '').slice(0, 2200), share_to_feed: 'true' };
+        if (b.portada) q.cover_url = b.portada;
+        return json(await g(`${base}/${me}/media`, q));
+      }
+      if (sub === 'estado' && M === 'GET') return json(await g(`${base}/${encodeURIComponent(url.searchParams.get('id') || '')}?fields=status_code,status`));
+      if (sub === 'publicar' && M === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        const r = await g(`${base}/${me}/media_publish`, { creation_id: String(b.id || '') });
+        if (r.id) { const m = await g(`${base}/${r.id}?fields=permalink,timestamp`); return json({ ...r, ...m }); }
+        return json(r);
+      }
+      return fail('No existe', 404);
+    }
+
     /* ---------- panel de administración (/admin/) · solo la cuenta ADMIN ---------- */
     if (path.startsWith('admin/')) {
       const tok = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '') || url.searchParams.get('t');
