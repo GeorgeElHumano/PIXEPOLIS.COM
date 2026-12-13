@@ -33,6 +33,7 @@
     penales: { bpm: 124, raiz: 98, bajo: [0, 0, N, 0, 0, N, 7, N, 5, 5, N, 5, 5, N, 7, 10], lead: [N, N, 19, N, N, 19, 22, N, N, N, 24, N, N, 22, 19, N, N, N, 19, N, N, 19, 22, N, 24, N, 27, N, 24, N, N, N] },
     touch: { bpm: 150, raiz: 110, bajo: [0, 0, 12, 0, 3, 3, 15, 3, 5, 5, 17, 5, 7, 7, 19, 10], lead: [12, N, 12, 15, N, 12, 19, N, 15, N, 15, 19, N, 15, 22, N, 17, N, 17, 20, N, 17, 24, N, 22, 19, 17, 15, 19, N, N, N] },
     zoo: { bpm: 116, raiz: 123.5, bajo: [0, N, 7, N, 0, N, 7, N, 5, N, 12, N, 7, N, 4, N], lead: [12, N, 14, 16, N, 19, N, 16, 14, N, 12, N, 9, N, N, N, 12, N, 16, 19, N, 21, N, 19, 16, N, 14, N, 12, N, N, N] },
+    estatua: { bpm: 120, raiz: 130.8, bajo: [0, N, 7, N, 0, N, 7, N, 5, N, 12, N, 5, N, 7, N], lead: [12, N, 16, N, 19, N, 16, N, 12, N, 16, N, 19, 21, 19, N, 17, N, 14, N, 17, N, 21, N, 19, N, 16, N, 12, N, N, N] },
     box: { bpm: 150, raiz: 110, bajo: [0, N, 0, N, 7, N, 0, N, 3, N, 3, N, 10, N, 7, N], lead: [12, N, 15, N, 12, N, 19, N, 17, N, 15, N, 12, N, N, N, 12, N, 15, N, 17, N, 19, N, 22, N, 19, N, 17, N, N, N] },
     pizza: { bpm: 128, raiz: 146.8, bajo: [0, N, 7, N, 0, N, 7, N, 5, N, 12, N, 5, N, 7, N], lead: [12, 14, 16, N, 19, N, 16, N, 14, N, 12, N, 9, N, N, N, 12, 14, 16, N, 19, N, 21, N, 19, N, 16, N, 14, N, N, N] },
     buzo: { bpm: 96, raiz: 130.8, bajo: [0, N, N, 7, N, N, 5, N, 3, N, N, 10, N, N, 7, N], lead: [19, N, 17, N, 15, N, 12, N, N, N, 15, N, 17, N, 19, N, 22, N, 19, N, 17, N, 15, N, 12, N, N, N, 10, N, 12, N] },
@@ -826,6 +827,47 @@
       requestAnimationFrame(loop); })(ant);
   }
 
+  /* ---------- ¡ESTATUA! (día 27, estatua gigante): mantené apretado para caminar hasta la estatua; cuando grita "¡ESTATUA!", quedate quieto ---------- */
+  function estatuaJ() {
+    const J = abrir('🗿 ¡Estatua!', 'estatua', 480), { c, W, H } = J, me = yo(), cab = cabeza(me.L, me.acc, 30);
+    let pos, mira, tf, pts, vidas, estado, muerto = 0, fin = null, apreta = false, msg, aviso, desde = 0, t0 = performance.now();
+    const META = 1;
+    function ronda() { pos = 0; mira = false; tf = 1.2 + Math.random() * 1.6; aviso = 0; }
+    function empezar() { pts = 0; vidas = 3; estado = 'espera'; fin = null; msg = null; ronda(); }
+    const pintaInfo = () => { const r = recDe('estatua'); J.info.textContent = `Mantené apretado (o la flecha →) para caminar; cuando grita ¡ESTATUA!, soltá · Récord: ${r ? r + ' estatuas' : '—'}`; };
+    function terminar() { estado = 'fin'; muerto = performance.now(); const r = record('estatua', pts); fin = { n: pts, ...r }; pintaInfo(); if (r.mejor) sube(); else pierde(); }
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 800) empezar(); return; } if (estado === 'espera') estado = 'juega'; apreta = true; };
+    J.cv.onpointerup = J.cv.onpointercancel = () => { apreta = false; };
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      const camina = (apreta || J.teclas.has('ArrowRight')) && estado === 'juega';
+      if (estado === 'juega') {
+        tf -= dt;
+        if (!mira && tf < 0.35 && !aviso) { aviso = 1; nota(440, 0.08); }
+        if (tf <= 0) { mira = !mira; aviso = 0; tf = mira ? 0.9 + Math.random() * 1.1 : Math.max(0.5, 1.6 - pts * 0.08) + Math.random() * 1.4; if (mira) { nota(220, 0.15); desde = 0; } }
+        if (mira) desde += dt;
+        if (camina) { pos += dt * (0.22 + pts * 0.015);
+          if (mira && desde > 0.22) { vidas--; pierde(); msg = { t: '¡TE MOVISTE!', v: 0.9 }; pos = Math.max(0, pos - 0.3); mira = false; tf = 1.2; apreta = false; if (vidas <= 0) terminar(); } }
+        if (pos >= META) { pts++; sube(); msg = { t: '¡LLEGASTE!', v: 0.8 }; ronda(); }
+      }
+      // plaza
+      c.fillStyle = '#90CAF9'; c.fillRect(0, 0, W, H); for (let i = 0; i < W; i += 30) for (let j = H * 0.55; j < H; j += 30) { c.fillStyle = ((i + j) / 30) % 2 ? '#E0D6C2' : '#D2C6AE'; c.fillRect(i, j, 30, 30); }
+      // estatua dorada (guardián) arriba
+      const gx = W / 2, gy = 230; c.fillStyle = '#9E9E9E'; c.fillRect(gx - 70, gy + 60, 140, 40); c.fillStyle = '#FFC300'; c.fillRect(gx - 40, gy + 72, 80, 16);
+      c.fillStyle = '#E0A100'; c.fillRect(gx - 30, gy - 60, 60, 60); c.fillRect(gx - 36, gy, 72, 60); c.fillStyle = '#FFE082'; c.fillRect(gx - 26, gy - 56, 20, 8);
+      if (mira) { c.fillStyle = INK; c.fillRect(gx - 18, gy - 40, 10, 10); c.fillRect(gx + 8, gy - 40, 10, 10); c.fillStyle = ROSA; c.fillRect(gx - 12, gy - 16, 24, 6); }
+      else { c.fillStyle = '#B8860B'; c.fillRect(gx - 30, gy - 60, 60, 20); }
+      if (mira) T(c, '¡ESTATUA!', W / 2, 110, 22, ROSA); else if (aviso) T(c, '¡OJO!', W / 2, 110, 16, AMA);
+      // vos caminando desde abajo
+      const py = H - 70 - pos * (H - 70 - (gy + 140)), f = camina ? Math.floor(t / 120) % 2 : 0;
+      c.fillStyle = (me.L && me.L.s) || ROSA; c.fillRect(W / 2 - 18, py - 40, 36, 40); c.fillStyle = (me.L && me.L.pa) || '#37474F'; c.fillRect(W / 2 - 16, py, 12, 22 - f * 6); c.fillRect(W / 2 + 4, py, 12, 16 + f * 6); c.drawImage(cab, W / 2 - 24, py - 88, 48, 48);
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, '🗿 ' + pts, 12, 19, 12, '#FFFFFF', 'left'); T(c, '❤'.repeat(Math.max(0, vidas)), W - 12, 19, 12, ROSA, 'right');
+      if (msg && (msg.v -= dt) > 0) T(c, msg.t, W / 2, H / 2 + 40, 18, msg.t === '¡LLEGASTE!' ? VERDE : ROSA);
+      if (estado === 'espera') { velo(c, W, H); T(c, '¡ESTATUA!', W / 2, 160, 24, AMA); T(c, 'MANTENÉ APRETADO PARA CAMINAR', W / 2, 220, 8, '#FFFFFF'); T(c, 'CUANDO GRITA ¡ESTATUA!, SOLTÁ', W / 2, 242, 8, '#FFFFFF'); T(c, 'LLEGÁ HASTA LA ESTATUA DORADA', W / 2, 264, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 320, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.n + ' ESTATUAS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
   /* ---------- ¡ESQUIVÁ Y PEGÁ! (día 26, ring de box): el robot avisa con qué guante va a pegar; tocá del otro lado para esquivar y después pegale ---------- */
   function boxeo() {
     const J = abrir('🥊 ¡Esquivá y pegá!', 'box', 480), { c, W, H } = J, me = yo(), cab = cabeza(me.L, me.acc, 30);
@@ -1235,9 +1277,9 @@
   }
 
   const LISTA = { dash: ['⚡', 'Pixel Dash', dash, v => v + ' m'], salto: ['🏙️', 'Salto de manzanas', salto, v => v + ' techos'], carrera: ['🚀', 'Carrera voladora', carrera, v => v + ' m'], buscar: ['🔎', 'Encontrá al pixelito', buscar, v => v + ' encontrados'],
-    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], tijeras: ['✂️', 'Tijeritas', tijeras, v => v + ' cm'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], shhh: ['🎬', '¡Shhh!', shhh, v => v + ' shhh'], hielo: ['⛸️', 'Patinaje sobre hielo', hielo, v => v + ' copos'], tobogan: ['🌊', 'Tobogán gigante', tobogan, v => v + ' m'], zoo: ['🦒', '¡A comer!', zoo, v => v + ' animales'], buzo: ['🐠', 'Buceo en el acuario', buzo, v => v + ' perlas'], pizza: ['🍕', '¡Armá la pizza!', pizza, v => v + ' pizzas'], box: ['🥊', '¡Esquivá y pegá!', boxeo, v => v + ' golpes'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
+    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], tijeras: ['✂️', 'Tijeritas', tijeras, v => v + ' cm'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], shhh: ['🎬', '¡Shhh!', shhh, v => v + ' shhh'], hielo: ['⛸️', 'Patinaje sobre hielo', hielo, v => v + ' copos'], tobogan: ['🌊', 'Tobogán gigante', tobogan, v => v + ' m'], zoo: ['🦒', '¡A comer!', zoo, v => v + ' animales'], buzo: ['🐠', 'Buceo en el acuario', buzo, v => v + ' perlas'], pizza: ['🍕', '¡Armá la pizza!', pizza, v => v + ' pizzas'], box: ['🥊', '¡Esquivá y pegá!', boxeo, v => v + ' golpes'], estatua: ['🗿', '¡Estatua!', estatuaJ, v => v + ' estatuas'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
   // qué juego le toca a cada acción de los Reels: [juego, variante]. 'baile' es Copiá el baile, que vive en juegos.js
-  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], manualidades: ['tijeras'], parque: ['regar'], cine: ['shhh'], hielo: ['hielo'], acuatico: ['tobogan'], zoo: ['zoo'], acuario: ['buzo'], pizzeria: ['pizza'], box: ['box'] };
+  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], manualidades: ['tijeras'], parque: ['regar'], cine: ['shhh'], hielo: ['hielo'], acuatico: ['tobogan'], zoo: ['zoo'], acuario: ['buzo'], pizzeria: ['pizza'], box: ['box'], estatua: ['estatua'] };
   // cada isla tiene SU juego temático (pedido de George, 29/11/2026): la rutina diaria arma uno nuevo para cada acción nueva, no se reusan los del Arcade
   const juegoDe = act => POR_ACCION[act] || null;
   window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; actual = k; LISTA[k][2](variante); return true; },

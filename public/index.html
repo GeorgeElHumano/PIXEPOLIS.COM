@@ -1126,6 +1126,14 @@ function decor(c, isla, x, y, w, h, t, e) {
     const kx = sx0 + 6 * e, ky = ty - 6 * e; F(c, kx - 3 * e, ky - 2 * e, 6 * e, 4 * e, '#212121'); F(c, kx + 3 * e, ky - e, 2 * e, 2 * e, '#616161'); F(c, kx - 0.5 * e, ky + 2 * e, e, 6 * e, '#424242'); if (Math.floor(t / 25) % 2) F(c, kx - 2 * e, ky - e, e, e, '#E53935');
     const rx = sx0 + sw - 6 * e, ry = ty - 7 * e; for (let a2 = 0; a2 < 12; a2++) { const an = a2 * Math.PI / 6; F(c, rx + Math.cos(an) * 3.5 * e - 0.5 * e, ry + Math.sin(an) * 3.5 * e - 0.5 * e, e, e, '#FFFFFF'); } F(c, rx - 0.5 * e, ry + 3.5 * e, e, 5 * e, '#424242');
     const q = t % 300; if (q < 14) { let yy = y - 10 * e, xx = cx; while (yy < ty - 4 * e) { const nx = cx + ((Math.floor(yy) * 7) % 9 - 4) * e, ny = yy + 6 * e; for (let s2 = 0; s2 < 6; s2++) F(c, xx + (nx - xx) * s2 / 6 - e, yy + (ny - yy) * s2 / 6 - e, 2 * e, 2 * e, (s2 + q) % 3 ? '#FFE14D' : '#FF8AB8'); xx = nx; yy = ny; } }
+  } else if (a === 'estatua') {
+    const cx = x + w / 2, base = y + h * 0.62, sh = h * 0.5, sw = sh * 0.6;
+    F(c, cx - sw * 0.7, base, sw * 1.4, 4 * e, '#9E9E9E'); F(c, cx - sw * 0.45, base + e, sw * 0.9, 2 * e, '#FFC300');
+    F(c, cx - sw * 0.3, base - sh, sw * 0.6, sh * 0.35, '#E0A100'); F(c, cx - sw * 0.3, base - sh, sw * 0.6, sh * 0.1, '#B8860B');
+    F(c, cx - sw * 0.38, base - sh * 0.65, sw * 0.76, sh * 0.4, '#FFC300'); F(c, cx - sw * 0.5, base - sh * 0.95, sw * 0.14, sh * 0.35, '#FFC300'); F(c, cx + sw * 0.36, base - sh * 0.95, sw * 0.14, sh * 0.35, '#FFC300');
+    F(c, cx - sw * 0.26, base - sh * 0.25, sw * 0.18, sh * 0.25, '#E0A100'); F(c, cx + sw * 0.08, base - sh * 0.25, sw * 0.18, sh * 0.25, '#E0A100');
+    if (Math.floor(t / 6) % 4 === 0) F(c, cx - sw * 0.2 + (t % 7) * e * 0.5, base - sh * 0.7, e, e, '#FFFFFF');
+    const mw = Math.min(w * 0.6, 34 * e); F(c, x + w / 2 - mw / 2, y - 2 * e, mw, 7 * e, '#FFC300'); txt(c, 'ESTATUA', x + w / 2, y + 1.5 * e, 3 * e, '#5D3A00');
   } else if (a === 'box') {
     const rw = Math.min(w * 0.7, 40 * e), rx = x + w / 2 - rw / 2, ry = y + 4 * e, rh = h * 0.45;
     F(c, rx - e, ry + rh, rw + 2 * e, 2 * e, '#1565C0'); F(c, rx, ry, rw, rh, '#ECEFF1');
