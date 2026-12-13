@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 25,
+ "day": 26,
  "groups": [
   {
    "d": 0,
@@ -1289,7 +1289,7 @@
     },
     {
      "n": "@jxx.28",
-     "out": false
+     "out": true
     },
     {
      "n": "@santi_mautino_",
@@ -1453,7 +1453,7 @@
     },
     {
      "n": "@freddy_wzx",
-     "out": false
+     "out": true
     },
     {
      "n": "@_luchooox_",
@@ -1585,7 +1585,7 @@
     },
     {
      "n": "@hey_maarcc",
-     "out": false
+     "out": true
     },
     {
      "n": "@nag_iseishiro12345",
@@ -1632,7 +1632,7 @@
      "out": false
     },
     {
-     "n": "@os_ochoa.ztsw",
+     "n": "@ochoarl_vwr",
      "out": false
     },
     {
@@ -1765,7 +1765,7 @@
     },
     {
      "n": "@mapache_6767",
-     "out": false
+     "out": true
     },
     {
      "n": "@lihuenalejandromendoza",
@@ -3344,7 +3344,7 @@
     },
     {
      "n": "@torresruvalcabadiego",
-     "out": false
+     "out": true
     },
     {
      "n": "@its_willoksi",
@@ -3469,7 +3469,7 @@
     },
     {
      "n": "@luvssangelll",
-     "out": false
+     "out": true
     },
     {
      "n": "@snkintdepressd",
@@ -3792,7 +3792,7 @@
      "out": false
     },
     {
-     "n": "@junexazure",
+     "n": "@mattzure67",
      "out": false
     },
     {
@@ -3970,7 +3970,7 @@
     },
     {
      "n": "@pollosdonjorge121456",
-     "out": false
+     "out": true
     },
     {
      "n": "@xx_cab_xx136",
@@ -4976,7 +4976,7 @@
     },
     {
      "n": "@vvanny.nexx",
-     "out": false
+     "out": true
     },
     {
      "n": "@avruzz_",
@@ -5357,7 +5357,7 @@
     },
     {
      "n": "@vanx_.s4nd",
-     "out": false
+     "out": true
     },
     {
      "n": "@caceres.abriiil",
@@ -5417,7 +5417,7 @@
     },
     {
      "n": "@sabrinag_0325",
-     "out": false
+     "out": true
     },
     {
      "n": "@geraldinemichellcarminagauna",
@@ -5554,7 +5554,7 @@
     },
     {
      "n": "@marasd.999",
-     "out": false
+     "out": true
     },
     {
      "n": "@ce_ram08",
@@ -5739,7 +5739,7 @@
     },
     {
      "n": "@bubblegumcarol_",
-     "out": false
+     "out": true
     },
     {
      "n": "@estrella_lobatos",
@@ -5803,6 +5803,127 @@
     },
     {
      "n": "@cryinyourveil",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 26,
+   "a": "box",
+   "label": "ring de box",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@kirby_porquesi17",
+     "out": false
+    },
+    {
+     "n": "@w_w_w_w_w_w_w_w_w_w__ww___",
+     "out": false
+    },
+    {
+     "n": "@whoos_alma",
+     "out": false
+    },
+    {
+     "n": "@eliexel13",
+     "out": false
+    },
+    {
+     "n": "@m4xweirdd_",
+     "out": false
+    },
+    {
+     "n": "@whoismels",
+     "out": false
+    },
+    {
+     "n": "@ranita_salvaje94",
+     "out": false
+    },
+    {
+     "n": "@jmsstar8",
+     "out": false
+    },
+    {
+     "n": "@mecha3050",
+     "out": false
+    },
+    {
+     "n": "@stup1dbo0y",
+     "out": false
+    },
+    {
+     "n": "@pab_saraa",
+     "out": false
+    },
+    {
+     "n": "@_fih67_",
+     "out": false
+    },
+    {
+     "n": "@evamklo",
+     "out": false
+    },
+    {
+     "n": "@mpon.ja",
+     "out": false
+    },
+    {
+     "n": "@t_ortga",
+     "out": false
+    },
+    {
+     "n": "@danii_sndv",
+     "out": false
+    },
+    {
+     "n": "@san_arratia",
+     "out": false
+    },
+    {
+     "n": "@_wscaram0uch3",
+     "out": false
+    },
+    {
+     "n": "@twice_cum",
+     "out": false
+    },
+    {
+     "n": "@im_notsrry",
+     "out": false
+    },
+    {
+     "n": "@qui_llen.koi",
+     "out": false
+    },
+    {
+     "n": "@ann_ckf",
+     "out": false
+    },
+    {
+     "n": "@ashlymxr",
+     "out": false
+    },
+    {
+     "n": "@paulinacisneros21",
+     "out": false
+    },
+    {
+     "n": "@fernnd.q",
+     "out": false
+    },
+    {
+     "n": "@paoooppou",
+     "out": false
+    },
+    {
+     "n": "@rottencorpzze",
+     "out": false
+    },
+    {
+     "n": "@rabbit.970744",
      "out": false
     }
    ]
@@ -6100,6 +6221,18 @@
    },
    "act": "pizzeria",
    "destacado": "@yazmin_landa_"
+  },
+  {
+   "day": 26,
+   "new": 28,
+   "unfollows": 12,
+   "winner": {
+    "user": "@yazmin_landa_",
+    "text": "necesitamos un ring de box",
+    "likes": 8
+   },
+   "act": "box",
+   "destacado": "@d_3iibi2001"
   }
  ],
  "sorteos": [
@@ -6166,10 +6299,14 @@
   {
    "day": 25,
    "user": "@yazmin_landa_"
+  },
+  {
+   "day": 26,
+   "user": "@d_3iibi2001"
   }
  ],
  "destacado": {
-  "user": "@yazmin_landa_",
-  "desde": 25
+  "user": "@d_3iibi2001",
+  "desde": 26
  }
 }
