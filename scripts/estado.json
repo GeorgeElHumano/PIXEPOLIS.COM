@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 26,
+ "day": 27,
  "groups": [
   {
    "d": 0,
@@ -456,7 +456,7 @@
      "out": false
     },
     {
-     "n": "@camiiisecretpriv",
+     "n": "@camsecrtprivv",
      "out": false
     },
     {
@@ -577,7 +577,7 @@
     },
     {
      "n": "@the_xarxas",
-     "out": false
+     "out": true
     },
     {
      "n": "@lunaa_no.sol",
@@ -1333,7 +1333,7 @@
     },
     {
      "n": "@isdawha_",
-     "out": false
+     "out": true
     },
     {
      "n": "@og_balamm_",
@@ -1990,7 +1990,7 @@
     },
     {
      "n": "@nxa_xlfix",
-     "out": false
+     "out": true
     },
     {
      "n": "@disforia.vc",
@@ -3556,7 +3556,7 @@
      "out": false
     },
     {
-     "n": "@she.waldorf",
+     "n": "@cerdita.traviesa",
      "out": false
     },
     {
@@ -3705,7 +3705,7 @@
     },
     {
      "n": "@abby.by7",
-     "out": false
+     "out": true
     },
     {
      "n": "@xokkeef",
@@ -3870,7 +3870,7 @@
     },
     {
      "n": "@debi_kaarl",
-     "out": false
+     "out": true
     },
     {
      "n": "@santiagorv.zip",
@@ -4159,7 +4159,7 @@
     },
     {
      "n": "@el_duende_vrde._.1",
-     "out": false
+     "out": true
     },
     {
      "n": "@juliana.hernandez.19",
@@ -4709,7 +4709,7 @@
      "out": false
     },
     {
-     "n": "@clipxxia",
+     "n": "@manguit0u0",
      "out": false
     },
     {
@@ -5449,7 +5449,7 @@
     },
     {
      "n": "@_cxnito.707_",
-     "out": false
+     "out": true
     }
    ]
   },
@@ -5482,7 +5482,7 @@
     },
     {
      "n": "@navy_idk",
-     "out": false
+     "out": true
     },
     {
      "n": "@ctj._99",
@@ -5578,7 +5578,7 @@
     },
     {
      "n": "@cupkieebuni",
-     "out": false
+     "out": true
     },
     {
      "n": "@any12_96",
@@ -5610,7 +5610,7 @@
     },
     {
      "n": "@caleb_romero117",
-     "out": false
+     "out": true
     },
     {
      "n": "@ormary2023",
@@ -5832,7 +5832,7 @@
     },
     {
      "n": "@m4xweirdd_",
-     "out": false
+     "out": true
     },
     {
      "n": "@whoismels",
@@ -5848,7 +5848,7 @@
     },
     {
      "n": "@mecha3050",
-     "out": false
+     "out": true
     },
     {
      "n": "@stup1dbo0y",
@@ -5916,7 +5916,7 @@
     },
     {
      "n": "@paoooppou",
-     "out": false
+     "out": true
     },
     {
      "n": "@rottencorpzze",
@@ -5924,6 +5924,71 @@
     },
     {
      "n": "@rabbit.970744",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 27,
+   "a": "estatua",
+   "label": "estatua gigante",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@__s.s_01_",
+     "out": false
+    },
+    {
+     "n": "@yael_se_canso",
+     "out": false
+    },
+    {
+     "n": "@sunrayleni",
+     "out": false
+    },
+    {
+     "n": "@martinss_x712",
+     "out": false
+    },
+    {
+     "n": "@reche_u.x",
+     "out": false
+    },
+    {
+     "n": "@no.llores_dofy",
+     "out": false
+    },
+    {
+     "n": "@yaramitsubishi",
+     "out": false
+    },
+    {
+     "n": "@65.05.67",
+     "out": false
+    },
+    {
+     "n": "@star.t0612",
+     "out": false
+    },
+    {
+     "n": "@monstar301028",
+     "out": false
+    },
+    {
+     "n": "@xmmaria_x",
+     "out": false
+    },
+    {
+     "n": "@linavan_13",
+     "out": false
+    },
+    {
+     "n": "@maurithan_31",
+     "out": false
+    },
+    {
+     "n": "@isa_677767",
      "out": false
     }
    ]
@@ -6233,6 +6298,18 @@
    },
    "act": "box",
    "destacado": "@d_3iibi2001"
+  },
+  {
+   "day": 27,
+   "new": 14,
+   "unfollows": 13,
+   "winner": {
+    "user": "@fpan.whu_67",
+    "text": "hagan una estatua de mí",
+    "likes": 17
+   },
+   "act": "estatua",
+   "destacado": "@inna_zoe"
   }
  ],
  "sorteos": [
@@ -6303,10 +6380,14 @@
   {
    "day": 26,
    "user": "@d_3iibi2001"
+  },
+  {
+   "day": 27,
+   "user": "@inna_zoe"
   }
  ],
  "destacado": {
-  "user": "@d_3iibi2001",
-  "desde": 26
+  "user": "@inna_zoe",
+  "desde": 27
  }
 }
