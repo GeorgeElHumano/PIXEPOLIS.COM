@@ -1945,7 +1945,7 @@ const GL = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3
 (() => { const N = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101011001', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111', '!': '010010010000010' }; for (const k in N) if (!GL[k]) GL[k] = N[k]; })();
 const sinTilde = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 // de qué "familia" es un día: si la acción ya tiene escena se usa esa; si es nueva, se adivina por las palabras del nombre
-const ESCENAS = ['piscina', 'olimpica', 'hostal', 'boda', 'conga', 'parque', 'futbol', 'quince', 'americano', 'pareja', 'torre', 'tienda', 'banquete', 'diversiones', 'fiesta', 'copa', 'navidad', 'manualidades', 'cine', 'hielo', 'acuatico', 'zoo', 'acuario', 'pizzeria', 'box', 'estatua'];
+const ESCENAS = ['piscina', 'olimpica', 'hostal', 'boda', 'conga', 'parque', 'futbol', 'quince', 'americano', 'pareja', 'torre', 'tienda', 'banquete', 'diversiones', 'fiesta', 'copa', 'navidad', 'manualidades', 'cine', 'hielo', 'acuatico', 'zoo', 'acuario', 'pizzeria', 'box', 'estatua', 'museo'];
 const FAMILIAS = [[/DIVERSION|FERIA|KERMES|CALESITA|PATITO|MONTANA RUSA/, 'diversiones'], [/BANQUETE|TEIBOL|MESA|CENA|ALMUERZO|ASADO|COMIDA/, 'banquete'], [/ALBERCA|OLIMPI|NATACI|NADO/, 'olimpica'], [/PILETA|PISCINA|PLAYA|RIO|LAGO/, 'piscina'], [/BODA|CASAMIENTO/, 'boda'], [/CONGA|TREN/, 'conga'], [/PLAZA|PARQUE|PICNIC/, 'parque'], [/AMERICANO|RUGBY/, 'americano'], [/COPA|MUNDIAL|CAMPEONATO|COPA AMERICA/, 'copa'], [/NAVIDAD|ARBOLITO|PESEBRE|PAPA NOEL/, 'navidad'], [/MANUALIDAD|TALLER|ARTESAN|ORIGAMI|PINTA/, 'manualidades'], [/FUTBOL|MUNDIAL|TORNEO|PENAL/, 'futbol'], [/QUINCE|CUMPLE/, 'quince'], [/PAREJA|AMOR|NOVI|CITA/, 'pareja'], [/TORRE|EDIFICIO|RASCACIELO/, 'torre'], [/HOSTAL|HOTEL|CONSTRU|OBRA/, 'hostal'], [/TIENDA|KIOSCO|SUPER|MERCADO|DESPENSA|SHOPPING/, 'tienda'], [/FIESTA|BAILE|DISCO|BOLICHE|CONCIERTO|RECITAL/, 'fiesta']];
 function familiaDia(is) { if (ESCENAS.includes(is.act)) return is.act; const t = sinTilde(is.act + ' ' + is.label); const f = FAMILIAS.find(([re]) => re.test(t)); return f ? f[1] : ''; }
 function textoCartel(label) { const pal = sinTilde(label).replace(/[^A-Z0-9! ]/g, '').split(' ').filter(w => w.length > 2 || /\d/.test(w)); let t = ''; for (const w of pal) { if ((t + ' ' + w).trim().length > 13) break; t = (t + ' ' + w).trim(); } return t || sinTilde(label).slice(0, 13) || 'PIXELITOS'; }
@@ -2021,6 +2021,20 @@ Object.assign(OBJ3, {
     return o; },
   regaloNav: (t, s_, ob) => { const P = [['#FF3D3D', '#FFE14D'], ['#2F80ED', '#FFFFFF'], ['#27AE60', '#FF3D3D'], ['#9B51E0', '#FFC300']][((ob && ob.v) || 0) % 4], h = 6 + (((ob && ob.v) || 0) % 3) * 2;
     return [[3, 3, 0, 10, 10, h, P[0]], [7, 2.8, 0, 2, 10.4, h + 0.4, P[1]], [2.8, 7, 0, 10.4, 2, h + 0.4, P[1]], [6, 6, h + 0.4, 4, 4, 2, P[1]]]; } });
+// isla del día 28 "museo": edificio con columnas y frontón, esqueleto de dinosaurio, caballetes con cuadros y el monumento dorado al frente
+Object.assign(OBJ, { museoEdif: ['Museo', -1, 3, 3, '', 'a'], dinoMuseo: ['Esqueleto de dinosaurio', -1, 2, 2, '', 'a'], cuadroMuseo: ['Cuadro', -1, 1, 1, '', 'a'] });
+Object.assign(OBJ3, {
+  museoEdif: () => { const B = '#FFFFFF', o = [[0, 0, 0, 96, 96, 4, '#ECEFF1'], [6, 0, 4, 84, 8, 3, '#CFD8DC'], [10, 14, 4, 76, 72, 34, '#F5E6C8']];
+    [14, 32, 56, 74].forEach(x => o.push([x, 7, 7, 8, 6, 31, B]));
+    o.push([8, 5, 38, 80, 12, 5, B], [10, 8, 43, 76, 76, 4, '#ECEFF1'], [20, 10, 47, 56, 72, 4, '#ECEFF1'], [32, 12, 51, 32, 68, 4, '#ECEFF1']);
+    o.push([28, 4.5, 39, 40, 0.5, 3, '#5D3A00'], [42, 13.5, 7, 12, 0.5, 20, '#6D4C41'], [44, 13, 15, 2, 0.5, 2, '#FFC300']);
+    return o; },
+  dinoMuseo: () => { const c = '#FAFAF0'; return [[6, 18, 0, 52, 28, 4, '#795548'], [16, 28, 4, 3, 3, 14, c], [24, 28, 4, 3, 3, 14, c], [36, 28, 4, 3, 3, 14, c], [44, 28, 4, 3, 3, 14, c],
+    [12, 27, 18, 38, 5, 5, c], [16, 27, 23, 2, 5, 5, c], [22, 27, 23, 2, 5, 6, c], [28, 27, 23, 2, 5, 6, c], [34, 27, 23, 2, 5, 5, c], [48, 27, 22, 4, 5, 14, c], [46, 25, 36, 14, 9, 7, c],
+    [56, 24.5, 39, 2, 0.5, 1, '#9E9E9E'], [4, 28, 20, 9, 3, 3, c], [0, 28, 18, 5, 3, 3, c]]; },
+  cuadroMuseo: (t, s_, ob) => { const C = ['#E53935', '#1E88E5', '#43A047', '#FFB300'][((ob && ob.v) || 0) % 4];
+    return [[10, 16, 0, 2, 2, 22, '#6D4C41'], [20, 16, 0, 2, 2, 22, '#6D4C41'], [15, 22, 0, 2, 2, 18, '#6D4C41'], [5, 14, 12, 22, 2, 18, '#B8860B'], [7, 13.5, 14, 18, 0.5, 14, '#FFFDF5'], [12, 13, 17, 8, 0.5, 8, C]]; }
+});
 // isla del día 27 "estatua gigante": estatua dorada sobre pedestal, en una plaza con bancos
 Object.assign(OBJ, { estatuaOro: ['Estatua dorada', -1, 2, 2, 'fx', 'a'] });
 Object.assign(OBJ3, {
@@ -2175,6 +2189,12 @@ function diaJ(is) { // arma la isla 3D de un día del Reel según su acción
     [[6, 5], [10, 5], [6, 8], [10, 8], [7, 9], [9, 9], [5, 6], [11, 7]].forEach(([x, y], v) => put('regaloNav', x, y, { v })); put('cartelDia', 1, 10, { txt: 'NAVIDAD', col: '#C62828' });
     put('guirnalda', 1, 1); put('guirnalda', 13, 1); put('cartelAd', 6, 1, { k: 'dia' + is.day }); put('mesa', 14, 5); put('terere', 15, 4); put('torta', 2, 5);
     [[16, 10], [16, 1], [1, 7], [14, 8]].forEach(([x, y]) => put('palmera', x, y)); j.marip = 3; }
+  else if (a === 'museo') { // museo: plaza de mármol, edificio con columnas, el monumento dorado al frente, dinosaurio y cuadros en caballetes
+    for (let x = 2; x < 16; x++) for (let y = 1; y < 10; y++) piso(x, y, (x + y) % 2 ? '#ECEFF1' : '#CFD8DC');
+    put('museoEdif', 7, 1); put('estatuaOro', 8, 6); put('dinoMuseo', 3, 5); [[12, 5], [13, 7], [14, 5]].forEach(([x, y], v) => put('cuadroMuseo', x, y, { v }));
+    put('banco', 5, 8); put('banco', 11, 8); for (let x = 1; x < 16; x++) put('camino', x, 10);
+    put('cartelDia', 1, 10, { txt: 'MUSEO', col: '#5D3A00' }); put('cartelAd', 12, 10, { k: 'dia' + is.day }); put('terere', 14, 9);
+    [[16, 1], [0, 1], [16, 11], [0, 7]].forEach(([x, y]) => put('palmera', x, y)); j.marip = 3; }
   else if (a === 'estatua') { // estatua gigante: plaza de baldosas, estatua dorada al medio, bancos y caminito
     for (let x = 2; x < 16; x++) for (let y = 2; y < 8; y++) piso(x, y, (x + y) % 2 ? '#E0D6C2' : '#D2C6AE');
     put('estatuaOro', 8, 3); put('banco', 4, 6); put('banco', 12, 6); put('arbol', 3, 2); put('arbol', 14, 2);

@@ -1126,6 +1126,16 @@ function decor(c, isla, x, y, w, h, t, e) {
     const kx = sx0 + 6 * e, ky = ty - 6 * e; F(c, kx - 3 * e, ky - 2 * e, 6 * e, 4 * e, '#212121'); F(c, kx + 3 * e, ky - e, 2 * e, 2 * e, '#616161'); F(c, kx - 0.5 * e, ky + 2 * e, e, 6 * e, '#424242'); if (Math.floor(t / 25) % 2) F(c, kx - 2 * e, ky - e, e, e, '#E53935');
     const rx = sx0 + sw - 6 * e, ry = ty - 7 * e; for (let a2 = 0; a2 < 12; a2++) { const an = a2 * Math.PI / 6; F(c, rx + Math.cos(an) * 3.5 * e - 0.5 * e, ry + Math.sin(an) * 3.5 * e - 0.5 * e, e, e, '#FFFFFF'); } F(c, rx - 0.5 * e, ry + 3.5 * e, e, 5 * e, '#424242');
     const q = t % 300; if (q < 14) { let yy = y - 10 * e, xx = cx; while (yy < ty - 4 * e) { const nx = cx + ((Math.floor(yy) * 7) % 9 - 4) * e, ny = yy + 6 * e; for (let s2 = 0; s2 < 6; s2++) F(c, xx + (nx - xx) * s2 / 6 - e, yy + (ny - yy) * s2 / 6 - e, 2 * e, 2 * e, (s2 + q) % 3 ? '#FFE14D' : '#FF8AB8'); xx = nx; yy = ny; } }
+  } else if (a === 'museo') {
+    const fx = x + 8 * e, fw = w - 16 * e, top = y + 6 * e, base = y + h * 0.62;
+    F(c, fx - 2 * e, top - 2 * e, fw + 4 * e, 4 * e, '#FFFFFF'); for (let i = 0; i < 3; i++) F(c, fx + fw / 2 - (fw / 2) * (1 - i / 3), top - 5 * e - i * 3 * e, fw * (1 - i / 3), 3 * e, '#ECEFF1');
+    F(c, fx, top + 2 * e, fw, base - top - 2 * e, '#F5E6C8');
+    [0.08, 0.28, 0.66, 0.86].forEach(k => { F(c, fx + fw * k - 1.5 * e, top + 2 * e, 3 * e, base - top - 2 * e, '#FFFFFF'); F(c, fx + fw * k - 0.5 * e, top + 2 * e, e, base - top - 2 * e, '#E0E0E0'); });
+    const PC = ['#E53935', '#1E88E5', '#43A047', '#FFB300'], pw = fw * 0.12, ph = pw * 0.8;
+    [[0.36, 0.25], [0.52, 0.25], [0.36, 0.55], [0.52, 0.55]].forEach(([kx, ky], i) => { const px = fx + fw * kx, py = top + (base - top) * ky; F(c, px - e, py - e, pw + 2 * e, ph + 2 * e, '#B8860B'); F(c, px, py, pw, ph, ((Math.floor(t / 30) + i) % 4) === 0 ? '#FFF59D' : '#FFFDF5'); F(c, px + pw * 0.3, py + ph * 0.25, pw * 0.4, ph * 0.5, PC[i]); });
+    const cx = x + w / 2; F(c, cx - 4 * e, base, 8 * e, 3 * e, '#9E9E9E'); F(c, cx - 2 * e, base - 7 * e, 4 * e, 7 * e, '#FFC300'); F(c, cx - 1.5 * e, base - 10 * e, 3 * e, 3 * e, '#E0A100');
+    if (Math.floor(t / 6) % 4 === 0) F(c, cx + e, base - 9 * e, e, e, '#FFFFFF');
+    const mw = Math.min(w * 0.5, 26 * e); F(c, x + w / 2 - mw / 2, top - 14 * e, mw, 6 * e, '#5D3A00'); txt(c, 'MUSEO', x + w / 2, top - 11 * e, 3 * e, '#FFE14D');
   } else if (a === 'estatua') {
     const cx = x + w / 2, base = y + h * 0.62, sh = h * 0.5, sw = sh * 0.6;
     F(c, cx - sw * 0.7, base, sw * 1.4, 4 * e, '#9E9E9E'); F(c, cx - sw * 0.45, base + e, sw * 0.9, 2 * e, '#FFC300');
