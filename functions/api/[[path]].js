@@ -811,6 +811,12 @@ export async function onRequest(ctx) {
         return json(await g(`${base}/${me}/media`, q));
       }
       if (sub === 'estado' && M === 'GET') return json(await g(`${base}/${encodeURIComponent(url.searchParams.get('id') || '')}?fields=status_code,status`));
+      if (sub === 'vistas' && M === 'GET') {
+        const lista = await g(`${base}/${me}/media?fields=id,caption,timestamp,permalink,media_product_type&limit=${Math.min(25, Number(url.searchParams.get('n')) || 5)}`);
+        const out = [];
+        for (const x of lista.data || []) { const i = await g(`${base}/${x.id}/insights?metric=views,reach,shares,saved,total_interactions`); const r = { id: x.id, fecha: x.timestamp, link: x.permalink, texto: String(x.caption || '').slice(0, 60) }; for (const d of i.data || []) r[d.name] = (d.values && d.values[0] && d.values[0].value) ?? null; if (i.error) r.error = i.error.message; out.push(r); }
+        return json(lista.error ? lista : { reels: out });
+      }
       if (sub === 'publicar' && M === 'POST') {
         const b = await req.json().catch(() => ({}));
         const r = await g(`${base}/${me}/media_publish`, { creation_id: String(b.id || '') });
