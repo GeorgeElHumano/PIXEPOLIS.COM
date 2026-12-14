@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 27,
+ "day": 28,
  "groups": [
   {
    "d": 0,
@@ -207,7 +207,7 @@
      "out": false
     },
     {
-     "n": "@lalaxx_1623",
+     "n": "@lalaa_1623",
      "out": false
     },
     {
@@ -441,7 +441,7 @@
     },
     {
      "n": "@invsant1_",
-     "out": false
+     "out": true
     },
     {
      "n": "@s.e.c.r.et.girl",
@@ -1200,7 +1200,7 @@
     },
     {
      "n": "@vic_smr2",
-     "out": false
+     "out": true
     },
     {
      "n": "@y158315",
@@ -1255,7 +1255,7 @@
      "out": false
     },
     {
-     "n": "@cj26218",
+     "n": "@montapuercos123456",
      "out": false
     },
     {
@@ -1385,7 +1385,7 @@
     },
     {
      "n": "@n4nizv",
-     "out": false
+     "out": true
     },
     {
      "n": "@guiillermoo.s",
@@ -2704,7 +2704,7 @@
      "out": false
     },
     {
-     "n": "@_mxx.hnj",
+     "n": "@___mxx.hnj",
      "out": false
     },
     {
@@ -3214,7 +3214,7 @@
      "out": false
     },
     {
-     "n": "@meine_liebe.1225",
+     "n": "@mein_liebe1225",
      "out": false
     },
     {
@@ -4851,7 +4851,7 @@
     },
     {
      "n": "@jota_pe_21",
-     "out": false
+     "out": true
     },
     {
      "n": "@parakaedo",
@@ -5104,7 +5104,7 @@
     },
     {
      "n": "@zumus0715",
-     "out": false
+     "out": true
     },
     {
      "n": "@brunotosc_",
@@ -5413,7 +5413,7 @@
     },
     {
      "n": "@yara_dorantes",
-     "out": false
+     "out": true
     },
     {
      "n": "@sabrinag_0325",
@@ -5820,7 +5820,7 @@
     },
     {
      "n": "@w_w_w_w_w_w_w_w_w_w__ww___",
-     "out": false
+     "out": true
     },
     {
      "n": "@whoos_alma",
@@ -5941,7 +5941,7 @@
     },
     {
      "n": "@yael_se_canso",
-     "out": false
+     "out": true
     },
     {
      "n": "@sunrayleni",
@@ -5989,6 +5989,147 @@
     },
     {
      "n": "@isa_677767",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 28,
+   "a": "museo",
+   "label": "museo",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@nxa_xlfix",
+     "out": false
+    },
+    {
+     "n": "@_amaranto_nita",
+     "out": false
+    },
+    {
+     "n": "@_miguxx.0_",
+     "out": false
+    },
+    {
+     "n": "@azul.ita130",
+     "out": false
+    },
+    {
+     "n": "@sunuo.07",
+     "out": false
+    },
+    {
+     "n": "@destinyistrash6",
+     "out": false
+    },
+    {
+     "n": "@dulce_del_28",
+     "out": false
+    },
+    {
+     "n": "@ale.tonn",
+     "out": false
+    },
+    {
+     "n": "@murder_dro_n",
+     "out": false
+    },
+    {
+     "n": "@alee.dl_25",
+     "out": false
+    },
+    {
+     "n": "@theking_sfg",
+     "out": false
+    },
+    {
+     "n": "@emi_v48",
+     "out": false
+    },
+    {
+     "n": "@nathhope_12",
+     "out": false
+    },
+    {
+     "n": "@nik01l3",
+     "out": false
+    },
+    {
+     "n": "@jjunl.t",
+     "out": false
+    },
+    {
+     "n": "@ttheg1rl",
+     "out": false
+    },
+    {
+     "n": "@yur1ki_",
+     "out": false
+    },
+    {
+     "n": "@champi_557910",
+     "out": false
+    },
+    {
+     "n": "@ali_herrera_123",
+     "out": false
+    },
+    {
+     "n": "@_ib8pr0f3n0_",
+     "out": false
+    },
+    {
+     "n": "@ichinii09",
+     "out": false
+    },
+    {
+     "n": "@patopato4745",
+     "out": false
+    },
+    {
+     "n": "@mimi.g1705",
+     "out": false
+    },
+    {
+     "n": "@moreyra31_",
+     "out": false
+    },
+    {
+     "n": "@a_rm.05",
+     "out": false
+    },
+    {
+     "n": "@losbunkers2201",
+     "out": false
+    },
+    {
+     "n": "@kath._rdezlol",
+     "out": false
+    },
+    {
+     "n": "@_miri_monroy",
+     "out": false
+    },
+    {
+     "n": "@yunhosita",
+     "out": false
+    },
+    {
+     "n": "@fermina_2211",
+     "out": false
+    },
+    {
+     "n": "@gael.agz",
+     "out": false
+    },
+    {
+     "n": "@chinaswagg",
+     "out": false
+    },
+    {
+     "n": "@reno.not.reni",
      "out": false
     }
    ]
@@ -6310,6 +6451,18 @@
    },
    "act": "estatua",
    "destacado": "@inna_zoe"
+  },
+  {
+   "day": 28,
+   "new": 33,
+   "unfollows": 8,
+   "winner": {
+    "user": "@fpan.whu_67",
+    "text": "Ahora háganme un museo y un monumento",
+    "likes": 15
+   },
+   "act": "museo",
+   "destacado": "@_lazaro_cc"
   }
  ],
  "sorteos": [
@@ -6384,10 +6537,14 @@
   {
    "day": 27,
    "user": "@inna_zoe"
+  },
+  {
+   "day": 28,
+   "user": "@_lazaro_cc"
   }
  ],
  "destacado": {
-  "user": "@inna_zoe",
-  "desde": 27
+  "user": "@_lazaro_cc",
+  "desde": 28
  }
 }
