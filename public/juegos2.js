@@ -33,6 +33,7 @@
     penales: { bpm: 124, raiz: 98, bajo: [0, 0, N, 0, 0, N, 7, N, 5, 5, N, 5, 5, N, 7, 10], lead: [N, N, 19, N, N, 19, 22, N, N, N, 24, N, N, 22, 19, N, N, N, 19, N, N, 19, 22, N, 24, N, 27, N, 24, N, N, N] },
     touch: { bpm: 150, raiz: 110, bajo: [0, 0, 12, 0, 3, 3, 15, 3, 5, 5, 17, 5, 7, 7, 19, 10], lead: [12, N, 12, 15, N, 12, 19, N, 15, N, 15, 19, N, 15, 22, N, 17, N, 17, 20, N, 17, 24, N, 22, 19, 17, 15, 19, N, N, N] },
     zoo: { bpm: 116, raiz: 123.5, bajo: [0, N, 7, N, 0, N, 7, N, 5, N, 12, N, 7, N, 4, N], lead: [12, N, 14, 16, N, 19, N, 16, 14, N, 12, N, 9, N, N, N, 12, N, 16, 19, N, 21, N, 19, 16, N, 14, N, 12, N, N, N] },
+    perros: { bpm: 124, raiz: 196.0, bajo: [0, N, 0, N, 5, N, 5, N, 7, N, 7, N, 5, N, 5, N], lead: [12, 14, 16, N, 19, N, 16, N, 14, 12, 14, N, 16, N, 12, N, 17, N, 16, 14, 12, N, 14, N, 16, N, 19, N, 21, N, N, N] },
     museo: { bpm: 96, raiz: 146.8, bajo: [0, N, N, N, 7, N, N, N, 5, N, N, N, 3, N, N, N], lead: [12, N, 15, N, 19, N, 15, N, 12, N, 14, N, 17, N, 14, N, 10, N, 14, N, 17, N, 19, N, 15, N, 12, N, N, N, N, N] },
     estatua: { bpm: 120, raiz: 130.8, bajo: [0, N, 7, N, 0, N, 7, N, 5, N, 12, N, 5, N, 7, N], lead: [12, N, 16, N, 19, N, 16, N, 12, N, 16, N, 19, 21, 19, N, 17, N, 14, N, 17, N, 21, N, 19, N, 16, N, 12, N, N, N] },
     box: { bpm: 150, raiz: 110, bajo: [0, N, 0, N, 7, N, 0, N, 3, N, 3, N, 10, N, 7, N], lead: [12, N, 15, N, 12, N, 19, N, 17, N, 15, N, 12, N, N, N, 12, N, 15, N, 17, N, 19, N, 22, N, 19, N, 17, N, N, N] },
@@ -828,6 +829,44 @@
       requestAnimationFrame(loop); })(ant);
   }
 
+  /* ---------- ¡BAILÁ CON LOS PERRITOS! (día 29, fiesta con perros bailarines): caen huesitos por dos carriles; tocá el lado correcto cuando pasan por la línea ---------- */
+  function perrosJ() {
+    const J = abrir('🐶 ¡Bailá con los perritos!', 'perros', 480), { c, W, H } = J, me = yo(), cab = cabeza(me.L, me.acc, 30);
+    const LY = H - 120, CX = [W * 0.27, W * 0.73], PC = [['#A0522D', '#6B3410'], ['#E0B45C', '#A0722D']];
+    let notas, vel, gen, pts, vidas, combo, estado, muerto = 0, fin = null, msg, t0 = performance.now(), paso = [0, 0];
+    function empezar() { notas = []; vel = 150; gen = 0.6; pts = 0; vidas = 3; combo = 0; estado = 'espera'; fin = null; msg = null; }
+    const pintaInfo = () => { const r = recDe('perros'); J.info.textContent = `Tocá a la izquierda o a la derecha cuando el huesito pasa por la línea · Récord: ${r ? r + ' pasos' : '—'}`; };
+    function terminar() { estado = 'fin'; muerto = performance.now(); const r = record('perros', pts); fin = { n: pts, ...r }; pintaInfo(); if (r.mejor) sube(); else pierde(); }
+    J.cv.onpointerdown = e => { e.preventDefault(); audio(); if (estado === 'fin') { if (performance.now() - muerto > 800) empezar(); return; } if (estado === 'espera') { estado = 'juega'; return; }
+      const [x] = J.pos(e), lado = x < W / 2 ? 0 : 1;
+      let best = null; for (const n of notas) if (!n.ok && n.l === lado && Math.abs(n.y - LY) < 46 && (!best || Math.abs(n.y - LY) < Math.abs(best.y - LY))) best = n;
+      if (best) { best.ok = true; pts++; combo++; paso[lado] = 0.3; nota(lado ? 660 : 523, 0.1); if (combo % 10 === 0) { sube(); msg = { t: '¡GUAU! x' + combo, v: 0.9, col: AMA }; } }
+      else { combo = 0; vidas--; pierde(); msg = { t: '¡FUERA DE RITMO!', v: 0.8, col: ROSA }; if (vidas <= 0) terminar(); } };
+    empezar(); pintaInfo(); let ant = performance.now();
+    (function loop(now) { if (!J.sigue()) return; const dt = Math.min(0.033, (now - ant) / 1000); ant = now; const t = now - t0;
+      if (estado === 'juega') { gen -= dt; if (gen <= 0) { notas.push({ l: Math.random() < 0.5 ? 0 : 1, y: -20, ok: false }); gen = Math.max(0.32, 0.8 - pts * 0.01); vel = Math.min(320, 150 + pts * 3); }
+        for (const n of notas) n.y += vel * dt;
+        for (const n of notas) if (!n.ok && !n.miss && n.y > LY + 46) { n.miss = true; combo = 0; vidas--; pierde(); msg = { t: '¡SE TE PASÓ!', v: 0.8, col: ROSA }; if (vidas <= 0) { terminar(); break; } }
+        notas = notas.filter(n => n.y < H + 30 && !n.ok); paso[0] = Math.max(0, paso[0] - dt); paso[1] = Math.max(0, paso[1] - dt); }
+      // pista de baile
+      for (let i = 0; i < W; i += 40) for (let j = 40; j < H; j += 40) { const k = (Math.floor(i / 40) * 3 + Math.floor(j / 40) * 5 + Math.floor(t / 400)) % 6; c.fillStyle = k === 0 ? ['#FF3D7F', '#FFE14D', '#00C2A8'][Math.floor(i / 40) % 3] : ((i + j) / 40) % 2 ? '#2B1B4A' : '#3A2766'; c.fillRect(i, j, 40, 40); }
+      for (let l = 0; l < 2; l++) { c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(CX[l] - 40, 40, 80, H); }
+      c.fillStyle = '#FFFFFF'; c.fillRect(20, LY - 3, W - 40, 6); for (let l = 0; l < 2; l++) { c.strokeStyle = paso[l] ? AMA : '#FFFFFF'; c.lineWidth = 4; c.strokeRect(CX[l] - 34, LY - 24, 68, 48); }
+      // huesitos
+      for (const n of notas) { const x = CX[n.l], y = n.y; c.fillStyle = INK; c.fillRect(x - 24, y - 8, 48, 16); c.fillStyle = '#FFF8E1'; c.fillRect(x - 20, y - 5, 40, 10); c.fillRect(x - 26, y - 12, 12, 10); c.fillRect(x - 26, y + 2, 12, 10); c.fillRect(x + 14, y - 12, 12, 10); c.fillRect(x + 14, y + 2, 12, 10); }
+      // perritos bailando a los costados y tu pixelito al medio
+      for (let l = 0; l < 2; l++) { const [cc, oo] = PC[l], x = l ? W - 50 : 10, f = Math.floor(t / 250 + l) % 2, up = paso[l] > 0, y = H - 70 - (up ? 10 : 0);
+        c.fillStyle = oo; c.fillRect(x + 8, y + 44, 8, 16); c.fillRect(x + 24, y + 44, 8, 16); c.fillStyle = cc; c.fillRect(x + 4, y + 18, 32, 28); c.fillRect(x + 2, y, 36, 22);
+        c.fillStyle = oo; c.fillRect(x - 4, y + 2, 8, 16); c.fillRect(x + 36, y + 2, 8, 16); c.fillStyle = INK; c.fillRect(x + 10, y + 8, 5, 5); c.fillRect(x + 25, y + 8, 5, 5); c.fillRect(x + 16, y + 15, 8, 4);
+        c.fillStyle = cc; c.fillRect(f || up ? x - 8 : x + 40, y + 20, 8, 10); }
+      const px = W / 2, py = H - 24, f2 = Math.floor(t / 300) % 2; c.fillStyle = (me.L && me.L.s) || ROSA; c.fillRect(px - 18, py - 40, 36, 40); c.drawImage(cab, px - 24, py - 88 - f2 * 4, 48, 48);
+      c.fillStyle = INK; c.fillRect(0, 0, W, 40); c.fillStyle = '#16224A'; c.fillRect(0, 0, W, 36); T(c, '🐶 ' + pts, 12, 19, 12, '#FFFFFF', 'left'); T(c, '❤'.repeat(Math.max(0, vidas)), W - 12, 19, 12, ROSA, 'right');
+      if (msg && (msg.v -= dt) > 0) T(c, msg.t, W / 2, 80, 13, msg.col);
+      if (estado === 'espera') { velo(c, W, H); T(c, '¡BAILÁ CON', W / 2, 140, 20, AMA); T(c, 'LOS PERRITOS!', W / 2, 176, 20, AMA); T(c, 'TOCÁ IZQUIERDA O DERECHA', W / 2, 228, 8, '#FFFFFF'); T(c, 'CUANDO EL HUESITO', W / 2, 248, 8, '#FFFFFF'); T(c, 'PASA POR LA LÍNEA', W / 2, 268, 8, '#FFFFFF'); T(c, 'TOCÁ PARA EMPEZAR', W / 2, 326, 9, CIAN); }
+      if (estado === 'fin' && now - muerto > 300) cartelFin(c, W, H, fin.n + ' PASOS', 'RÉCORD ' + (fin.rec || 0), fin.mejor);
+      requestAnimationFrame(loop); })(ant);
+  }
+
   /* ---------- ¡MEMORIA DEL MUSEO! (día 28, museo con monumento): los cuadros se iluminan en orden; repetí la secuencia, cada vez más larga ---------- */
   function museoJ() {
     const J = abrir('🖼️ ¡Memoria del museo!', 'museo', 480), { c, W, H } = J, me = yo(), cab = cabeza(me.L, me.acc, 30);
@@ -1325,9 +1364,9 @@
   }
 
   const LISTA = { dash: ['⚡', 'Pixel Dash', dash, v => v + ' m'], salto: ['🏙️', 'Salto de manzanas', salto, v => v + ' techos'], carrera: ['🚀', 'Carrera voladora', carrera, v => v + ' m'], buscar: ['🔎', 'Encontrá al pixelito', buscar, v => v + ' encontrados'],
-    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], tijeras: ['✂️', 'Tijeritas', tijeras, v => v + ' cm'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], shhh: ['🎬', '¡Shhh!', shhh, v => v + ' shhh'], hielo: ['⛸️', 'Patinaje sobre hielo', hielo, v => v + ' copos'], tobogan: ['🌊', 'Tobogán gigante', tobogan, v => v + ' m'], zoo: ['🦒', '¡A comer!', zoo, v => v + ' animales'], buzo: ['🐠', 'Buceo en el acuario', buzo, v => v + ' perlas'], pizza: ['🍕', '¡Armá la pizza!', pizza, v => v + ' pizzas'], box: ['🥊', '¡Esquivá y pegá!', boxeo, v => v + ' golpes'], estatua: ['🗿', '¡Estatua!', estatuaJ, v => v + ' estatuas'], museo: ['🖼️', '¡Memoria del museo!', museoJ, v => v + ' rondas'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
+    nado: ['🏊', 'Carrera de nado', nado, v => (v / 10).toFixed(1) + ' s'], torre: ['🗼', 'Apilar pisos', torre, v => v + ' pisos'], ramo: ['💐', 'Atrapá el ramo', ramo, v => v + ' ramos'], snacks: ['🍦', 'Atrapá los snacks', () => ramo('snacks'), v => v + ' snacks'], patitos: ['🎯', 'Tiro al patito', patitos, v => v + ' puntos'], mozo: ['🍕', 'Mozo pixelito', mozo, v => v + ' platos'], ritmo: ['🪩', 'Ritmo de fiesta', ritmo, v => v + ' puntos'], jueguito: ['🏆', 'Jueguito de la copa', jueguito, v => v + ' toques'], bolitas: ['🎄', 'Bolitas al arbolito', bolitas, v => v + ' bolitas'], tijeras: ['✂️', 'Tijeritas', tijeras, v => v + ' cm'], regar: ['🌷', 'Regá el parque', regar, v => v + ' flores'], shhh: ['🎬', '¡Shhh!', shhh, v => v + ' shhh'], hielo: ['⛸️', 'Patinaje sobre hielo', hielo, v => v + ' copos'], tobogan: ['🌊', 'Tobogán gigante', tobogan, v => v + ' m'], zoo: ['🦒', '¡A comer!', zoo, v => v + ' animales'], buzo: ['🐠', 'Buceo en el acuario', buzo, v => v + ' perlas'], pizza: ['🍕', '¡Armá la pizza!', pizza, v => v + ' pizzas'], box: ['🥊', '¡Esquivá y pegá!', boxeo, v => v + ' golpes'], estatua: ['🗿', '¡Estatua!', estatuaJ, v => v + ' estatuas'], museo: ['🖼️', '¡Memoria del museo!', museoJ, v => v + ' rondas'], perros: ['🐶', '¡Bailá con los perritos!', perrosJ, v => v + ' pasos'], conga: ['💃', 'Línea de conga', conga, v => v + ' en la fila'], penales: ['⚽', 'Penales', penales, v => v + ' goles'], touch: ['🏈', 'Touchdown', touch, v => v + ' yardas'] };
   // qué juego le toca a cada acción de los Reels: [juego, variante]. 'baile' es Copiá el baile, que vive en juegos.js
-  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], manualidades: ['tijeras'], parque: ['regar'], cine: ['shhh'], hielo: ['hielo'], acuatico: ['tobogan'], zoo: ['zoo'], acuario: ['buzo'], pizzeria: ['pizza'], box: ['box'], estatua: ['estatua'], museo: ['museo'] };
+  const POR_ACCION = { piscina: ['nado'], olimpica: ['nado'], hostal: ['torre', 'hostal'], torre: ['torre'], boda: ['ramo'], conga: ['conga'], futbol: ['penales'], americano: ['touch'], quince: ['baile'], pareja: ['baile'], tienda: ['snacks'], diversiones: ['patitos'], banquete: ['mozo'], fiesta: ['ritmo'], copa: ['jueguito'], navidad: ['bolitas'], manualidades: ['tijeras'], parque: ['regar'], cine: ['shhh'], hielo: ['hielo'], acuatico: ['tobogan'], zoo: ['zoo'], acuario: ['buzo'], pizzeria: ['pizza'], box: ['box'], estatua: ['estatua'], museo: ['museo'], perros: ['perros'] };
   // cada isla tiene SU juego temático (pedido de George, 29/11/2026): la rutina diaria arma uno nuevo para cada acción nueva, no se reusan los del Arcade
   const juegoDe = act => POR_ACCION[act] || null;
   window.juegos2 = { lista: Object.entries(LISTA).map(([k, [e, n]]) => ({ k, e, n })), record: k => { const v = recDe(k); return v == null ? '—' : LISTA[k][3](v); }, abrir(k, variante) { if (!LISTA[k]) return false; if (!P_.me || !P_.me.claim) return false; actual = k; LISTA[k][2](variante); return true; },
