@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 28,
+ "day": 29,
  "groups": [
   {
    "d": 0,
@@ -1393,7 +1393,7 @@
     },
     {
      "n": "@estrellitalunaso",
-     "out": false
+     "out": true
     },
     {
      "n": "@markitos_8363",
@@ -1657,7 +1657,7 @@
     },
     {
      "n": "@niniichan1",
-     "out": false
+     "out": true
     },
     {
      "n": "@ecoderutina",
@@ -2500,7 +2500,7 @@
     },
     {
      "n": "@leonardobtos",
-     "out": false
+     "out": true
     },
     {
      "n": "@lesssss.lie",
@@ -3332,7 +3332,7 @@
     },
     {
      "n": "@now.andrew",
-     "out": false
+     "out": true
     },
     {
      "n": "@vibek_vr",
@@ -3709,7 +3709,7 @@
     },
     {
      "n": "@xokkeef",
-     "out": false
+     "out": true
     },
     {
      "n": "@yeiyei.s23",
@@ -5076,7 +5076,7 @@
     },
     {
      "n": "@ayliin_z.0",
-     "out": false
+     "out": true
     },
     {
      "n": "@_emiivm_",
@@ -5546,7 +5546,7 @@
     },
     {
      "n": "@koru.wav",
-     "out": false
+     "out": true
     },
     {
      "n": "@daniel555.__",
@@ -5715,7 +5715,7 @@
     },
     {
      "n": "@nyunaar",
-     "out": false
+     "out": true
     },
     {
      "n": "@rebelliousrom4nce",
@@ -6026,11 +6026,11 @@
     },
     {
      "n": "@dulce_del_28",
-     "out": false
+     "out": true
     },
     {
      "n": "@ale.tonn",
-     "out": false
+     "out": true
     },
     {
      "n": "@murder_dro_n",
@@ -6110,7 +6110,7 @@
     },
     {
      "n": "@_miri_monroy",
-     "out": false
+     "out": true
     },
     {
      "n": "@yunhosita",
@@ -6130,6 +6130,131 @@
     },
     {
      "n": "@reno.not.reni",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 29,
+   "a": "perros",
+   "label": "fiesta de perros bailarines",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@isdawha_",
+     "out": false
+    },
+    {
+     "n": "@lunii.bombara",
+     "out": false
+    },
+    {
+     "n": "@zombie.attac_k",
+     "out": false
+    },
+    {
+     "n": "@finx_lover320",
+     "out": false
+    },
+    {
+     "n": "@sxthsss.sh",
+     "out": false
+    },
+    {
+     "n": "@aiden__232",
+     "out": false
+    },
+    {
+     "n": "@lsd_chuy",
+     "out": false
+    },
+    {
+     "n": "@pao._.0011",
+     "out": false
+    },
+    {
+     "n": "@ii_0rxaa29",
+     "out": false
+    },
+    {
+     "n": "@starlightlols",
+     "out": false
+    },
+    {
+     "n": "@xime.4250",
+     "out": false
+    },
+    {
+     "n": "@connnie_09",
+     "out": false
+    },
+    {
+     "n": "@g.ull3",
+     "out": false
+    },
+    {
+     "n": "@luzz.pad",
+     "out": false
+    },
+    {
+     "n": "@alejadroypunto",
+     "out": false
+    },
+    {
+     "n": "@may_z1222",
+     "out": false
+    },
+    {
+     "n": "@davi.d22305",
+     "out": false
+    },
+    {
+     "n": "@valeg.isell",
+     "out": false
+    },
+    {
+     "n": "@perez_dulce_1705",
+     "out": false
+    },
+    {
+     "n": "@rubx_r",
+     "out": false
+    },
+    {
+     "n": "@em.cmtz",
+     "out": false
+    },
+    {
+     "n": "@an.e.tte_",
+     "out": false
+    },
+    {
+     "n": "@_pink.kirby_",
+     "out": false
+    },
+    {
+     "n": "@voli3.r",
+     "out": false
+    },
+    {
+     "n": "@v.niigo",
+     "out": false
+    },
+    {
+     "n": "@fvca_78",
+     "out": false
+    },
+    {
+     "n": "@isabella91826",
+     "out": false
+    },
+    {
+     "n": "@alejanmk_",
+     "out": false
+    },
+    {
+     "n": "@wo0ppship",
      "out": false
     }
    ]
@@ -6463,6 +6588,18 @@
    },
    "act": "museo",
    "destacado": "@_lazaro_cc"
+  },
+  {
+   "day": 29,
+   "new": 29,
+   "unfollows": 11,
+   "winner": {
+    "user": "@rottencorpzze",
+    "text": "Hagan una fiesta con perros bailarines",
+    "likes": 22
+   },
+   "act": "perros",
+   "destacado": "@wlfb4ng"
   }
  ],
  "sorteos": [
@@ -6541,10 +6678,14 @@
   {
    "day": 28,
    "user": "@_lazaro_cc"
+  },
+  {
+   "day": 29,
+   "user": "@wlfb4ng"
   }
  ],
  "destacado": {
-  "user": "@_lazaro_cc",
-  "desde": 28
+  "user": "@wlfb4ng",
+  "desde": 29
  }
 }
