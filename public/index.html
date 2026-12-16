@@ -1416,6 +1416,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 /* ---------- pestañas de Mi pixelito ---------- */
 const TABS = ['look', 'ropa', 'isla', 'juegos', 'tienda', 'share', 'mas'];
+if (TABS.includes(qs.get('tab'))) try { sessionStorage.setItem('pxTab', qs.get('tab')); } catch (e) {} // 15/12/2026: el botón TIENDA de la ciudad abre directo la pestaña de la tienda
 const tabGuardada = () => { try { const k = sessionStorage.getItem('pxTab'); return TABS.includes(k) && k !== 'share' ? k : ''; } catch (e) { return ''; } };
 function irTab(k, quieto) {
   if (!TABS.includes(k) || (k === 'share' && $('tabShare').hidden)) k = 'look';

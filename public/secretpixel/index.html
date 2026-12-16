@@ -104,6 +104,18 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #rot button { width:44px; padding:0; font-size:16px; box-shadow:2px 2px 0 var(--ink); }
 #rot button.on { background:var(--yel); }
 #zoom { position:fixed; right:12px; top:calc(80px + env(safe-area-inset-top)); display:flex; flex-direction:column; gap:6px; z-index:3; }
+#bTienda { position:fixed; right:10px; top:calc(186px + env(safe-area-inset-top)); z-index:3; width:74px; min-height:74px; padding:6px 4px; display:flex; flex-direction:column; align-items:center; gap:2px; background:linear-gradient(180deg,#FFE14D,#FFB300); border-radius:14px; box-shadow:3px 3px 0 var(--ink), 0 0 0 0 rgba(255,225,77,.7); animation:tiendaLuz 1.8s ease-in-out infinite; }
+#bTienda span { font-size:30px; line-height:1; animation:tiendaSalto 1.8s ease-in-out infinite; }
+#bTienda b { font:9px/1.2 'Press Start 2P', monospace; color:var(--ink); }
+#bTienda i { position:absolute; top:-9px; right:-9px; font-style:normal; background:var(--pink); color:#fff; border:2px solid var(--ink); border-radius:999px; font:800 10px Inter, sans-serif; padding:1px 6px; }
+@keyframes tiendaLuz { 0%,100% { box-shadow:3px 3px 0 var(--ink), 0 0 0 0 rgba(255,225,77,.7); } 50% { box-shadow:3px 3px 0 var(--ink), 0 0 0 10px rgba(255,225,77,0); } }
+@keyframes tiendaSalto { 0%,70%,100% { transform:none; } 80% { transform:translateY(-4px) rotate(-8deg); } 90% { transform:translateY(0) rotate(6deg); } }
+.tnd { display:grid; gap:10px; margin:10px 0; }
+.tnd button { display:flex; align-items:center; gap:12px; text-align:left; padding:12px; min-height:64px; }
+.tnd button span { font-size:30px; }
+.tnd button b { display:block; font:800 16px Inter, sans-serif; }
+.tnd button small { display:block; font:600 12px Inter, sans-serif; opacity:.75; }
+.tnd button.y2 { background:linear-gradient(180deg,#FFE14D,#FFB300); }
 #zoom button { width:44px; padding:0; font-size:20px; box-shadow:2px 2px 0 var(--ink); }
 #joy { position:fixed; left:16px; bottom:calc(86px + env(safe-area-inset-bottom)); width:112px; height:112px; border-radius:50%; background:rgba(255,255,255,.35); border:3px solid var(--ink); touch-action:none; z-index:4; }
 #joy i { position:absolute; left:50%; top:50%; width:50px; height:50px; margin:-25px 0 0 -25px; border-radius:50%; background:#fff; border:3px solid var(--ink); box-shadow:2px 2px 0 var(--ink); pointer-events:none; }
@@ -253,7 +265,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 <div id="juegosCard" hidden><button type="button" data-juego="baile"><small id="jrBaile"></small></button><button type="button" data-juego="memoria"><small id="jrMem"></small></button><p id="jLock"></p></div>
 <div id="juego" hidden><div class="jhead"><button type="button" id="jX" aria-label="Cerrar">✕</button><b id="jTit"></b></div><div id="jBody"></div></div>
 <button id="bChat" hidden aria-label="Chat">💬</button><button id="bEmo" hidden aria-label="Emotes">😀</button><button id="bBaile" hidden aria-label="Bailes">💃</button><button id="bTiro" hidden aria-label="Tirar un globito">🎈</button><div id="emos" hidden></div>
-<div id="zoom"><button id="zMas" aria-label="Acercar">＋</button><button id="zMenos" aria-label="Alejar">－</button></div>
+<button id="bTienda" aria-label="Tienda"><span>🛍️</span><b>TIENDA</b><i>NUEVO</i></button><div id="zoom"><button id="zMas" aria-label="Acercar">＋</button><button id="zMenos" aria-label="Alejar">－</button></div>
 <div id="tut" hidden role="status" aria-live="polite"><p id="tutN"></p><p id="tutT"></p><div class="tutB"><button id="tutS">Saltar</button><button id="tutO" class="y">Siguiente</button></div></div>
 <div id="hint">Arrastrá para moverte · pellizcá para zoom · tocá un lote</div>
 
@@ -3133,6 +3145,25 @@ $('bPlaza').onclick = menuJuegos;
 // en la ciudad de verdad: botón para volver a pixepolis.com (Mi pixelito, ropa, tienda) sin que te mande de vuelta a la ciudad
 if (VIVO) { const b = document.createElement('button'); b.id = 'bSitio'; b.textContent = '👾'; b.setAttribute('aria-label', 'Mi pixelito, ropa y tienda'); b.onclick = () => { location.href = '/?mi=1'; }; $('lat').prepend(b); }
 $('bRopa').onclick = () => armarioMio();
+/* ---------- TIENDA (15/12/2026): botón grande y llamativo con todo lo que se compra en un solo lugar ---------- */
+function miLoteY(fn) { const i = ISLAS.find(x => x.j === yo); if (modo === 'isla' && actual && actual.j === yo && !dentro) return fn(); if (!i) return toast('Primero reclamá tu pixelito en pixepolis.com'); $('modal').hidden = true; entrar(i); setTimeout(fn, 900); }
+function tienda() {
+  modal(`<h2>🛍️ TIENDA</h2><p class="mut">Tenés <b>🪙 ${coins}</b> Pixel Coins.</p><div class="tnd">
+    <button data-tn="trajes"><span>🎽</span><span><b>Trajes y ropa</b><small>Pieza 🪙 ${PIEZA_COINS} · traje completo 🪙 ${TRAJE_COINS}</small></span></button>
+    <button data-tn="lote"><span>🪑</span><span><b>Cosas para tu lote</b><small>Muebles, juegos y decoración para tu casa y tu terreno</small></span></button>
+    <button data-tn="bailes"><span>💃</span><span><b>Bailes</b><small>4 gratis y 12 para comprar</small></span></button>
+    <button data-tn="coins" class="y2"><span>🪙</span><span><b>Comprar Pixel Coins</b><small>Paquetes desde 300 coins</small></span></button>
+  </div><button class="big" data-x>Cerrar</button>`);
+  $('mbox').querySelectorAll('[data-tn]').forEach(b => b.onclick = () => {
+    const k = b.dataset.tn;
+    if (k === 'trajes') return armarioMio('tienda');
+    if (k === 'lote') return miLoteY(() => { decorar(true); filtro = 'tienda'; paleta(); });
+    if (k === 'bailes') { if (modo === 'isla' && yoP) { $('modal').hidden = true; return bailes(); } return miLoteY(() => bailes()); }
+    if (k === 'coins') { if (VIVO) location.href = '/?mi=1&tab=tienda'; else toast('Acá son coins de prueba: en pixepolis.com se compran los paquetes de verdad.', 2600); }
+  });
+}
+$('bTienda').onclick = () => tienda();
+
 /* ---------- avisos: novedades de tu lote (🔔). En el prototipo salen de las visitas simuladas; publicado, de GET /avisos ---------- */
 let AV = store.get('avisos', { d: '', visto: 0, res: 1, reg: 1 });
 let AVV = null; // en vivo: lo que devuelve GET /live/avisos
