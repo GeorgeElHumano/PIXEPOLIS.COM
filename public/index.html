@@ -1752,6 +1752,19 @@ function pedirCompra(id, ks) {
     return true;
   });
 }
+// En compu el pago de Tebex se abre acá mismo, con los colores de Pixépolis; en el celular (o si no carga) se va a la página de pago
+let tebexJs = null, tebexOff = null;
+async function tebexVentana(ident) {
+  if (!matchMedia('(min-width:800px) and (pointer:fine)').matches) return false;
+  try {
+    await (tebexJs = tebexJs || new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://js.tebex.io/v/1.js'; s.onload = ok; s.onerror = () => { tebexJs = null; mal(); }; document.head.append(s); setTimeout(mal, 8000); }));
+    const c = window.Tebex.checkout, antes = me.coins || 0; let listo = false;
+    c.init({ ident, locale: 'es_ES', theme: 'light', colors: [{ name: 'primary', color: '#FF3D7F' }, { name: 'secondary', color: '#2F80ED' }] });
+    if (tebexOff) tebexOff();
+    tebexOff = c.on('payment:complete', () => { if (!listo) { listo = true; pagoVuelta(antes); } });
+    await c.launch(); return true;
+  } catch (e) { return false; }
+}
 function comprarPack(sku) {
   const p = PACKS.find(x => x[0] === sku); if (!p) return;
   const dibujo = c => { c.save(); c.scale(5, 5); c.translate(1.5, 1.5); coinIcon({ getContext: () => c }); c.restore(); };
@@ -1760,6 +1773,7 @@ function comprarPack(sku) {
   abrirCompra(dibujo, `${fmt(p[1])} COINS`, txt, me.pagos === 'prueba' ? 'COMPRAR (PRUEBA)' : 'IR A PAGAR', async () => {
     const r = await API.pack(token, sku).catch(() => ({ error: 'No pudimos conectar. Probá de nuevo.' }));
     if (r.error) { $('buyMsg').textContent = r.error; return false; }
+    if (r.ident && await tebexVentana(r.ident)) return true;
     if (r.url) { try { sessionStorage.setItem('pxPago', token); } catch (e) {} location.href = r.url; return true; }
     me.coins = r.coins; me.armario = r.armario; renderShop();
     $('claimMsg').textContent = `🪙 Se acreditaron ${fmt(p[1])} Pixel Coins.`;

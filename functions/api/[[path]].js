@@ -452,7 +452,7 @@ async function tebexPago(env, db, handle, sku, origin) {
   const u = await tebexApi(env, `${encodeURIComponent(c.ident)}/packages`, { package_id: String(paq.id), quantity: 1 });
   const link = (u && u.links && u.links.checkout) || (c.links && c.links.checkout);
   if (!/^https:\/\//.test(link || '')) throw new Error('Tebex: sin link de pago');
-  return link;
+  return { url: link, ident: c.ident };
 }
 // X-Signature = HMAC-SHA256(sha256(cuerpo) en hex, clave del webhook) en hex
 async function tebexValido(req, body, secret) {
@@ -725,7 +725,7 @@ export async function onRequest(ctx) {
       if (modo === 'pronto') return fail('La compra de Pixel Coins abre muy pronto.', 409);
       if (modo === 'prueba') { await acreditar(db, h, pk[0], 'pack', b.sku + ' (prueba)', 'prueba-' + crypto.randomUUID()); return json({ prueba: true, ...(await bolsillo(db, h)) }); }
       if (modo === 'tebex') {
-        try { return json({ url: await tebexPago(env, db, h, b.sku, url.origin) }); }
+        try { return json(await tebexPago(env, db, h, b.sku, url.origin)); }
         catch (e) { log({ ev: 'tebex pago', msg: String(e.message || e) }); return fail('No pudimos abrir el pago. Probá de nuevo en un rato.', 502); }
       }
       try { return json({ url: await xsollaToken(env, h, b.sku, url.origin, b.t) }); }
@@ -775,8 +775,8 @@ export async function onRequest(ctx) {
         const pd = cu && cu.pedido ? await db.prepare('SELECT handle FROM tebex_pedidos WHERE id=?').bind(String(cu.pedido)).first() : null;
         const skus = []; for (const p of s.products || []) { const k = packDeNombre(p.name); if (k) for (let i = 0; i < Math.min(+p.quantity || 1, 100); i++) skus.push(k); }
         if (!pd || !skus.length) { av('problema', 'Pago de Tebex sin acreditar', `El pago ${tx} llegó sin ${pd ? 'un paquete conocido' : 'el pedido del jugador'}: hay que acreditarlo a mano.`, { url: '/admin/#ventas' }); return json({ ok: true }); }
-        // antes de salir en vivo solo se aceptan los pagos de prueba del admin, y no cuentan como ventas
-        const vivo = env.TEBEX_VIVO === '1';
+        // los pagos de prueba (tienda sin abrir, o el método de prueba de Tebex prendido) solo valen para el admin y no cuentan como ventas
+        const vivo = env.TEBEX_VIVO === '1' && !/test/i.test((s.payment_method && s.payment_method.name) || '');
         if (!vivo && pd.handle !== ADMIN(env)) return json({ ok: true });
         const coins = skus.reduce((a, k) => a + PACKS[k][0], 0), usd = skus.reduce((a, k) => a + PACKS[k][1], 0);
         if (await acreditar(db, pd.handle, coins, 'pack', skus.join(','), (vivo ? 'tb-' : 'prueba-tb-') + tx) && vivo)
