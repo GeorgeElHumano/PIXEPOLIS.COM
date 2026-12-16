@@ -437,10 +437,11 @@ async function xsollaToken(env, handle, sku, origin, t) {
    Las coins salen de los productos pagados que informa Tebex (nombre "300 Pixel Coins"), no del pedido: la canasta se puede editar desde afuera. */
 const packDeNombre = n => { const m = /^\s*([\d.,]+)\s+Pixel Coins\s*$/i.exec(String(n || '')); if (!m) return null; const c = +m[1].replace(/[.,]/g, ''); return Object.keys(PACKS).find(k => PACKS[k][0] === c) || null; };
 async function tebexApi(env, ruta, body) {
-  const r = await fetch(`https://headless.tebex.io/api/accounts/${encodeURIComponent(env.TEBEX_TOKEN)}/${ruta}`, {
+  // agregar un paquete va a /api/baskets/…, sin el token (la documentación dice otra cosa, pero esa ruta da 404)
+  const r = await fetch('https://headless.tebex.io/api/' + (ruta.startsWith('baskets/') ? ruta : `accounts/${encodeURIComponent(env.TEBEX_TOKEN.trim())}/${ruta}`), {
     method: body ? 'POST' : 'GET', headers: { accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`Tebex ${r.status} ${ruta.split('/')[0]}: ${j.detail || j.title || j.message || ''}`);
+  if (!r.ok) throw new Error(`Tebex ${r.status} ${ruta.split('/')[0]}: ${String(j.detail || j.title || j.message || '').split(env.TEBEX_TOKEN.trim()).join('***')}`);
   return j.data;
 }
 async function tebexPago(env, db, handle, sku, origin) {
@@ -449,7 +450,7 @@ async function tebexPago(env, db, handle, sku, origin) {
   const id = crypto.randomUUID();
   await db.prepare('INSERT INTO tebex_pedidos(id, handle, sku, t) VALUES(?,?,?,?)').bind(id, handle, sku, now()).run();
   const c = await tebexApi(env, 'baskets', { complete_url: `${origin}/?pago=ok`, cancel_url: `${origin}/?mi=1`, complete_auto_redirect: true, custom: { pedido: id } });
-  const u = await tebexApi(env, `${encodeURIComponent(c.ident)}/packages`, { package_id: String(paq.id), quantity: 1 });
+  const u = await tebexApi(env, `baskets/${encodeURIComponent(c.ident)}/packages`, { package_id: String(paq.id), quantity: 1 });
   const link = (u && u.links && u.links.checkout) || (c.links && c.links.checkout);
   if (!/^https:\/\//.test(link || '')) throw new Error('Tebex: sin link de pago');
   return { url: link, ident: c.ident };
@@ -726,7 +727,7 @@ export async function onRequest(ctx) {
       if (modo === 'prueba') { await acreditar(db, h, pk[0], 'pack', b.sku + ' (prueba)', 'prueba-' + crypto.randomUUID()); return json({ prueba: true, ...(await bolsillo(db, h)) }); }
       if (modo === 'tebex') {
         try { return json(await tebexPago(env, db, h, b.sku, url.origin)); }
-        catch (e) { log({ ev: 'tebex pago', msg: String(e.message || e) }); return fail('No pudimos abrir el pago. Probá de nuevo en un rato.', 502); }
+        catch (e) { log({ ev: 'tebex pago', msg: String(e.message || e) }); return fail('No pudimos abrir el pago. Probá de nuevo en un rato.', 500); }
       }
       try { return json({ url: await xsollaToken(env, h, b.sku, url.origin, b.t) }); }
       catch (e) { log({ ev: 'xsolla token', msg: String(e.message || e) }); return fail('No pudimos abrir el pago. Probá de nuevo en un rato.', 502); }
