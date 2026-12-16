@@ -24,7 +24,8 @@
 //   DEV=1            habilita /api/dev/dm (NO ponerla en producción)
 //   IG_VERIFY        palabra secreta que se carga en Meta para verificar el webhook
 //   IG_APP_SECRET    secreto de la app de Meta (firma de los avisos)
-//   IG_TOKEN         token de la cuenta @somoslospixelitos para responder mensajes
+//   IG_TOKEN         token del usuario del sistema pixepolis-bot (publicar Reels, insights, seguidores)
+//   IG_DM_TOKEN      token de Instagram Login de @somoslospixelitos (bot de DM: RECLAMAR, BORRAR)
 
 import { ALERT_TYPES, alertSchema, alert, once, vapid, pyDay, pyDayStart, PX_TYPES, pxSchema, difundir, avisarA } from '../../lib/alerts.js';
 
@@ -446,17 +447,20 @@ function api(env) {
     ? { base: 'https://graph.instagram.com/v21.0', me: 'me' }
     : { base: 'https://graph.facebook.com/v21.0', me: env.IG_USER_ID || IG_ID };
 }
+// 15/12/2026: el bot de DM (RECLAMAR) usa su propio token de Instagram Login (IG_DM_TOKEN); IG_TOKEN queda para publicar e insights
+function dm(env) { const tk = env.IG_DM_TOKEN || env.IG_TOKEN; return { ...api({ IG_TOKEN: tk, IG_USER_ID: env.IG_USER_ID }), tk }; }
 async function igPerfil(env, id) {
-  const r = await fetch(`${api(env).base}/${id}?fields=username,is_user_follow_business&access_token=${encodeURIComponent(env.IG_TOKEN)}`);
+  const { base, tk } = dm(env);
+  const r = await fetch(`${base}/${id}?fields=username,is_user_follow_business&access_token=${encodeURIComponent(tk)}`);
   const j = await r.json();
   if (!r.ok) { log({ ev: 'perfil error', msg: (j.error && j.error.message) || r.status }); return null; }
   return j.username ? { handle: handleOf(j.username), sigue: typeof j.is_user_follow_business === 'boolean' ? j.is_user_follow_business : undefined } : null;
 }
 async function igSend(env, id, text) {
-  const { base, me } = api(env);
+  const { base, me, tk } = dm(env);
   const r = await fetch(`${base}/${me}/messages`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${env.IG_TOKEN}` },
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${tk}` },
     body: JSON.stringify({ recipient: { id }, message: { text } }),
   });
   const j = await r.json().catch(() => ({}));
