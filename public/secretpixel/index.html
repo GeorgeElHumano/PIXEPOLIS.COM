@@ -2588,7 +2588,7 @@ function noche3D(P, t, now, deco) {
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false;
 }
 
-/* ---------- sonido ambiente (apagado hasta que lo prendas) ---------- */
+/* ---------- sonido ambiente: arranca con el primer toque, salvo que lo hayas apagado (pxMusica, la misma preferencia de la portada) ---------- */
 /* ---------- música de la ciudad: 8 bits, hecha en el momento (sin archivos). Cambia según dónde estés ---------- */
 const _ = null;
 const MUSICA = {
@@ -2637,7 +2637,10 @@ function sonido(on) {
 }
 function musicaAlDia() { if (SON.on && !SON.pausa && AC && SON.tema !== temaAhora()) sonarTema(temaAhora()); } // cambia sola al entrar a la plaza, a un lote, a una casa…
 new MutationObserver(() => { SON.pausa = !$('juego').hidden; if (SON.on && AC) sonarTema(SON.pausa ? null : temaAhora()); }).observe($('juego'), { attributes: true, attributeFilter: ['hidden'] }); // los juegos tienen su propia música
-$('bSon').onclick = () => { sonido(!SON.on); toast(SON.on ? 'Música prendida 🔊' : 'Música apagada'); };
+$('bSon').onclick = () => { musicaPrimero(null); sonido(!SON.on); try { localStorage.setItem('pxMusica', SON.on ? '1' : '0'); } catch (e) {} toast(SON.on ? 'Música prendida 🔊' : 'Música apagada'); };
+const MUS_EV = ['click', 'touchend', 'keydown'];
+function musicaPrimero(e) { if (e && e.target.closest && e.target.closest('#bSon')) return; MUS_EV.forEach(x => document.removeEventListener(x, musicaPrimero, true)); if (!e || SON.on) return; let no = false; try { no = localStorage.getItem('pxMusica') === '0'; } catch (er) {} if (!no) sonido(true); }
+MUS_EV.forEach(x => document.addEventListener(x, musicaPrimero, true));
 function pintarLuz() { $('bLuz').textContent = modoLuz === 'auto' ? '🌗' : modoLuz === 'noche' ? '🌙' : '☀️'; }
 $('bLuz').onclick = () => { modoLuz = modoLuz === 'auto' ? 'noche' : modoLuz === 'noche' ? 'dia' : 'auto'; store.set('luz', modoLuz); pintarLuz(); toast(modoLuz === 'auto' ? 'Día y noche automáticos 🌗' : modoLuz === 'noche' ? 'Siempre de noche 🌙' : 'Siempre de día ☀️'); };
 pintarLuz();

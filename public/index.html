@@ -2126,5 +2126,6 @@ addEventListener('load', juegos2Card);
 // Los juegos se piden preguntando siempre al servidor si cambiaron (no-cache): así el sitio y la ciudad (/secretpixel) usan la misma versión apenas se publica.
 (async () => { for (const f of ['/juegos.js', '/juegos2.js', '/anuncios.js']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw 0; const s = document.createElement('script'); s.textContent = await r.text() + '\n//# sourceURL=' + f; document.body.appendChild(s); } catch (e) { await new Promise(ok => { const s = document.createElement('script'); s.src = f; s.onload = s.onerror = ok; document.body.appendChild(s); }); } } try { if (window.juegosRender) juegosRender(); juegos2Card(); } catch (e) {} })();
 </script>
+<script src="/musica.js?v=1" defer></script>
 </body>
 </html>
