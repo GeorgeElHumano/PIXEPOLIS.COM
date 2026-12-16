@@ -80,6 +80,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS intentos(k TEXT PRIMARY KEY, n INTEGER NOT NULL, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS billetera(handle TEXT PRIMARY KEY, coins INTEGER NOT NULL DEFAULT 0, upd INTEGER)`,
   `CREATE TABLE IF NOT EXISTS armario(handle TEXT NOT NULL, pieza TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(handle, pieza))`,
+  `CREATE TABLE IF NOT EXISTS tebex_pedidos(id TEXT PRIMARY KEY, handle TEXT NOT NULL, sku TEXT NOT NULL, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS pedidos(id INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT NOT NULL, tipo TEXT NOT NULL, texto TEXT, t INTEGER NOT NULL, hecho INTEGER)`,
   `CREATE TABLE IF NOT EXISTS movimientos(id INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT NOT NULL, tipo TEXT NOT NULL, coins INTEGER NOT NULL, detalle TEXT, ref TEXT UNIQUE, t INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS movimientos_handle ON movimientos(handle)`,
@@ -386,15 +387,17 @@ async function mine(db, D, env, handle) {
   const c = await db.prepare('SELECT ord, look, t FROM reclamos WHERE handle=?').bind(handle).first();
   const cu = await db.prepare('SELECT 1 FROM cuentas WHERE handle=?').bind(handle).first();
   if (c) { const L = JSON.parse(c.look); if (L.regaloOk && !L.regalo) await acreditar(db, handle, REGALO_COINS, 'regalo', 'Regalo de fundador', 'regalo-' + handle); }
-  return { pixelito: p, claim: c ? { ord: c.ord, t: c.t, look: JSON.parse(c.look) } : null, tieneClave: !!cu, ...(await bolsillo(db, handle)), pagos: pagosModo(env), islas: islasCon(D), stats: await stats(db, D, env) };
+  return { pixelito: p, claim: c ? { ord: c.ord, t: c.t, look: JSON.parse(c.look) } : null, tieneClave: !!cu, ...(await bolsillo(db, handle)), pagos: pagosModo(env, handle), islas: islasCon(D), stats: await stats(db, D, env) };
 }
 async function bolsillo(db, handle) {
   const b = await db.prepare('SELECT coins FROM billetera WHERE handle=?').bind(handle).first();
   const a = await db.prepare('SELECT pieza FROM armario WHERE handle=?').bind(handle).all();
   return { coins: b ? b.coins : 0, armario: a.results.map(r => r.pieza) };
 }
-// 'xsolla' cuando están las claves; 'prueba' solo con DEV=1 (acredita sin cobrar); si no, 'pronto'
-const pagosModo = env => env.XSOLLA_API_KEY && env.XSOLLA_PROJECT && env.XSOLLA_MERCHANT ? 'xsolla' : env.DEV === '1' ? 'prueba' : 'pronto';
+// 'tebex' con TEBEX_TOKEN: mientras TEBEX_VIVO no sea '1' solo lo ve la cuenta admin (para pagos de prueba);
+// 'xsolla' cuando están sus claves; 'prueba' solo con DEV=1 (acredita sin cobrar); si no, 'pronto'
+const tebexPara = (env, handle) => !!env.TEBEX_TOKEN && (env.TEBEX_VIVO === '1' || handle === ADMIN(env));
+const pagosModo = (env, handle) => tebexPara(env, handle) ? 'tebex' : env.XSOLLA_API_KEY && env.XSOLLA_PROJECT && env.XSOLLA_MERCHANT ? 'xsolla' : env.DEV === '1' ? 'prueba' : 'pronto';
 async function acreditar(db, handle, coins, tipo, detalle, ref) {
   const t = now();
   const r = await db.prepare('INSERT OR IGNORE INTO movimientos(handle, tipo, coins, detalle, ref, t) VALUES(?,?,?,?,?,?)').bind(handle, tipo, coins, detalle, ref, t).run();
@@ -426,6 +429,41 @@ async function xsollaToken(env, handle, sku, origin, t) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.token) throw new Error((j.errorMessage || j.message || 'Xsolla ' + r.status));
   return `https://${sandbox ? 'sandbox-' : ''}secure.xsolla.com/paystation4/?token=${encodeURIComponent(j.token)}`;
+}
+
+/* ---------- Tebex (Headless API) ----------
+   TEBEX_TOKEN = token público de la tienda; TEBEX_WEBHOOK_SECRET = clave del webhook /api/tebex.
+   El pedido se guarda en D1 antes de ir a pagar y viaja en custom.pedido: el @ nunca sale de lo que mande el navegador.
+   Las coins salen de los productos pagados que informa Tebex (nombre "300 Pixel Coins"), no del pedido: la canasta se puede editar desde afuera. */
+const packDeNombre = n => { const m = /^\s*([\d.,]+)\s+Pixel Coins\s*$/i.exec(String(n || '')); if (!m) return null; const c = +m[1].replace(/[.,]/g, ''); return Object.keys(PACKS).find(k => PACKS[k][0] === c) || null; };
+async function tebexApi(env, ruta, body) {
+  const r = await fetch(`https://headless.tebex.io/api/accounts/${encodeURIComponent(env.TEBEX_TOKEN)}/${ruta}`, {
+    method: body ? 'POST' : 'GET', headers: { accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`Tebex ${r.status} ${ruta.split('/')[0]}: ${j.detail || j.title || j.message || ''}`);
+  return j.data;
+}
+async function tebexPago(env, db, handle, sku, origin) {
+  const paq = (await tebexApi(env, 'packages') || []).find(p => packDeNombre(p.name) === sku);
+  if (!paq) throw new Error('Tebex: falta el paquete ' + sku);
+  const id = crypto.randomUUID();
+  await db.prepare('INSERT INTO tebex_pedidos(id, handle, sku, t) VALUES(?,?,?,?)').bind(id, handle, sku, now()).run();
+  const c = await tebexApi(env, 'baskets', { complete_url: `${origin}/?pago=ok`, cancel_url: `${origin}/?mi=1`, complete_auto_redirect: true, custom: { pedido: id } });
+  const u = await tebexApi(env, `${encodeURIComponent(c.ident)}/packages`, { package_id: String(paq.id), quantity: 1 });
+  const link = (u && u.links && u.links.checkout) || (c.links && c.links.checkout);
+  if (!/^https:\/\//.test(link || '')) throw new Error('Tebex: sin link de pago');
+  return link;
+}
+// X-Signature = HMAC-SHA256(sha256(cuerpo) en hex, clave del webhook) en hex
+async function tebexValido(req, body, secret) {
+  if (!secret) return false;
+  const got = (req.headers.get('x-signature') || '').trim().toLowerCase();
+  const h = hex(await crypto.subtle.digest('SHA-256', enc.encode(body)));
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const want = hex(await crypto.subtle.sign('HMAC', key, enc.encode(h)));
+  if (got.length !== want.length) return false;
+  let d = 0; for (let i = 0; i < want.length; i++) d |= want.charCodeAt(i) ^ got.charCodeAt(i);
+  return d === 0;
 }
 
 /* ---------- Instagram (Meta) ---------- */
@@ -677,15 +715,19 @@ export async function onRequest(ctx) {
       return json({ ok: true });
     }
 
-    // Comprar un paquete de Pixel Coins: devuelve la página de pago de Xsolla
+    // Comprar un paquete de Pixel Coins: devuelve la página de pago (Tebex o Xsolla)
     if (path === 'pack' && M === 'POST') {
       const b = await req.json().catch(() => ({}));
       const h = await byToken(db, b.t);
       if (!h) return fail(BAD_LINK, 404);
       const pk = PACKS[b.sku]; if (!pk) return fail('Ese paquete no existe.');
-      const modo = pagosModo(env);
+      const modo = pagosModo(env, h);
       if (modo === 'pronto') return fail('La compra de Pixel Coins abre muy pronto.', 409);
       if (modo === 'prueba') { await acreditar(db, h, pk[0], 'pack', b.sku + ' (prueba)', 'prueba-' + crypto.randomUUID()); return json({ prueba: true, ...(await bolsillo(db, h)) }); }
+      if (modo === 'tebex') {
+        try { return json({ url: await tebexPago(env, db, h, b.sku, url.origin) }); }
+        catch (e) { log({ ev: 'tebex pago', msg: String(e.message || e) }); return fail('No pudimos abrir el pago. Probá de nuevo en un rato.', 502); }
+      }
       try { return json({ url: await xsollaToken(env, h, b.sku, url.origin, b.t) }); }
       catch (e) { log({ ev: 'xsolla token', msg: String(e.message || e) }); return fail('No pudimos abrir el pago. Probá de nuevo en un rato.', 502); }
     }
@@ -716,6 +758,33 @@ export async function onRequest(ctx) {
       const NOM = { c: 'gorra', t: 'remera', p: 'pantalón', f: 'zapatos' };
       av('compra', `Compra · ${precio} coins`, `${h} compró ${faltan.length === 4 ? 'el traje ' + b.traje + ' completo' : faltan.map(k => NOM[k]).join(', ') + ' de ' + b.traje}.`, { url: '/admin/#ventas' });
       return json({ ok: true, precio, compradas: faltan, ...(await bolsillo(db, h)) });
+    }
+
+    // Avisos de Tebex: validación del webhook y coins cuando el pago se confirma
+    if (path === 'tebex' && M === 'POST') {
+      const body = await req.text();
+      let n = {}; try { n = JSON.parse(body) || {}; } catch (e) {}
+      // la validación solo pide devolver el mismo id (no acredita nada), y llega antes de que esté cargada la clave
+      if (n.type === 'validation.webhook') return json({ id: String(n.id || '').slice(0, 100) });
+      if (!(await tebexValido(req, body, env.TEBEX_WEBHOOK_SECRET))) { av('problema', 'Aviso de pago rechazado', 'Llegó un aviso a /api/tebex con firma inválida (puede ser la clave del webhook mal cargada).', { key: 'tbfirma', every: 3600e3, url: '/admin/' }); return json({ error: 'firma' }, 400); }
+      const s = n.subject || {}, tx = String(s.transaction_id || '');
+      log({ ev: 'tebex', tipo: n.type, tx });
+      if (n.type === 'payment.completed') {
+        if (!tx || (s.status && s.status.id !== 1)) return json({ ok: true });
+        let cu = s.custom; if (typeof cu === 'string') { try { cu = JSON.parse(cu); } catch (e) { cu = null; } }
+        const pd = cu && cu.pedido ? await db.prepare('SELECT handle FROM tebex_pedidos WHERE id=?').bind(String(cu.pedido)).first() : null;
+        const skus = []; for (const p of s.products || []) { const k = packDeNombre(p.name); if (k) for (let i = 0; i < Math.min(+p.quantity || 1, 100); i++) skus.push(k); }
+        if (!pd || !skus.length) { av('problema', 'Pago de Tebex sin acreditar', `El pago ${tx} llegó sin ${pd ? 'un paquete conocido' : 'el pedido del jugador'}: hay que acreditarlo a mano.`, { url: '/admin/#ventas' }); return json({ ok: true }); }
+        // antes de salir en vivo solo se aceptan los pagos de prueba del admin, y no cuentan como ventas
+        const vivo = env.TEBEX_VIVO === '1';
+        if (!vivo && pd.handle !== ADMIN(env)) return json({ ok: true });
+        const coins = skus.reduce((a, k) => a + PACKS[k][0], 0), usd = skus.reduce((a, k) => a + PACKS[k][1], 0);
+        if (await acreditar(db, pd.handle, coins, 'pack', skus.join(','), (vivo ? 'tb-' : 'prueba-tb-') + tx) && vivo)
+          av('venta', `Venta · US$ ${usd}`, `${pd.handle} compró ${coins.toLocaleString('es')} Pixel Coins.`, { url: '/admin/#ventas' });
+      } else if (n.type === 'payment.refunded' || n.type === 'payment.dispute.opened' || n.type === 'payment.dispute.lost') {
+        av('problema', n.type === 'payment.refunded' ? 'Devolución en Tebex' : 'Reclamo de pago en Tebex', `Pago ${tx}. Las coins no se descuentan solas: revisalo en el panel de Tebex.`, { url: '/admin/#ventas' });
+      }
+      return json({ ok: true });
     }
 
     // Avisos de Xsolla: validar usuario y acreditar coins cuando el pago se confirma
@@ -859,7 +928,7 @@ export async function onRequest(ctx) {
         const pend = await one('SELECT COUNT(*) n FROM pedidos WHERE hecho IS NULL');
         return json({ seguidores: st.total, enVivo: st.enVivo, dia: D.day, pixelitos: D.P.size, reclamos: { total: rc.n || 0, hoy: rc.hoy || 0, semana: rc.sem || 0, compartieron: (await one('SELECT COUNT(*) n FROM compartidos')).n || 0 }, conClave: cl.n || 0,
           coins: { enBilleteras: bil.n, regaladas: mv.regaladas, vendidas: mv.vendidas, gastadas: mv.gastadas }, compras: { n: mv.compras, personas: mv.compradores },
-          ventas: { usd, hoy: usdHoy, semana: usdSem, n: packs.length, prueba: mv.prueba }, dias, top, pedidos: pend.n || 0, pagos: pagosModo(env), meta: META_REGALO });
+          ventas: { usd, hoy: usdHoy, semana: usdSem, n: packs.length, prueba: mv.prueba }, dias, top, pedidos: pend.n || 0, pagos: env.TEBEX_TOKEN && env.TEBEX_VIVO !== '1' ? 'tebexprueba' : pagosModo(env, ''), meta: META_REGALO });
       }
       if (sub === 'instagram' && M === 'GET') { if (url.searchParams.get('nuevo')) IGP = null; return json(await igPublico(env)); }
       if (sub === 'fundadores' && M === 'GET') {

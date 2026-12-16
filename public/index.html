@@ -1500,7 +1500,7 @@ async function pagoVuelta(antes) {
     const r = await API.yo(token).catch(() => null);
     if (r && !r.error && (r.coins || 0) > antes) { me.coins = r.coins; me.armario = r.armario; renderShop(); $('claimMsg').textContent = `🪙 ¡Listo! Se acreditaron ${fmt(r.coins - antes)} Pixel Coins.`; irTab('ropa'); $('coinBar').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   }
-  $('claimMsg').textContent = 'Tu pago está en proceso. Las coins aparecen apenas Xsolla lo confirme (te llega un mail con el recibo).';
+  $('claimMsg').textContent = 'Tu pago está en proceso. Las coins aparecen apenas se confirme (te llega un mail con el recibo).';
 }
 function pwOpen(cambiar) {
   $('pwTitle').textContent = cambiar ? 'CAMBIAR CONTRASEÑA' : 'CREÁ TU CONTRASEÑA';
@@ -1582,7 +1582,7 @@ const esTuya = (k, id) => !!id && (id === look.regalo || ((me && me.armario) || 
 const tuyas = () => TRAJES.filter(id => SLOTS.split('').every(k => esTuya(k, id)));
 const algunaTuya = id => SLOTS.split('').some(k => esTuya(k, id));
 const PACKS = [['monedas-300', 300, 3], ['monedas-500', 500, 5], ['monedas-1100', 1100, 10, '+10%'], ['monedas-3000', 3000, 25, '+20%'], ['monedas-6500', 6500, 50, '+30%'], ['monedas-14000', 14000, 100, '+40%']];
-const PIEZA_COINS = 100, TRAJE_COINS = 300;
+const PIEZA_COINS = 100, TRAJE_COINS = 300, PAGA = () => me.pagos === 'tebex' ? 'Tebex' : 'Xsolla';
 const fmt = miles;
 const precioDe = (id, ks) => { const f = ks.filter(k => !esTuya(k, id)); return { f, coins: f.length === 4 ? TRAJE_COINS : f.length * PIEZA_COINS }; };
 function puesto() {
@@ -1647,7 +1647,7 @@ function renderShop() {
   }
   // saldo y paquetes
   const coin = '<canvas class="k" width="16" height="16" id="coinIco"></canvas>';
-  $('coinBar2').innerHTML = $('coinBar').innerHTML = `<span>${coin}<b>${fmt(me.coins || 0)}</b> <small>Pixel Coins</small></span><small>${me.pagos === 'pronto' ? 'Compra de coins: muy pronto' : me.pagos === 'prueba' ? 'MODO PRUEBA · no se cobra' : 'Pago seguro con Xsolla'}</small>`;
+  $('coinBar2').innerHTML = $('coinBar').innerHTML = `<span>${coin}<b>${fmt(me.coins || 0)}</b> <small>Pixel Coins</small></span><small>${me.pagos === 'pronto' ? 'Compra de coins: muy pronto' : me.pagos === 'prueba' ? 'MODO PRUEBA · no se cobra' : 'Pago seguro con ' + PAGA()}</small>`;
   coinIcon($('coinIco'));
   $('shopTit').textContent = 'TIENDA';
   $('packNote').innerHTML = (me.pagos === 'pronto' ? 'Paquetes de Pixel Coins: muy pronto. Los paquetes grandes traen coins de regalo.' : 'Los paquetes grandes traen coins de regalo. Las coins no se pueden cambiar por dinero.') + ' <a href="/terminos/" target="_blank" rel="noopener">Términos y reembolsos</a>.';
@@ -1756,11 +1756,11 @@ function comprarPack(sku) {
   const p = PACKS.find(x => x[0] === sku); if (!p) return;
   const dibujo = c => { c.save(); c.scale(5, 5); c.translate(1.5, 1.5); coinIcon({ getContext: () => c }); c.restore(); };
   if (me.pagos === 'pronto') { abrirCompra(dibujo, `${fmt(p[1])} COINS`, 'La compra de Pixel Coins abre muy pronto.', 'OK', async () => true); return; }
-  const txt = `Vas a pagar <b>$${p[2]}</b> por <b>${fmt(p[1])} Pixel Coins</b>${p[3] ? ` (${p[3]} de regalo)` : ''}.<br>` + (me.pagos === 'prueba' ? '<b>Modo prueba:</b> no se cobra nada.' : 'El pago se hace en la página segura de Xsolla con tarjeta u otros medios. Al confirmarse, las coins aparecen en tu cuenta.') + '<br><small>Si sos menor de edad, pedile a un adulto. Al comprar aceptás los <a href="/terminos/" target="_blank" rel="noopener">Términos y condiciones</a> (incluye <a href="/terminos/#reembolsos" target="_blank" rel="noopener">reembolsos</a>).</small>';
+  const txt = `Vas a pagar <b>$${p[2]}</b> por <b>${fmt(p[1])} Pixel Coins</b>${p[3] ? ` (${p[3]} de regalo)` : ''}.<br>` + (me.pagos === 'prueba' ? '<b>Modo prueba:</b> no se cobra nada.' : 'El pago se hace en la página segura de ' + PAGA() + ' con tarjeta u otros medios. Al confirmarse, las coins aparecen en tu cuenta.') + '<br><small>Si sos menor de edad, pedile a un adulto. Al comprar aceptás los <a href="/terminos/" target="_blank" rel="noopener">Términos y condiciones</a> (incluye <a href="/terminos/#reembolsos" target="_blank" rel="noopener">reembolsos</a>).</small>';
   abrirCompra(dibujo, `${fmt(p[1])} COINS`, txt, me.pagos === 'prueba' ? 'COMPRAR (PRUEBA)' : 'IR A PAGAR', async () => {
     const r = await API.pack(token, sku).catch(() => ({ error: 'No pudimos conectar. Probá de nuevo.' }));
     if (r.error) { $('buyMsg').textContent = r.error; return false; }
-    if (r.url) { location.href = r.url; return true; }
+    if (r.url) { try { sessionStorage.setItem('pxPago', token); } catch (e) {} location.href = r.url; return true; }
     me.coins = r.coins; me.armario = r.armario; renderShop();
     $('claimMsg').textContent = `🪙 Se acreditaron ${fmt(p[1])} Pixel Coins.`;
     return true;
@@ -2021,11 +2021,13 @@ document.addEventListener('change', async e => {
     if (!data) { try { data = await (await fetch('data.json')).json(); } catch (e) { data = { p: [], islas: [] }; } }
     API = makeDemoApi(data);
   }
+  let volver = null; try { volver = sessionStorage.getItem('pxPago'); sessionStorage.removeItem('pxPago'); } catch (e) {}
   $('demoBar').hidden = !DEMO;
   $('simCard').hidden = !(DEMO || qs.get('sim') === '1');
   avisosRender();
   if (qs.get('t')) route(qs.get('t'), true);
   else if (!DEMO && SES.get()) route(SES.get(), false);
+  else if (!DEMO && qs.has('pago') && volver) route(volver, true); // vuelve de pagar alguien que entró con el link y sin contraseña
   else route(null);
   setTimeout(avisosAlAbrir, 1800);
 })();
