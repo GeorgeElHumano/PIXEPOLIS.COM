@@ -405,7 +405,7 @@ export class Lote {
     const pm = await petDe(this.env.DB, h);
     const yo = { h, pm, x: Math.floor(AF.cols / 2), y: AF.rows - 1, z: 0, t: 0, n: 0, sal: 0, d: -1, bs, tb: 0, sala: req.headers.get('x-px-lote') || '', rg, sil, sc: Date.now(), tx: 0 }; // rg: aceptó las reglas del chat · sil: silenciado hasta // z: 0 afuera, 1 planta baja, 2 habitación · d: baile · bs: bailes comprados
     servidor.serializeAttachment(yo);
-    servidor.send(JSON.stringify({ t: 'hola', yo: h, otros: this.todos().filter(([ws]) => ws !== servidor).map(([, a]) => [a.h, a.x, a.y, a.z || 0, a.d ?? -1, a.pm || null]) }));
+    servidor.send(JSON.stringify({ t: 'hola', yo: h, otros: this.todos().filter(([ws]) => ws !== servidor).map(([, a]) => [a.h, a.x, a.y, a.z || 0, a.d ?? -1, a.pm || null, a.u || null]) }));
     this.avisar({ t: 'in', h, x: yo.x, y: yo.y, z: 0, m: pm }, servidor);
     return new Response(null, { status: 101, webSocket: cliente });
   }
@@ -414,12 +414,15 @@ export class Lote {
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     const now = Date.now(); if (now - a.t > 1000) { a.t = now; a.n = 0; } if (++a.n > 12) return; // como mucho 12 mensajes por segundo
     if (m.t === 'm' && Number.isFinite(m.x) && Number.isFinite(m.y)) {
+      if (a.u && Math.hypot(m.x - a.u[0], m.y - a.u[1]) > 2.6) a.u = null; // se paró y caminó
       a.x = Math.round(Math.max(0, Math.min(40, m.x)) * 10) / 10; a.y = Math.round(Math.max(0, Math.min(36, m.y)) * 10) / 10; // tope holgado: la plaza y los días son más grandes que un lote
-      if (m.z === 0 || m.z === 1 || m.z === 2) a.z = m.z;
+      if (m.z === 0 || m.z === 1 || m.z === 2) { if (a.z !== m.z) a.u = null; a.z = m.z; }
       ws.serializeAttachment(a); this.avisar({ t: 'm', h: a.h, x: a.x, y: a.y, z: a.z || 0 }, ws);
     } else if (m.t === 'd' && Number.isInteger(m.d) && m.d >= -1 && m.d < BAILES.length) { // bailar: los de pago solo si los compraste
       if (m.d >= 0 && BAILES[m.d] && !(a.bs || []).includes(m.d)) return;
       a.d = m.d; ws.serializeAttachment(a); this.avisar({ t: 'd', h: a.h, d: a.d }, ws);
+    } else if (m.t === 'u' && Number.isInteger(m.x) && Number.isInteger(m.y) && m.x >= -1 && m.x <= 40 && m.y >= -1 && m.y <= 36) { // usó un objeto (solo viaja en qué casilla está): los demás ven la animación. s = se sentó o se acostó, para quien llegue después
+      if (m.x >= 0 && now - (a.tu || 0) < 400) return; a.tu = now; a.u = m.x >= 0 && m.s ? [m.x, m.y] : null; ws.serializeAttachment(a); this.avisar({ t: 'u', h: a.h, x: m.x, y: m.y }, ws);
     } else if (m.t === 'p') { // cambió su mascota: se lee de la base (nunca se confía en el teléfono) y se avisa a la sala; como mucho una vez por segundo
       if (now - (a.tp || 0) < 1000) return; a.tp = now; a.pm = await petDe(this.env.DB, a.h); ws.serializeAttachment(a); this.avisar({ t: 'p', h: a.h, m: a.pm }, ws);
     } else if (m.t === 'b' && Number.isFinite(m.x) && Number.isFinite(m.y)) { // tirar algo: como mucho uno cada 0,8 s; el acierto lo calcula el servidor
