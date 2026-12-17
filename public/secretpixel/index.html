@@ -44,7 +44,14 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #bottom button { flex:1 1 auto; max-width:180px; white-space:nowrap; padding:8px 10px; }
 #bottom #bInfo { max-width:520px; font-weight:600; }
 #palette { position:fixed; left:0; right:0; bottom:calc(66px + env(safe-area-inset-bottom)); background:#fff; border-top:3px solid var(--ink); padding:8px 0 10px; }
-#bGiro { min-height:36px; padding:4px 12px; font:800 13px Inter, sans-serif; background:var(--yel); box-shadow:2px 2px 0 var(--ink); }
+body.decora #lat, body.decora #bTienda, body.decora #bMasc { display:none !important; } /* al decorar queda libre el lote */
+#fantBar { position:absolute; left:10px; right:10px; bottom:calc(100% + 13px); display:flex; gap:8px; justify-content:center; }
+#fantBar[hidden] { display:none; }
+#fantBar button { min-height:48px; padding:6px 12px; font:800 14px Inter, sans-serif; white-space:nowrap; box-shadow:3px 3px 0 var(--ink); }
+#bGiro { flex:none; background:var(--yel); }
+#fOk { flex:0 1 220px; min-width:0; overflow:hidden; text-overflow:ellipsis; background:#2ECC71; color:var(--ink); }
+#fOk.no { background:#FFCDD2; }
+#fNo { flex:none; min-width:48px; background:#fff; }
 #palette .hd { display:flex; justify-content:space-between; align-items:center; padding:0 12px 6px; font:9px 'Press Start 2P', monospace; }
 #tabs { display:flex; gap:6px; padding:0 12px 8px; overflow-x:auto; }
 #tabs button { flex:none; min-height:34px; padding:4px 10px; font-size:12px; box-shadow:2px 2px 0 var(--ink); }
@@ -288,7 +295,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 <div id="niveles" role="group" aria-label="Nivel de la ciudad"><button data-nv="dias" class="on" aria-pressed="true">🎬 Días</button><button data-nv="jug" aria-pressed="false">👾 Jugadores</button></div>
 <div class="bar" id="mapBar"><div class="logo"><b>PIXÉPOLIS CLUB</b><span id="nIslas"></span></div><div class="btns"><button id="centro" aria-label="Volver al centro">🎯</button><button id="miIsla" class="pk">🏠 Mi lote</button></div></div>
 <div class="bar" id="isleBar" hidden><button id="back" aria-label="Volver a la ciudad">‹</button><div class="tit"><b id="iName"></b><span id="iOwner"></span></div><button id="bVista" hidden></button></div>
-<div id="palette" hidden><div class="hd"><span>DECORAR</span><button id="bGiro" hidden></button><span>🪙 <span id="coins"></span> COINS</span></div><div id="tabs"></div><div id="items"></div></div>
+<div id="palette" hidden><div id="fantBar" hidden><button id="bGiro"></button><button id="fOk"></button><button id="fNo" aria-label="Cancelar">✖</button></div><div class="hd"><span>DECORAR</span><span>🪙 <span id="coins"></span> COINS</span></div><div id="tabs"></div><div id="items"></div></div>
 <div id="fade"></div>
 <div id="bottom" hidden></div>
 <div id="rot" hidden><button data-r="-1" aria-label="Girar a la izquierda">◀</button><button data-r="0" aria-label="Vista del centro">●</button><button data-r="1" aria-label="Girar a la derecha">▶</button></div>
@@ -1084,7 +1091,6 @@ let coins = VIVO ? CUENTA.coins : store.get('coins', 300), inv = VIVO ? {} : sto
 if (VIVO) { // el baúl = lo comprado menos lo que ya está puesto en mi lote
   const puesto = {}; for (const o of [...yo.afuera, ...yo.adentro, ...yo.arriba]) puesto[o.id] = (puesto[o.id] || 0) + 1;
   for (const [id, n] of Object.entries(CUENTA.inv || {})) if (n - (puesto[id] || 0) > 0) inv[id] = n - (puesto[id] || 0); }
-let _conf = null;
 
 /* ---------- mapa: días al centro, @ alrededor (Fundadores primero) ---------- */
 function panal(n) { const out = [[0, 0]], d = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]; for (let k = 1; out.length < n; k++) { let q = -k, r = k; for (let s = 0; s < 6; s++) for (let j = 0; j < k; j++) { out.push([q, r]); q += d[s][0]; r += d[s][1]; } } return out.slice(0, n); }
@@ -1107,18 +1113,19 @@ cv.addEventListener('touchmove', e => { e.preventDefault(); if (e.touches.length
 cv.addEventListener('touchend', e => { if (e.touches.length < 2) { pinD = 0; pinM = null; } });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
 $('zMas').onclick = () => zoomear(1.3); $('zMenos').onclick = () => zoomear(1 / 1.3);
-cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); gesto = { t: performance.now(), mov: 0, sx: 0, sy: 0, pinch: ptrs.size > 1 }; if (ptrs.size === 2 && !tactil) { const [p, q] = [...ptrs.values()]; gesto.d = Math.hypot(p.x - q.x, p.y - q.y); gesto.z = cam.z; gesto.s3 = cam3.S; } });
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); gesto = { t: performance.now(), mov: 0, sx: 0, sy: 0, pinch: ptrs.size > 1, fan: ptrs.size === 1 && modo === 'isla' && fant ? fantAgarra(e.clientX, e.clientY) : null }; if (ptrs.size === 2 && !tactil) { const [p, q] = [...ptrs.values()]; gesto.d = Math.hypot(p.x - q.x, p.y - q.y); gesto.z = cam.z; gesto.s3 = cam3.S; } });
 cv.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) return;
   const p0 = ptrs.get(e.pointerId), dx = e.clientX - p0.x, dy = e.clientY - p0.y; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (gesto) { gesto.mov += Math.abs(dx) + Math.abs(dy); gesto.sx += dx; gesto.sy += dy; }
+  if (gesto && gesto.fan && fant && ptrs.size === 1) { if (gesto.mov >= 8) fantArrastra(e.clientX, e.clientY, gesto.fan); return; } // se arrastra la vista previa
   if (modo === 'isla' && actual && actual.j) return mover3(dx, dy);
   if (modo !== 'mapa' || tween) return;
   if (ptrs.size === 1) { cam.x -= dx / cam.z; cam.y -= dy / cam.z; }
   else if (ptrs.size === 2 && gesto && gesto.d && !tactil) { const [p, q] = [...ptrs.values()], d = Math.hypot(p.x - q.x, p.y - q.y); zoomEn((p.x + q.x) / 2, (p.y + q.y) / 2, gesto.z * d / gesto.d / cam.z); }
   limitar();
 });
-cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); if (girando) { girando = false; girar(Math.round(ang / (Math.PI / 4))); if (gesto) gesto.mov = 99; } if (gesto && !gesto.pinch && ptrs.size === 0 && gesto.mov < 12 && performance.now() - gesto.t < 500) tocar(e.clientX, e.clientY); if (!ptrs.size) gesto = null; });
+cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId); if (girando) { girando = false; girar(Math.round(ang / (Math.PI / 4))); if (gesto) gesto.mov = 99; } if (gesto && !gesto.pinch && ptrs.size === 0 && gesto.mov < 12 && performance.now() - gesto.t < 500 && !gesto.fan) tocar(e.clientX, e.clientY); if (!ptrs.size) gesto = null; });
 cv.addEventListener('pointercancel', e => ptrs.delete(e.pointerId));
 cv.addEventListener('wheel', e => { e.preventDefault(); if (modo === 'mapa' && !tween) { zoomEn(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); limitar(); } else if (modo === 'isla') cam3.S *= Math.exp(-e.deltaY * 0.0015); }, { passive: false });
 function zoomEn(sx, sy, f) { const a = aMundo(sx, sy); cam.z = Math.max(Math.min(0.12, W / (2.15 * DOMO()[0])), Math.min(2.2, cam.z * f)); const b = aMundo(sx, sy); cam.x += a.x - b.x; cam.y += a.y - b.y; }
@@ -1133,7 +1140,7 @@ function tocar(sx, sy) {
 function entrar(i) { if (esCiudad() && capaDe(i) !== NIVEL) irNivel(capaDe(i), true); $('hint').classList.add('off'); animar({ x: i.x, y: i.y - 20, z: 3.2 }, 650, () => { actual = i; modo = 'isla'; dentro = false; abrirIsla(); }); }
 function volver() {
   if (dentro) return piso ? cambiarPiso(0) : salirCasa();
-  const i = actual; if (i.j === yo) yo._mini = null; modo = 'mapa'; actual = null; editando = false; usarGrilla(null); $('isleBar').hidden = true; $('bottom').hidden = true; $('palette').hidden = true; $('mapBar').hidden = false; $('rot').hidden = true;
+  const i = actual; if (i.j === yo) yo._mini = null; modo = 'mapa'; actual = null; editando = false; fant = null; document.body.classList.remove('decora'); usarGrilla(null); $('isleBar').hidden = true; $('bottom').hidden = true; $('palette').hidden = true; $('mapBar').hidden = false; $('rot').hidden = true;
   cam = { x: i.x, y: i.y - 20, z: 3.2 }; animar({ x: i.x * 0.6, y: i.y * 0.6, z: Math.max(zFit(), 0.55) }, 600);
 }
 $('back').onclick = volver;
@@ -1241,7 +1248,7 @@ function botonera() {
 }
 function abrirIsla() {
   usarGrilla(actual.j);
-  $('mapBar').hidden = true; $('isleBar').hidden = false; $('bottom').hidden = false; fx = []; estado = {}; editando = false; $('palette').hidden = true;
+  $('mapBar').hidden = true; $('isleBar').hidden = false; $('bottom').hidden = false; fx = []; estado = {}; editando = false; fant = null; document.body.classList.remove('decora'); $('palette').hidden = true;
   const G = grilla(); yoP = { x: Math.floor(G.cols / 2), y: G.rows - 1, tx: Math.floor(G.cols / 2), ty: G.rows - 1, pose: 'parado', cola: null };
   botonera(); alAbrirLote();
   if (!dentro) toast(esMia() ? 'Joystick para caminar · A para usar · deslizá para girar' : 'Joystick para caminar · A para usar · deslizá para girar', 2800);
@@ -1440,11 +1447,43 @@ function dibujarIsla(t, now) {
 let filtro = 'todo';
 function decorar(on) {
   editando = on; $('palette').hidden = !on; botonera();
-  if (on) { sel = null; filtro = 'todo'; paleta(); toast(dentro ? 'Muebles al piso; cuadros, ventana y reloj a la pared.' : 'Elegí un objeto abajo y tocá una casilla.', 2600); }
+  fant = null; sel = null; pintaGiro(); if (on) { filtro = 'todo'; paleta(); toast('Elegí un objeto abajo: lo ves en tu lote antes de ponerlo.', 2600); }
 }
 let giroSel = 0;
-function pintaGiro() { const b = $('bGiro'), si = sel && gira(sel); b.hidden = !si; if (si) { b.textContent = '🔄 Girar ' + flechaGiro(giroSel); b.setAttribute('aria-label', 'Girar antes de poner. Posición ' + (giroSel + 1) + ' de 4'); } }
-$('bGiro').onclick = () => { giroSel = (giroSel + 1) % 4; nota(520 + giroSel * 60, 0.06); pintaGiro(); const k = $('items').querySelector(`canvas[data-ic="${sel}"]`); if (k) { const x = k.getContext('2d'); x.clearRect(0, 0, 64, 64); icono3(x, sel, giroSel); } };
+/* vista previa antes de poner o comprar (17/12/2026, pedido de George): el objeto aparece en el lote con su giro, se mueve tocando o arrastrando y recién se pone (o se compra) con el botón.
+   Lo gratis del piso (camino y similares) se sigue pintando de un toque, porque se ponen muchos seguidos. */
+let fant = null, fantPaga = false; // fant = { id, x, y, gi } igual que un objeto puesto
+const conVista = id => !!id && !!OBJ[id] && !(OBJ[id][5].includes('s') && (!OBJ[id][1] || inv[id]));
+function fantNo(f) { // por qué no se puede poner ahí ('' = se puede)
+  const deco = decoActual(), G = grilla(), gi = f.gi || 0, [n, , w, h, , lug] = OBJR(f);
+  if (f.id === 'casa' && deco.some(o => o.id === 'casa')) return 'Ya tenés una casita 🏠';
+  if (!cabe(deco, f.id, f.x, f.y, G, gi)) return dentro && lug === 'p' ? 'Ese lugar de la pared está ocupado' : w * h > 1 ? `${n} ocupa ${w}×${h} casillas: no entra ahí` : 'Ese lugar está ocupado';
+  return !dentro && aguaEn(f.id, f.x, f.y, gi) ? 'No se puede poner sobre el agua 💧' : ''; }
+function fantMover(x, y) { const G = grilla(), [, , w, h, , lug] = OBJR(fant), y0 = dentro && lug !== 'p' ? 1 : 0; // siempre queda entero adentro del lote
+  fant.x = Math.max(0, Math.min(G.cols - w, x)); fant.y = lug === 'p' ? 0 : Math.max(y0, Math.min(G.rows - h, y)); pintaGiro(); }
+function fantNuevo() { // aparece solo, en el lugar libre más cercano al centro de lo que estás viendo
+  fant = null; if (!conVista(sel)) return pintaGiro(); const G = grilla(), gi = gira(sel) ? giroSel : 0; fant = { id: sel, x: 0, y: 0, ...(gi ? { gi } : {}) }; const [, , w, h] = OBJR(fant), l = [];
+  for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++) l.push([Math.hypot(x + w / 2 - cam3.x, y + h / 2 - cam3.y) + (yoP && OBJ[sel][5] !== 'p' && Math.hypot(x + w / 2 - yoP.x - 0.5, y + h / 2 - yoP.y - 0.5) < 3.8 ? 5 : 0), x, y]); // lejos de tu pixelito, para que no lo tape
+  l.sort((a, b) => a[0] - b[0]); const q = l.find(([, x, y]) => !fantNo({ ...fant, x, y })); if (q) { fant.x = q[1]; fant.y = q[2]; } else fantMover(Math.round(cam3.x - w / 2), Math.round(cam3.y - h / 2));
+  if (GEO3) { const [a, b] = GEO3.pr(fant.x + w / 2, fant.y + h / 2, 0.5); if (a < 50 || a > W - 50 || b < 130 || b > H - 350) { cam3.x = fant.x + w / 2; cam3.y = fant.y + h / 2; } } pintaGiro(); } // si quedó fuera de la vista, la cámara va hasta ahí
+function pintaGiro() { const f = editando ? fant : null; document.body.classList.toggle('decora', editando); $('fantBar').hidden = !f; if (!f) return;
+  const b = $('bGiro'), k = $('fOk'), p = OBJ[f.id][1], compra = p && !inv[f.id], no = fantNo(f); b.hidden = !gira(f.id); b.textContent = '🔄 Girar ' + flechaGiro(giroSel); b.setAttribute('aria-label', 'Girar antes de poner. Posición ' + (giroSel + 1) + ' de 4');
+  k.textContent = fantPaga ? 'Comprando…' : no ? '🚫 Acá no entra' : compra ? `🛒 Comprar 🪙 ${p}` : '✅ Poner acá'; k.classList.toggle('no', !!no); k.disabled = fantPaga; }
+$('bGiro').onclick = () => { if (!fant) return; const a = OBJR(fant); giroSel = (giroSel + 1) % 4; if (giroSel) fant.gi = giroSel; else delete fant.gi; const d = OBJR(fant); nota(520 + giroSel * 60, 0.06); fantMover(fant.x + Math.trunc((a[2] - d[2]) / 2), fant.y + Math.trunc((a[3] - d[3]) / 2));
+  const k = $('items').querySelector(`canvas[data-ic="${sel}"]`); if (k) { const x = k.getContext('2d'); x.clearRect(0, 0, 64, 64); icono3(x, sel, giroSel); } };
+$('fOk').onclick = () => { if (!fant || fantPaga) return; const no = fantNo(fant); if (no) return toast(no); poner(fant); };
+$('fNo').onclick = () => { sel = null; fant = null; paleta(); };
+function poner(f) { // pone lo que se ve en la vista previa; si no lo tenés, primero lo compra
+  const [n, p] = OBJ[f.id], deco = decoActual(), donde = actual;
+  if (inv[f.id]) inv[f.id]--;
+  else if (p && VIVO) { if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para ${n}`);
+    fantPaga = true; pintaGiro(); vivo('adorno', 'POST', { id: f.id }).then(r => { fantPaga = false; if (r.error) { pintaGiro(); return toast(r.error === 'coins' ? 'No te alcanzan las Pixel Coins' : 'No se pudo comprar. Probá de nuevo.'); }
+      coins = r.coins; $('coins').textContent = coins; inv[f.id] = (inv[f.id] || 0) + 1; nota(880, 0.1);
+      if (editando && actual === donde && decoActual() === deco && fant === f && !fantNo(f)) { poner(f); toast(`Compraste ${n} por 🪙 ${p}`); } else { if (editando) paleta(); toast(`Compraste ${n} por 🪙 ${p}. Está en tu baúl.`, 2600); } });
+    return; }
+  else if (p) { if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para ${n}`); coins -= p; toast(`Compraste ${n} por 🪙 ${p}`); }
+  const nuevo = { id: f.id, x: f.x, y: f.y, ...(f.gi ? { gi: f.gi } : {}) }; deco.push(nuevo); nota(660, 0.07); mision('deco'); guardarMia(); if (fant === f) fant = null; paleta(); if (f.id === 'bandera') elegirPais(nuevo);
+}
 function girarObj(deco, o, G) { // gira un cuarto de vuelta algo ya puesto; si de costado no entra justo ahí, prueba corriéndolo una casilla
   if (!gira(o.id)) return toast(`${OBJ[o.id][0]} no se puede girar`); const i = deco.indexOf(o), viejo = { x: o.x, y: o.y, gi: o.gi || 0 }; deco.splice(i, 1);
   for (let k = 1; k < 4; k++) { const gi = (viejo.gi + k) % 4, [, , w, h] = OBJR({ id: o.id, gi }), [, , w0, h0] = OBJR({ id: o.id, gi: viejo.gi });
@@ -1468,7 +1507,7 @@ function paleta() {
       if (!_todo) { _todo = true; setTimeout(() => { if (_todo) { _todo = false; if (!$('palette').hidden) paleta(); } }, 4000); return paleta(); }
       _todo = false; for (let i = deco.length - 1; i >= 0; i--) { const o = deco[i]; if (fijo(o)) continue; inv[o.id] = (inv[o.id] || 0) + 1; deco.splice(i, 1); }
       nota(300, 0.1); guardarMia(); paleta(); return toast(`Listo: ${n} ${n === 1 ? 'cosa volvió' : 'cosas volvieron'} a tu baúl`, 2400); }
-    _todo = false; if (NIVREQ[b.dataset.o] > nivelDe(yo).n) return toast(`🔒 Se desbloquea cuando tu lote llegue a nivel ${NIVREQ[b.dataset.o]}`, 2400); if (sel !== b.dataset.o) giroSel = 0; sel = b.dataset.o; paleta(); if (sel === 'girar') return toast('Tocá algo de tu lote para girarlo. Cada toque es un cuarto de vuelta.', 2400); if (sel[1] === ':') toast('Tocá las casillas para cambiar el terreno', 1600); else if (sel !== 'quitar') toast('Tocá una casilla para poner: ' + OBJ[sel][0] + (gira(sel) ? '. Con 🔄 lo girás antes' : ''), 1900); });
+    _todo = false; if (NIVREQ[b.dataset.o] > nivelDe(yo).n) return toast(`🔒 Se desbloquea cuando tu lote llegue a nivel ${NIVREQ[b.dataset.o]}`, 2400); if (sel !== b.dataset.o) giroSel = 0; sel = b.dataset.o; fantNuevo(); paleta(); if (sel === 'girar') return toast('Tocá algo de tu lote para girarlo. Cada toque es un cuarto de vuelta.', 2400); if (sel[1] === ':') toast('Tocá las casillas para cambiar el terreno', 1600); else if (sel !== 'quitar') toast(fant ? 'Así queda. Movelo con el dedo o tocando otra casilla' + (gira(sel) ? ', y giralo con 🔄' : '') : 'Tocá una casilla para poner: ' + OBJ[sel][0], 2400); });
   $('tabs').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtro = b.dataset.f; paleta(); });
 }
 let _gT = 0, _todo = false; // en vivo, la escalera no se manda: la pone sola la casa
@@ -1488,18 +1527,9 @@ function editarEn(x, y) {
     if (o.id === 'casa' && (yo.adentro.length || yo.arriba.length)) return toast('Primero vaciá la casa por dentro 🏠'); if (o.id === 'escalera') return;
     deco.splice(deco.indexOf(o), 1); inv[o.id] = (inv[o.id] || 0) + 1; guardarMia(); paleta(); return;
   }
-  const gi = gira(sel) ? giroSel : 0, [n, p, w, h, , lug] = OBJR({ id: sel, gi });
-  if (sel === 'casa' && deco.some(o => o.id === 'casa')) return toast('Ya tenés una casita 🏠');
-  if (!cabe(deco, sel, x, y, G, gi)) return toast(dentro && lug === 'p' ? 'Eso va en la pared (la fila de arriba)' : dentro && y === 0 ? 'Eso va en el piso' : w * h > 1 ? `${n} ocupa ${w}×${h} casillas: no entra ahí` : 'Ese lugar está ocupado');
-  if (!dentro && aguaEn(sel, x, y, gi)) return toast('No se puede poner sobre el agua 💧');
-  if (inv[sel]) inv[sel]--;
-  else if (p && VIVO) { // se compra con Pixel Coins de verdad: pide confirmar tocando dos veces el mismo lugar
-    if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para ${n}`);
-    const cl = sel + ':' + x + ',' + y + ':' + (dentro ? piso : 'a'); if (_conf !== cl) { _conf = cl; return toast(`${n} cuesta 🪙 ${p}. Tocá otra vez el mismo lugar para comprarlo.`, 3400); }
-    _conf = null; const cual = sel; vivo('adorno', 'POST', { id: cual }).then(r => { if (r.error) return toast(r.error === 'coins' ? 'No te alcanzan las Pixel Coins' : 'No se pudo comprar. Probá de nuevo.'); coins = r.coins; $('coins').textContent = coins; inv[cual] = (inv[cual] || 0) + 1; toast(`Compraste ${n} por 🪙 ${p}`); if (sel === cual) editarEn(x, y); else paleta(); });
-    return; }
-  else if (p) { if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para ${n}`); coins -= p; toast(`Compraste ${n} por 🪙 ${p}`); }
-  const nuevo = { id: sel, x, y, ...(gi ? { gi } : {}) }; deco.push(nuevo); mision('deco'); guardarMia(); paleta(); if (sel === 'bandera') elegirPais(nuevo);
+  if (conVista(sel)) { const lug = OBJ[sel][5]; if (dentro && lug !== 'p' && y === 0) return toast('Eso va en el piso'); if (dentro && lug === 'p' && y !== 0) return toast('Eso va en la pared (la fila de arriba)');
+    if (!fant || fant.id !== sel) { const gi = gira(sel) ? giroSel : 0; fant = { id: sel, x, y, ...(gi ? { gi } : {}) }; } return fantMover(x, y); }
+  const f = { id: sel, x, y }, no = fantNo(f); if (no) return toast(no); poner(f);
 }
 function elegirNombre() {
   modal(`<h2>NOMBRE DE TU LOTE</h2><p class="mut">Escribí el que quieras o tocá uno de ejemplo. No se permiten groserías ni nombres raros.</p>
@@ -1857,7 +1887,7 @@ function dibujar3D(t, now) {
   { const key = actual.j.h + (dentro ? '|casa' + piso : ''); // al entrar: cámara sobre tu pixelito
     if (cam3.key !== key) { cam3.key = key; cam3.x = yoP.x + 0.5; cam3.y = yoP.y + 0.5 - (dentro ? 2 : 3); cam3.S = dentro ? 32 : 30; cam3.pan = 0; }
     else if (!editando && now - cam3.pan > 2500 && !ptrs.size) { const fx0 = (yoP.obj ? yoP.obj.x + 0.5 : yoP.x + 0.5), fy0 = (yoP.obj ? yoP.obj.y + 0.5 : yoP.y + 0.5) - 1; if (yoP.pose === 'camina' || Math.hypot(fx0 - cam3.x, fy0 - cam3.y) > 3) { cam3.x += (fx0 - cam3.x) * 0.06; cam3.y += (fy0 - cam3.y) * 0.06; } } }
-  const P = GEO3 = geo3(), { G, S, pr } = P, i = actual, j = i.j, deco = decoActual(), u = 2, sc = S / 26;
+  const P = GEO3 = geo3(), { G, S, pr } = P, i = actual, j = i.j, fan = editando && fant, deco = fan ? decoActual().concat(fan) : decoActual(), u = 2, sc = S / 26;
   const E = fn => (L, acc, x, y, ...r) => { c.save(); c.translate(x, y); c.scale(sc, sc); c.translate(-x, -y); c.imageSmoothingEnabled = false; fn(L, acc, x, y, ...r); c.restore(); }, actorS = E(actor), rigS = E(rigSentado), cabS = E(cabeza);
   const T = dentro ? null : terrDe(j), cl = (v, n) => Math.max(0, Math.min(n - 1, Math.round(v)));
   const zT = (x, y) => T ? tz(T, cl(x, G.cols), cl(y, G.rows)) : 0;
@@ -1913,7 +1943,7 @@ function dibujar3D(t, now) {
   const ph = Math.floor(now / 105) % 4; if (yoP.pose === 'camina' && ph !== yoP.ph && ph % 2 === 0) emitir(enAgua ? 'splash' : 'dust', yoP.x + 0.5, yoP.y + 0.5, enAgua ? ZA : yoP.zc, 1, { vz: enAgua ? 1 : 0.3, life: 420, v: 0.3 }); yoP.ph = ph;
   /* ---------- objetos ---------- */
   for (const o of deco) { const [, , w, d, , lug] = OBJR(o); if (lug.includes('s')) continue;
-    cosas.push({ k: lug === 'p' ? -1e6 : kObj(o), f: () => { const z0 = zObj(o); if (T && w * d > 1) { let mn = 9; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) mn = Math.min(mn, tz(T, o.x + a, o.y + b)); if (mn < z0 - 0.01) caja(P, o.x + 0.03, o.y + 0.03, mn, w - 0.06, d - 0.06, z0 - mn, '#9E9E9E'); } dibujarObj3(P, o, t, z0); } }); if (ACTV.has(o)) cosas.push({ k: lug === 'p' ? -1e5 : kObj(o) + 0.5, f: () => objFx(P, o, zObj(o), sc) }); }
+    cosas.push({ k: lug === 'p' ? -1e6 : kObj(o), f: () => { const z0 = zObj(o); if (T && w * d > 1) { let mn = 9; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) mn = Math.min(mn, tz(T, o.x + a, o.y + b)); if (mn < z0 - 0.01) caja(P, o.x + 0.03, o.y + 0.03, mn, w - 0.06, d - 0.06, z0 - mn, '#9E9E9E'); } if (o === fan) c.globalAlpha = 0.78 + 0.17 * Math.sin(now / 230); dibujarObj3(P, o, t, z0); c.globalAlpha = 1; } }); if (ACTV.has(o)) cosas.push({ k: lug === 'p' ? -1e5 : kObj(o) + 0.5, f: () => objFx(P, o, zObj(o), sc) }); }
   /* ---------- el dueño saluda (solo en el prototipo: en la ciudad de verdad se ve únicamente a la gente conectada, 06/12) ---------- */
   if (VIVO) {} else if (j.reel) j.npcs.forEach((n, idx) => { cosas.push({ k: P.yr(n.x + 0.5, n.y + 0.5) + (n.swim ? 1.2 : 0.002), f: () => { const zz = n.swim ? 0.12 : zT(n.x, n.y), [ux, uy] = pr(n.x + 0.5, n.y + 0.5, zz), fase = Math.floor(now / 1700 + idx * 0.7) % 3;
       actorS(n.q.L, n.q.acc, ux, uy, u, now + idx * 370, { swim: n.swim, wave: fase === 0, jump: fase === 1 ? now - ((now + idx * 370) % 1700) % 600 : 0 });
@@ -1958,7 +1988,11 @@ function dibujar3D(t, now) {
       vos(px, enShow(yoP) ? py + 6 * u * sc : py - (enAgua ? 22 : 33) * u * sc); } });
   }
   extras3D(P, t, now, cosas, { actorS, zT, u, sc });
-  cosas.sort((a, b) => a.k - b.k).forEach(q => q.f());
+  let marco = null; if (fan) { // la huella de la vista previa: verde si entra, roja si no
+    const [, , w, d, , lug] = OBJR(fan), z = zObj(fan) + 0.02, Hh = P.wallH, si = !fantNo(fan), q = lug === 'p' ? [pr(fan.x, 1, Hh * 0.12), pr(fan.x + w, 1, Hh * 0.12), pr(fan.x + w, 1, Hh * 0.95), pr(fan.x, 1, Hh * 0.95)] : [pr(fan.x, fan.y, z), pr(fan.x + w, fan.y, z), pr(fan.x + w, fan.y + d, z), pr(fan.x, fan.y + d, z)];
+    cosas.push({ k: lug === 'p' ? -1.1e6 : kObj(fan) - 0.012, f: () => quad(...q, si ? 'rgba(46,204,113,.55)' : 'rgba(255,23,68,.6)') });
+    marco = () => { c.lineJoin = 'round'; for (const [g, col] of [[5, INK], [2.6, si ? '#7CFF6B' : '#FF5A7A']]) { c.strokeStyle = col; c.lineWidth = g; c.beginPath(); q.forEach((p, n) => n ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.stroke(); } }; }
+  cosas.sort((a, b) => a.k - b.k).forEach(q => q.f()); if (marco) marco();
   { const q = cercano(), n = q ? q.n : 'Saltar'; if (yoP._lbl !== n) { yoP._lbl = n; $('actLbl').textContent = n; $('act').classList.toggle('on', !!q); } }
   if (dentro && deco.some(q => q.id === 'disco' && estado['disco' + q.x + ',' + q.y])) { const C = ['rgba(255,61,127,.28)', 'rgba(47,128,237,.28)', 'rgba(255,225,77,.28)', 'rgba(39,174,96,.28)']; for (let n = 0; n < 9; n++) losa(P, (n * 3 + Math.floor(now / 400)) % G.cols, 1 + (n * 2) % (G.rows - 1), 1, 1, C[(n + Math.floor(now / 300)) % 4]); }
   /* ---------- mariposas, partículas y burbujas ---------- */
@@ -1976,15 +2010,17 @@ function usar3(o) { // usar un objeto + su animación
   if (acc === 'sentar' || acc === 'acostar') nota(260, 0.06);
   actua(yoP, o); if (NET.usa && !SINACC.has(acc)) NET.usa(o);
 }
+function casillaEn(sx, sy) { // [columna, fila, ¿es la pared?] que se ve en ese punto de la pantalla
+  const P = GEO3; if (!P) return null; if (!dentro) return pickTile(P, terrDe(actual.j), sx, sy) || [-1, -1]; const G = P.G, [wx, wy] = P.inv(sx, sy); if (wy >= 1) return [Math.floor(wx), Math.floor(wy)];
+  const X = (sx - P.ox) / P.S, dy = 1 - P.cy, dx = (X + dy * P.sa) / P.ca, z = (P.oy + (dx * P.sa + dy * P.ca) * P.S * P.k - sy) / (P.S * P.kz), col = Math.floor(P.cx + dx); return z > 0 && z < P.wallH && col >= 0 && col < G.cols ? [col, 0, true] : null; }
+function fantAgarra(sx, sy) { // ¿el dedo cayó sobre la vista previa? devuelve cuánto hay entre el dedo y el centro de su primera casilla
+  const b = fant && fant._bb, P = GEO3; if (!editando || !b || !P || sx < b[0] - 10 || sx > b[2] + 10 || sy < b[1] - 10 || sy > b[3] + 10) return null; if (dentro && OBJ[fant.id][5] === 'p') return [0, 0];
+  const T = dentro ? null : terrDe(actual.j), z = T ? Math.max(ZA, tz(T, fant.x, fant.y)) : 0, [cx, cy] = P.pr(fant.x + 0.5, fant.y + 0.5, z); return [cx - sx, cy - sy]; }
+function fantArrastra(sx, sy, d) { const q = casillaEn(sx + d[0], sy + d[1]); if (!q || q[0] < 0 || !!q[2] !== (dentro && OBJ[fant.id][5] === 'p')) return; if (q[0] !== fant.x || q[1] !== fant.y) { const x = fant.x, y = fant.y; fantMover(q[0], q[1]); if (x !== fant.x || y !== fant.y) nota(420, 0.03); } }
 function tocar3D(sx, sy) {
   const P = GEO3; if (!P) return; const G = P.G, deco = decoActual(), T = dentro ? null : terrDe(actual.j);
-  let tx, ty;
-  if (dentro) { const [wx, wy] = P.inv(sx, sy); tx = Math.floor(wx); ty = Math.floor(wy);
-    if (wy < 1) { // la pared del fondo
-      const X = (sx - P.ox) / P.S, dy = 1 - P.cy, dx = (X + dy * P.sa) / P.ca, z = (P.oy + (dx * P.sa + dy * P.ca) * P.S * P.k - sy) / (P.S * P.kz), col = Math.floor(P.cx + dx);
-      if (z > 0 && z < P.wallH && col >= 0 && col < G.cols) { if (editando) return editarEn(col, 0); const o = deco.find(q => q.y === 0 && q.x === col); if (o) usar3(o); }
-      return; }
-  } else { const p = pickTile(P, T, sx, sy); [tx, ty] = p || [-1, -1]; }
+  const cas = casillaEn(sx, sy); if (!cas) return; const [tx, ty, pared] = cas;
+  if (pared) { if (editando) return editarEn(tx, 0); const o = deco.find(q => q.y === 0 && q.x === tx); if (o) usar3(o); return; }
   const enPiso = tx >= 0 && ty >= P.y0 && tx < G.cols && ty < G.rows;
   if (editando) { if (enPiso) editarEn(tx, ty); return; }
   if (tocarMascota(sx, sy)) return;
