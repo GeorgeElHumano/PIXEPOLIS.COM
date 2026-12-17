@@ -259,13 +259,31 @@ async function resumenCiudad(db, forzar) {
     return { gente, sent };
   } catch (e) { try { console.log('resumenCiudad', e && e.message); } catch {} return null; }
 }
+/* Mascotas (17/12/2026): presentación (una sola vez a quien todavía no tiene) y cuidados (comer, jugar, pasear).
+   Criterio: de 10 a 21 h de Paraguay, como mucho uno por día, y después de 3 seguidos sin que vuelva no se insiste más hasta que entre. De a pocos por pasada, para no pasarse del límite de Cloudflare. */
+const PET_AV = { com: n => [`${n}: ¡hora de comer! 🍖`, 'Tengo la panza vacía. ¿Pasás a darme algo rico?'], jug: n => [`${n} quiere jugar ⚽`, 'Ya tengo la pelota lista. ¿Venís un ratito?'], pas: n => [`${n} te extraña 🐾`, '¡Te extraño! Volvé y sacame de paseo por los lotes.'] };
+async function avisosMascota(db) {
+  try {
+    const t = Date.now(), hora = new Date(t - 3 * 3600e3).getUTCHours(); if (hora < 10 || hora >= 21) return;
+    if (!(await once(db, 'px:mascota', 60e3))) return;
+    await db.prepare('CREATE TABLE IF NOT EXISTS mascota_hola(handle TEXT PRIMARY KEY, t INTEGER NOT NULL)').run();
+    await db.prepare('SELECT 1 FROM mascota_cuidado LIMIT 1').first(); // si el servidor de la ciudad todavía no se actualizó, se corta acá y se reintenta después
+    const sin = (await db.prepare('SELECT DISTINCT s.handle h FROM pxsub s JOIN reclamos r ON r.handle = s.handle WHERE r.t < ?1 AND NOT EXISTS (SELECT 1 FROM mascotas m WHERE m.handle = s.handle) AND NOT EXISTS (SELECT 1 FROM mascota_hola o WHERE o.handle = s.handle) LIMIT 5').bind(t - 3600e3).all()).results || [];
+    for (const { h } of sin) if ((await db.prepare('INSERT OR IGNORE INTO mascota_hola(handle, t) VALUES(?,?)').bind(h, t).run()).meta.changes) await avisarA(db, h, 'mascota', '¡Hola! Soy tu nueva mascota 🐾', '¡Conoceme! Elegime, poneme un nombre y salgamos a pasear por Pixépolis.', { url: '/ciudad/?mascota=1' });
+    const V = (k, hs) => `(c.${k} - (?1 - c.${k}t) * 100.0 / ${hs * 3600e3})`; // cuánto le queda ahora de cada barra
+    const mal = (await db.prepare(`SELECT c.handle h, m.m, ${V('com', 24)} com, ${V('jug', 36)} jug, ${V('pas', 48)} pas FROM mascota_cuidado c JOIN mascotas m ON m.handle = c.handle WHERE c.avisos < 3 AND c.avisot < ?2 AND MAX(c.comt, c.jugt, c.past) < ?3 AND EXISTS (SELECT 1 FROM pxsub s WHERE s.handle = c.handle) AND MIN(${V('com', 24)}, ${V('jug', 36)}, ${V('pas', 48)}) < 20 AND m.m NOT LIKE '%"off":1%' LIMIT 5`).bind(t, t - 22 * 3600e3, t - 6 * 3600e3).all()).results || [];
+    for (const r of mal) { if (!(await db.prepare('UPDATE mascota_cuidado SET avisot = ?2, avisos = avisos + 1 WHERE handle = ?1 AND avisot < ?3').bind(r.h, t, t - 22 * 3600e3).run()).meta.changes) continue;
+      const bajos = ['com', 'jug', 'pas'].filter(k => r[k] < 20); let m = {}; try { m = JSON.parse(r.m); } catch (e) {} // si le faltan varias cosas, va rotando el mensaje según el día
+      const [a, b] = PET_AV[bajos[Math.floor(t / 864e5) % bajos.length]](m.n || { gato: 'Tu gatito', perro: 'Tu perrito', loro: 'Tu lorito' }[m.t] || 'Tu mascota'); await avisarA(db, r.h, 'mascota', a, b, { url: '/ciudad/?mascota=1' }); }
+  } catch (e) { try { console.log('avisosMascota', e && e.message); } catch {} }
+}
 // Avisos de seguidores (cada 100 y las metas) y de Instagram desconectado
 async function metaCheck(db, st, env) {
   try {
     if (env.IG_TOKEN && IGERR) await alert(db, 'problema', 'Instagram no responde', 'No pudimos leer los seguidores: ' + IGERR.slice(0, 120), { key: 'igerr', every: 6 * 3600e3, url: '/admin/' });
     // Avisos a usuarios: salió el Reel nuevo (cuando la web pasa a un día nuevo) y "faltan X seguidores"
     await pxSchema(db);
-    await resumenCiudad(db);
+    await resumenCiudad(db); await avisosMascota(db);
     const kv = await db.prepare("SELECT v FROM pushkv WHERE k='px:reeldia'").first();
     if (!kv) await db.prepare("INSERT OR IGNORE INTO pushkv(k,v,t) VALUES('px:reeldia',?,?)").bind(String(st.day), Date.now()).run();
     else if (+st.day > +kv.v) {

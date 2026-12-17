@@ -6,16 +6,35 @@ export const EMOS = 6;            // los emotes son solo emojis: viaja el númer
 // bailes (06/12): 16, los 4 primeros gratis; precio en Pixel Coins de cada uno (0 = gratis)
 export const BAILES = [0, 0, 0, 0, 200, 200, 200, 200, 200, 200, 300, 300, 300, 300, 500, 500];
 // mascotas (17/12): tenerlas y cambiarles el color es gratis; los accesorios cuestan Pixel Coins y quedan para siempre (mismos ids y precios que PETIT en la ciudad)
-export const PETS_OK = { gato: 6, perro: 6, loro: 6 }; // tipo: cuántos colores tiene
+export const PETS_OK = { gato: 8, perro: 8, loro: 8 }; // tipo: cuántos colores tiene (3 gratis); cada una tiene 25 trajes (8 gratis)
+export const PET_TRAJES = 25, PET_TR_GR = 8, PET_COL_GR = 3, PET_COL_P = 60, petTrP = i => i < 8 ? 0 : i < 14 ? 100 : i < 20 ? 150 : 250;
 export const PET_ITEMS = { fiesta: ['cabeza', 50], flor: ['cabeza', 50], gorra: ['cabeza', 80], mago: ['cabeza', 120], aureola: ['cabeza', 150], corona: ['cabeza', 200], lentes: ['cara', 80], corazones: ['cara', 100],
   collar: ['cuello', 50], mono: ['cuello', 50], bandana: ['cuello', 60], bufanda: ['cuello', 80], capa: ['espalda', 120], alas: ['espalda', 200], cohete: ['espalda', 300] };
-// null = sin mascota · undefined = datos inválidos (o un accesorio que no compró)
-export function mascotaOk(m, mios) {
-  if (m === null) return null;
-  if (!m || typeof m !== 'object' || !Object.hasOwn(PETS_OK, m.t) || !Number.isInteger(m.c) || m.c < 0 || m.c >= PETS_OK[m.t]) return undefined;
-  const g = {}; for (const [lug, id] of Object.entries(m.g || {})) { if (!id) continue; if (!Object.hasOwn(PET_ITEMS, id) || PET_ITEMS[id][0] !== lug || !mios.includes(id)) return undefined; g[lug] = id; }
-  return { t: m.t, c: m.c, g };
+// precio de algo de mascotas: accesorio ('corona'), color ('col:gato:5') o traje ('tr:gato:12'); null = no existe o es gratis
+export function petPrecio(id) {
+  if (typeof id !== 'string') return null; if (Object.hasOwn(PET_ITEMS, id)) return PET_ITEMS[id][1];
+  const q = /^(tr|col):(gato|perro|loro):(\d{1,2})$/.exec(id); if (!q || String(+q[3]) !== q[3]) return null; const n = +q[3];
+  return q[1] === 'tr' ? (n >= PET_TR_GR && n < PET_TRAJES ? petTrP(n) : null) : n >= PET_COL_GR && n < PETS_OK[q[2]] ? PET_COL_P : null;
 }
+// undefined = datos inválidos (o algo que no compró). El nombre no se toca por acá: va por /mascota/nombre, con filtro
+export function mascotaOk(m, mios, antes) {
+  if (!m || typeof m !== 'object' || typeof m.t !== 'string' || !Object.hasOwn(PETS_OK, m.t) || !Number.isInteger(m.c) || m.c < 0 || m.c >= PETS_OK[m.t]) return undefined;
+  if (m.c >= PET_COL_GR && !mios.includes(`col:${m.t}:${m.c}`)) return undefined;
+  const g = {}; for (const [lug, id] of Object.entries(m.g || {})) { if (!id) continue; if (!Object.hasOwn(PET_ITEMS, id) || PET_ITEMS[id][0] !== lug || !mios.includes(id)) return undefined; g[lug] = id; }
+  const o = { t: m.t, c: m.c, g };
+  if (m.tr != null) { if (!Number.isInteger(m.tr) || m.tr < 0 || m.tr >= PET_TRAJES || (m.tr >= PET_TR_GR && !mios.includes(`tr:${m.t}:${m.tr}`))) return undefined; o.tr = m.tr; }
+  if (m.off) o.off = 1; if (antes && antes.n) o.n = antes.n; return o;
+}
+// nombre de la mascota: las mismas reglas del chat y de los nombres de los lotes
+export function petNombre(raw) {
+  const s = String(raw || '').replace(/\s+/g, ' ').trim(); if (s.length < 2) return { r: 'corto' }; if (s.length > 14) return { r: 'largo' };
+  if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]+$/.test(s) || (s.match(/[0-9]/g) || []).length > 3) return { r: 'raro' };
+  const q = chatOk(s); if (!q.s) return { r: q.r }; if (!nombreOk(s.length < 3 ? s + ' aa' : s + ' ae')) return { r: 'feo' };
+  return { n: s.split(' ').map(w => w[0].toUpperCase() + w.slice(1)).join(' ') };
+}
+// cuidados (tipo tamagotchi): cada barra baja sola con el tiempo, nunca se enferma ni se muere, y cuidarla es siempre gratis
+export const PET_HORAS = { com: 24, jug: 36, pas: 48 }, PET_SUMA = { com: 50, jug: 40, pas: 35 };
+export const petAhora = (v, t, k, ahora) => Math.max(0, Math.min(100, v - (ahora - t) / (PET_HORAS[k] * 3600e3) * 100));
 export const STICKERS = 8;        // el libro de visitas se firma con un sticker: viaja el número, nunca texto
 export const REGALITOS = 3;       // flor, globo, osito: no valen coins
 export const MAX_EN_LOTE = 20;    // pixelitos a la vez en un lote

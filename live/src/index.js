@@ -20,11 +20,12 @@
    POST /adorno          {t,id}   comprar un adorno de pago con Pixel Coins
    POST /baile           {t,id}   comprar un baile (id 4..15) con Pixel Coins
    POST /mascota         {t,m}    elegir y vestir la mascota ({t,c,g} o null) · POST /mascota/comprar {t,id} comprar un accesorio con Pixel Coins
+   GET  /mascota?t=TOKEN          cómo está (comida, juego, paseo) · POST /mascota/cuidar {t,k:'com'|'jug'} · POST /mascota/nombre {t,n} (con el filtro del chat). Pasear = entrar al lote de otro, a un día o a la plaza
    GET  /avisos?t=TOKEN           novedades de tu lote desde la última vez que miraste (visitas, stickers, regalitos, ❤️)
    POST /avisos/visto {t}         marcar las novedades como vistas
    GET /online?donde=…            avisar dónde estoy y ver quién está en línea y dónde · POST /online/salir al cerrar
    (cada GET /ciudad anota una entrada en ciudad_entradas: el panel /admin → 🏙️ Ciudad muestra cuánta gente entra) */
-import { AF, AD, EMOS, BAILES, STICKERS, REGALITOS, MAX_EN_LOTE, MAX_EN_PLAZA, PTS, nivelDe, TOPE_DIA, MIS, diaPy, esHandle, nombreOk, decoOk, terrOk, precioDe, chatOk, CHAT_MAX, PET_ITEMS, mascotaOk } from './reglas.js';
+import { AF, AD, EMOS, BAILES, STICKERS, REGALITOS, MAX_EN_LOTE, MAX_EN_PLAZA, PTS, nivelDe, TOPE_DIA, MIS, diaPy, esHandle, nombreOk, decoOk, terrOk, precioDe, chatOk, CHAT_MAX, petPrecio, petNombre, petAhora, PET_SUMA, mascotaOk } from './reglas.js';
 import FRASES from './frases.json'; // chat de frases: por cada frase, cuántas opciones tiene su hueco (0 = sin hueco)
 
 const SCHEMA = [
@@ -37,6 +38,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS bailes(handle TEXT NOT NULL, id INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(handle, id))`, // bailes comprados
   `CREATE TABLE IF NOT EXISTS mascotas(handle TEXT PRIMARY KEY, m TEXT NOT NULL, upd INTEGER)`, // la mascota que lleva puesta cada uno: {t,c,g}
   `CREATE TABLE IF NOT EXISTS mascota_items(handle TEXT NOT NULL, id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(handle, id))`, // accesorios comprados
+  `CREATE TABLE IF NOT EXISTS mascota_cuidado(handle TEXT PRIMARY KEY, com REAL NOT NULL, comt INTEGER NOT NULL, jug REAL NOT NULL, jugt INTEGER NOT NULL, pas REAL NOT NULL, past INTEGER NOT NULL, dias INTEGER NOT NULL DEFAULT 0, ult TEXT, avisot INTEGER NOT NULL DEFAULT 0, avisos INTEGER NOT NULL DEFAULT 0)`, // cómo está cada mascota; avisos = notificaciones seguidas sin que volviera
   `CREATE TABLE IF NOT EXISTS presencia(handle TEXT PRIMARY KEY, donde TEXT NOT NULL, t INTEGER NOT NULL)`, // quién está en línea y dónde (cada teléfono avisa cada 30 s)
   `CREATE TABLE IF NOT EXISTS ciudad_entradas(handle TEXT NOT NULL, dia TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, primera INTEGER NOT NULL, ultima INTEGER NOT NULL, PRIMARY KEY(handle, dia))`, // quién entró a la ciudad cada día (para el panel)
   // chat libre (06/12/2026): lo que se escribe queda 7 días para poder revisar reportes; reglas aceptadas; reportes; silencios
@@ -110,12 +112,23 @@ async function reportar(db, de, contra, sala, motivo) {
 const invDe = async (db, h) => Object.fromEntries((await db.prepare('SELECT id, n FROM lote_inv WHERE handle=?').bind(h).all()).results.map(r => [r.id, r.n]));
 const petItems = async (db, h) => (await db.prepare('SELECT id FROM mascota_items WHERE handle=?').bind(h).all()).results.map(r => r.id);
 const petDe = async (db, h) => { try { const r = await db.prepare('SELECT m FROM mascotas WHERE handle=?').bind(h).first(); return r ? JSON.parse(r.m) : null; } catch (e) { return null; } };
+// cuidados: cómo está ahora la mascota (null si no tiene)
+async function cuidadoDe(db, h, ahora = Date.now()) {
+  const c = await db.prepare('SELECT * FROM mascota_cuidado WHERE handle=?').bind(h).first(); if (!c) return null;
+  return { com: Math.round(petAhora(c.com, c.comt, 'com', ahora)), jug: Math.round(petAhora(c.jug, c.jugt, 'jug', ahora)), pas: Math.round(petAhora(c.pas, c.past, 'pas', ahora)), dias: c.dias };
+}
+async function cuidar(db, h, k) { // k: com, jug o pas (nunca viene un nombre de columna de afuera)
+  if (!Object.hasOwn(PET_SUMA, k)) return null; const t = Date.now(), dia = diaPy(t), c = await db.prepare('SELECT * FROM mascota_cuidado WHERE handle=?').bind(h).first(); if (!c) return null;
+  const v = petAhora(c[k], c[k + 't'], k, t); if (k === 'pas' && c.ult && t - c.past < 60e3) return null; // entrar y salir del mismo lote no suma sin parar
+  await db.prepare(`UPDATE mascota_cuidado SET ${k} = ?2, ${k}t = ?3, dias = dias + (CASE WHEN ult IS NULL OR ult <> ?4 THEN 1 ELSE 0 END), ult = ?4, avisos = 0 WHERE handle = ?1`).bind(h, Math.min(100, v + PET_SUMA[k]), t, dia).run();
+  return cuidadoDe(db, h, t);
+}
 // lo que es solo tuyo: Pixel Coins, ropa comprada y adornos comprados
 async function cuentaDe(db, h) {
   const b = await db.prepare('SELECT coins FROM billetera WHERE handle=?').bind(h).first(), a = (await db.prepare('SELECT pieza FROM armario WHERE handle=?').bind(h).all()).results.map(r => r.pieza);
   let regalo = ''; try { regalo = JSON.parse((await db.prepare('SELECT look FROM reclamos WHERE handle=?').bind(h).first()).look).regalo || ''; } catch (e) {}
   const bs = (await db.prepare('SELECT id FROM bailes WHERE handle=?').bind(h).all().catch(() => ({ results: [] }))).results.map(r => r.id);
-  return { coins: b ? b.coins : 0, armario: a, regalo, inv: await invDe(db, h), bailes: bs, masc: await petDe(db, h), mascIt: await petItems(db, h) };
+  return { coins: b ? b.coins : 0, armario: a, regalo, inv: await invDe(db, h), bailes: bs, masc: await petDe(db, h), mascIt: await petItems(db, h), cuid: await cuidadoDe(db, h) };
 }
 const reclamado = async (db, h) => !!(await db.prepare('SELECT 1 FROM reclamos WHERE handle=?').bind(h).first());
 
@@ -182,6 +195,7 @@ export default {
         const publico = p[1] === 'plaza' || esDia;
         if (!publico && !(await reclamado(db, p[1]))) return json({ error: 'lote' }, 404);
         if (!publico && h !== p[1]) { await avance(db, h, 'visita', p[1]); await db.prepare('INSERT OR IGNORE INTO libro(handle, de, dia, t) VALUES(?,?,?,?)').bind(p[1], h, diaPy(), Date.now()).run(); } // la visita queda anotada en el libro
+        if (h !== p[1]) { const pm = await petDe(db, h); if (pm && !pm.off) await cuidar(db, h, 'pas').catch(() => {}); } // salir de tu lote = pasear a la mascota
         const r = new Request(req.url, req); r.headers.set('x-px-handle', h); r.headers.set('x-px-lote', p[1]);
         return env.LOTE.get(env.LOTE.idFromName(p[1])).fetch(r);
       }
@@ -192,6 +206,7 @@ export default {
         const mios = (await db.prepare('SELECT handle FROM lote_likes WHERE de=?').bind(h).all()).results.map(r => r.handle);
         return json({ yo: h, misLikes: mios, cuenta: await cuentaDe(db, h), ...(await ciudad(env, db)) });
       }
+      if (p[0] === 'mascota' && !p[1] && req.method === 'GET') { const h = await yo(); if (!h) return json({ error: 'sesion' }, 401); return json({ m: await petDe(db, h), cuid: await cuidadoDe(db, h) }); }
       if (p[0] === 'lote' && req.method === 'GET' && esHandle(p[1])) {
         const l = await db.prepare('SELECT nombre, afuera, adentro, arriba, candado, terr FROM lotes WHERE handle=?').bind(p[1]).first(), n = await db.prepare('SELECT COUNT(*) n FROM lote_likes WHERE handle=?').bind(p[1]).first();
         const pts = await puntos(db, p[1]);
@@ -288,18 +303,21 @@ export default {
       if (p[0] === 'mascota' && req.method === 'POST') { // elegir o vestir la mascota · /mascota/comprar {id}: comprar un accesorio
         if (!(await reclamado(db, h))) return json({ error: 'reclamo' }, 403);
         if (p[1] === 'comprar') {
-          const it = typeof body.id === 'string' && Object.hasOwn(PET_ITEMS, body.id) ? PET_ITEMS[body.id] : null; if (!it) return json({ error: 'accesorio' }, 400);
-          const precio = it[1], t = Date.now();
+          const precio = petPrecio(body.id), t = Date.now(); if (!precio) return json({ error: 'accesorio' }, 400);
           if (!(await db.prepare('INSERT OR IGNORE INTO mascota_items(handle, id, t) VALUES(?,?,?)').bind(h, body.id, t).run()).meta.changes) return json({ error: 'ya' }, 409); // primero se reserva: dos toques seguidos no cobran dos veces
           const r = await db.prepare('UPDATE billetera SET coins = coins - ?1, upd = ?2 WHERE handle = ?3 AND coins >= ?1').bind(precio, t, h).run();
           if (!r.meta.changes) { await db.prepare('DELETE FROM mascota_items WHERE handle=? AND id=?').bind(h, body.id).run(); return json({ error: 'coins' }, 402); }
           await db.prepare('INSERT INTO movimientos(handle, tipo, coins, detalle, t) VALUES(?,?,?,?,?)').bind(h, 'mascota', -precio, body.id, t).run();
           return json({ ok: true, precio, ...(await cuentaDe(db, h)) });
         }
+        if (p[1] === 'cuidar') { if (body.k !== 'com' && body.k !== 'jug') return json({ error: 'cuidado' }, 400); const c = await cuidar(db, h, body.k); return c ? json({ ok: true, cuid: c }) : json({ error: 'mascota' }, 400); }
+        const antes = await petDe(db, h);
+        if (p[1] === 'nombre') { if (!antes) return json({ error: 'mascota' }, 400); if (await silencioDe(db, h)) return json({ error: 'silencio' }, 403); const q = petNombre(body.n); if (!q.n) return json({ error: 'nombre', r: q.r }, 400);
+          const m = { ...antes, n: q.n }; await db.prepare('UPDATE mascotas SET m=?, upd=? WHERE handle=?').bind(JSON.stringify(m), Date.now(), h).run(); return json({ ok: true, m }); }
         if (p[1]) return json({ error: 'ruta' }, 404);
-        const m = mascotaOk(body.m === undefined ? undefined : body.m, await petItems(db, h)); if (m === undefined) return json({ error: 'mascota' }, 400);
-        if (m) await db.prepare('INSERT INTO mascotas(handle, m, upd) VALUES(?1,?2,?3) ON CONFLICT(handle) DO UPDATE SET m=?2, upd=?3').bind(h, JSON.stringify(m), Date.now()).run();
-        else await db.prepare('DELETE FROM mascotas WHERE handle=?').bind(h).run();
+        const m = mascotaOk(body.m, await petItems(db, h), antes), t = Date.now(); if (m === undefined) return json({ error: 'mascota' }, 400);
+        await db.batch([db.prepare('INSERT INTO mascotas(handle, m, upd) VALUES(?1,?2,?3) ON CONFLICT(handle) DO UPDATE SET m=?2, upd=?3').bind(h, JSON.stringify(m), t),
+          db.prepare('INSERT OR IGNORE INTO mascota_cuidado(handle, com, comt, jug, jugt, pas, past) VALUES(?1,70,?2,70,?2,70,?2)').bind(h, t)]);
         return json({ ok: true, m });
       }
       if (p[0] === 'adorno' && req.method === 'POST') { // comprar un adorno con Pixel Coins: queda en tu baúl para siempre

@@ -17,7 +17,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || '/';
   e.waitUntil((async () => {
-    if (url.startsWith('/')) { const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); for (const c of list) { try { await c.focus(); return; } catch (x) {} } }
+    if (url.startsWith('/')) { const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); for (const c of list) { try { await c.focus(); if (url.includes('mascota')) await c.navigate(url); return; } catch (x) {} } }
     await self.clients.openWindow(url);
   })());
 });

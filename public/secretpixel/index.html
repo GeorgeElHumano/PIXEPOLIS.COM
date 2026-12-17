@@ -50,7 +50,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #tabs button.on { background:var(--ink); color:#fff; }
 #fade { position:fixed; inset:0; background:#14121F; opacity:0; pointer-events:none; transition:opacity .25s; z-index:5; }
 #fade.on { opacity:1; }
-#nomIn { width:100%; font:600 16px Inter, sans-serif; padding:12px; border:3px solid var(--ink); border-radius:10px; }
+#nomIn, #petN { width:100%; font:600 16px Inter, sans-serif; padding:12px; border:3px solid var(--ink); border-radius:10px; }
 .err { color:#C62828; font:600 13px Inter, sans-serif; min-height:18px; margin:6px 0; }
 #mbox [data-x] { width:100%; margin-top:4px; }
 #items { display:flex; gap:8px; overflow-x:auto; padding:2px 12px 4px; scroll-snap-type:x proximity; }
@@ -116,6 +116,19 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 .pets button b { font-size:12px; line-height:1.15; } .pets button small { font:700 11px Inter, sans-serif; color:#444; }
 .pets button.on { background:var(--yel); } .pets button.lock { background:#EEE; } .pets button.pr { background:#FFD1E3; }
 #mbox #petCv { box-sizing:content-box; width:180px; height:170px; display:block; margin:0 auto; padding:0; }
+#mbox .tabs2.pt button { font-size:11.5px; }
+#petCv2 { position:relative; width:fit-content; margin:0 auto; }
+#petBola { position:absolute; width:52px; height:52px; padding:0; border-radius:50%; font-size:30px; line-height:1; background:#fff; z-index:2; }
+.barP { display:grid; grid-template-columns:26px 1fr 38px; gap:8px; align-items:center; margin:8px 0; font:700 13px Inter, sans-serif; }
+.barP > span:first-child { font-size:20px; }
+.barP div { height:18px; border:3px solid var(--ink); border-radius:9px; background:#fff; overflow:hidden; }
+.barP i { display:block; height:100%; transition:width .4s; }
+.barP b { text-align:right; }
+.cuB { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:12px 0; }
+.cuB button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; font-size:12px; } .cuB span { font-size:26px; }
+.pets.tr button { min-height:108px; }
+#mbox .sw button.lock { opacity:.55; } #mbox .sw button.pr { outline:3px dashed var(--pink); outline-offset:2px; opacity:1; }
+#petF, #petNm, #petAv { margin-top:10px; } #petF .big { margin:8px 0 12px; } #petNm { background:#fff; }
 #petNo { background:#fff; margin:14px 0 8px; }
 @media (max-height:760px) { #bMasc { right:94px; top:calc(186px + env(safe-area-inset-top)); } }
 #bTienda b { font:9px/1.2 'Press Start 2P', monospace; color:var(--ink); }
@@ -3189,9 +3202,9 @@ $('bRopa').onclick = () => armarioMio();
    Tener mascota y cambiarle el color es gratis; los accesorios se compran con Pixel Coins y le sirven a cualquiera de tus mascotas.
    Para sumar una mascota: PETS acá + PETS_OK en live/src/reglas.js. Para sumar un accesorio: PETIT y PETITD acá + PET_ITEMS en reglas.js (mismo id y precio). */
 const PETS = { // [nombre, emoji, sonido, colores [principal, oscuro, claro]]
-  gato: ['Gatito', '🐱', '¡miau!', [['#F5A142', '#D9731F', '#FFE3BD'], ['#9AA5B1', '#66727F', '#E6EAEE'], ['#3A3645', '#22202B', '#6A6478'], ['#FFFFFF', '#F2B36B', '#FFF1DC'], ['#E9C896', '#8A5A3A', '#FFF4DF'], ['#B9784A', '#7A4526', '#F3D6B8']]],
-  perro: ['Perrito', '🐶', '¡guau!', [['#C98A4B', '#7A4A22', '#FFF0DA'], ['#F2C879', '#C98F3A', '#FFF8E6'], ['#FFFFFF', '#2B2836', '#F4F4F4'], ['#8D99A6', '#55606C', '#EEF2F5'], ['#4A4453', '#26222E', '#D9A66B'], ['#8A5436', '#54301C', '#F0D2B6']]],
-  loro: ['Lorito', '🦜', '¡hola!', [['#3FBF5F', '#1F8A45', '#FFE14D'], ['#EF4444', '#1D6FE0', '#FFD23F'], ['#2F9BFF', '#1B5FC4', '#FFE14D'], ['#FFD23F', '#F08A1A', '#FFFFFF'], ['#FF7EB6', '#D6438A', '#FFE3F0'], ['#F4F7FA', '#B8C6D4', '#FFE14D']]],
+  gato: ['Gatito', '🐱', '¡miau!', [['#F5A142', '#D9731F', '#FFE3BD'], ['#9AA5B1', '#66727F', '#E6EAEE'], ['#3A3645', '#22202B', '#6A6478'], ['#FFFFFF', '#F2B36B', '#FFF1DC'], ['#E9C896', '#8A5A3A', '#FFF4DF'], ['#B9784A', '#7A4526', '#F3D6B8'], ['#8FD3E8', '#4FA3C7', '#E9FAFF'], ['#FF9CC8', '#E0609A', '#FFEAF4']]],
+  perro: ['Perrito', '🐶', '¡guau!', [['#C98A4B', '#7A4A22', '#FFF0DA'], ['#F2C879', '#C98F3A', '#FFF8E6'], ['#FFFFFF', '#2B2836', '#F4F4F4'], ['#8D99A6', '#55606C', '#EEF2F5'], ['#4A4453', '#26222E', '#D9A66B'], ['#8A5436', '#54301C', '#F0D2B6'], ['#D9654A', '#9A3A26', '#FFE9D6'], ['#8FB5E8', '#4F77B5', '#EDF5FF']]],
+  loro: ['Lorito', '🦜', '¡hola!', [['#3FBF5F', '#1F8A45', '#FFE14D'], ['#EF4444', '#1D6FE0', '#FFD23F'], ['#2F9BFF', '#1B5FC4', '#FFE14D'], ['#FFD23F', '#F08A1A', '#FFFFFF'], ['#FF7EB6', '#D6438A', '#FFE3F0'], ['#F4F7FA', '#B8C6D4', '#FFE14D'], ['#8E5BE8', '#5B2FB0', '#FF9F1C'], ['#25C7B7', '#0E8A80', '#FF7EB6']]],
 };
 const PETLUG = { cabeza: 'Cabeza', cara: 'Cara', cuello: 'Cuello', espalda: 'Espalda' };
 const PETIT = { // id: [nombre, lugar, precio]
@@ -3217,13 +3230,139 @@ const PETITD = { // dibujo de cada accesorio sobre la grilla de la mascota (cuer
   alas(R, f) { const d = f % 2 ? -2 : 0; for (const m of [0, 1]) { const X = (x, w) => m ? 23 - x - w : x; R(X(-5, 9), 5 + d, 9, 7, INK); R(X(-4, 8), 11 + d, 8, 5, INK); R(X(-2, 6), 15 + d, 6, 4, INK); R(X(-4, 8), 6 + d, 8, 5, '#FFFFFF'); R(X(-3, 7), 11 + d, 7, 4, '#D6ECFF'); R(X(-1, 5), 15 + d, 5, 3, '#A9D3F5'); } },
   cohete(R, f) { for (const x of [0, 18]) { R(x, 8, 5, 10, INK); R(x + 1, 8, 3, 9, '#B0BEC5'); R(x + 1, 6, 3, 2, '#E53935'); R(x + 1, 18, 3, f % 2 ? 5 : 3, '#FF9F1C'); R(x + 2, 18, 1, f % 2 ? 3 : 2, '#FFE14D'); } },
 };
+const PETTR = { // trajes de cada mascota: [nombre, cuerpo [estilo, color, color 2], partes [[id, color, color 2]…]]. Los primeros 8 son gratis; no cambiar el orden (el número es lo que se guarda)
+  gato: [
+    ['Marinero',['rayas','#FFFFFF','#1E66D0'],[['marinero','#FFFFFF','#1E66D0']]],
+    ['Rayitas',['rayas','#E53935','#FFFFFF'],[]],
+    ['Jardinero',['mono','#2F6FD0','#FFE14D'],[['paja','#E8C35A','#E53935']]],
+    ['Pijama de lunas',['lunares','#5C6BC0','#FFE14D'],[['dormir','#5C6BC0','#FFFFFF']]],
+    ['Cumpleañero',['lunares','#FF7EB6','#FFFFFF'],[['fiesta','#35E0FF','#FF3D7F']]],
+    ['Piloto de lluvia',['botones','#FFD23F','#8D6E00'],[['lluvia','#FFD23F','#E0A100']]],
+    ['Deportista',['rayas','#27AE60','#FFFFFF'],[['vincha','#FFFFFF','#E53935']]],
+    ['Invierno',['lisa','#C62828','#FFFFFF'],[['bufanda','#FFFFFF','#E53935'],['lana','#C62828','#FFFFFF']]],
+    ['Chef',['botones','#FFFFFF','#14121F'],[['chef','#FFFFFF','#E53935'],['bandana','#E53935','#FFFFFF']]],
+    ['Detective',['botones','#A1887F','#5D4037'],[['detective','#8D6E63','#5D4037'],['monoculo','#FFC300','']]],
+    ['Rockero',['lisa','#212121','#9E9E9E'],[['cresta','#FF3D7F','#FFE14D'],['collar','#9E9E9E','#E0E0E0']]],
+    ['Abejita',['mam-rayas','#FFC300','#212121'],[['alas','#E3F2FD','#B8DDF5'],['antenas','#212121','#FFE14D']]],
+    ['Pirata',['rayas','#212121','#FFFFFF'],[['pirata','#212121','#FFFFFF'],['parche','#212121','']]],
+    ['Ninja',['mam-lisa','#263238','#37474F'],[['cintaNinja','#E53935','#B0BEC5']]],
+    ['Vampiro',['smoking','#212121','#C62828'],[['capa','#8E0000','#5A0000'],['mono','#E53935','#8E0000']]],
+    ['Diablito',['mam-lisa','#E53935','#B71C1C'],[['cuernos','#8E0000','#FF8A80'],['alas','#B71C1C','#7F0000']]],
+    ['Mago',['estrellas','#5B3FD1','#FFE14D'],[['capa','#4527A0','#311B92'],['mago','#5B3FD1','#FFE14D']]],
+    ['Samurái',['placas','#B71C1C','#FFC300'],[['samurai','#37474F','#FFC300']]],
+    ['Superhéroe',['estrella1','#2F80ED','#FFE14D'],[['capa','#E53935','#B71C1C'],['antifaz','#E53935','']]],
+    ['Tiburón',['mam-panza','#607D8B','#ECEFF1'],[['aleta','#607D8B','#455A64']]],
+    ['Faraón',['rayas','#FFC300','#1E66D0'],[['faraon','#FFC300','#1E66D0']]],
+    ['Unicornio',['mam-panza','#FFFFFF','#FFD6EA'],[['unicornio','#FFC300','#FF7EB6'],['alas','#FFD6EA','#E1BEE7']]],
+    ['Astronauta',['mam-lisa','#ECEFF1','#B0BEC5'],[['cohete','#B0BEC5','#E53935'],['astro','#B0BEC5','#35A7FF']]],
+    ['Rey',['smoking','#8E24AA','#FFC300'],[['capa','#C62828','#8E0000'],['corona','#FFC300','#E53935']]],
+    ['Galáctico',['estrellas','#14121F','#35E0FF'],[['alas','#7C4DFF','#35E0FF'],['antenas','#35E0FF','#FF3D7F'],['visor','#35E0FF','#FF3D7F']]],
+  ],
+  perro: [
+    ['Paseador',['lisa','#E53935','#FFFFFF'],[['bandana','#1E88E5','#FFFFFF']]],
+    ['Futbolista',['vert','#2F80ED','#FFFFFF'],[['vincha','#FFFFFF','#2F80ED']]],
+    ['Mecánico',['mono','#1565C0','#FF9F1C'],[['gorra','#1565C0','#FF9F1C']]],
+    ['Campamento',['botones','#7C8B45','#4E5A24'],[['paja','#A1887F','#5D4037'],['bandana','#FF9F1C','#FFFFFF']]],
+    ['Pijama de huesitos',['lunares','#80CBC4','#FFFFFF'],[['dormir','#4DB6AC','#FFFFFF']]],
+    ['Graduado',['lisa','#263238','#FFC300'],[['graduado','#263238','#FFC300']]],
+    ['Cartero',['botones','#1E66D0','#FFFFFF'],[['gorra','#1E66D0','#FFE14D'],['corbata','#14121F','']]],
+    ['Invierno',['rayas','#27AE60','#FFFFFF'],[['lana','#27AE60','#FFFFFF'],['bufanda','#27AE60','#FFFFFF']]],
+    ['Doctor',['botones','#FFFFFF','#90A4AE'],[['medico','#FFFFFF','#E53935'],['collar','#455A64','#CFD8DC']]],
+    ['Vaquero',['botones','#A0522D','#FFE14D'],[['vaquero','#8D5524','#FFC300'],['bandana','#E53935','#FFFFFF']]],
+    ['Policía',['botones','#1A237E','#FFC300'],[['gorraOf','#1A237E','#FFC300'],['corbata','#14121F','']]],
+    ['Bombero',['rayas','#C62828','#FFE14D'],[['casco','#E53935','#FFC300']]],
+    ['Pancho',['pancho','#E0A860','#C0392B'],[]],
+    ['Papá Noel',['botones','#D32F2F','#FFFFFF'],[['navidad','#D32F2F','#FFFFFF'],['barba','#FFFFFF','']]],
+    ['DJ',['estrellas','#14121F','#FF3D7F'],[['auris','#35E0FF','#14121F'],['lentes','#14121F','#FF3D7F']]],
+    ['Vikingo',['placas','#8D6E63','#FFC300'],[['vikingo','#90A4AE','#FFF8E1']]],
+    ['Buzo',['mam-lisa','#00838F','#FFC300'],[['cohete','#FFC300','#37474F'],['snorkel','#FFC300','#80DEEA']]],
+    ['Explorador',['botones','#C2A878','#6D4C41'],[['explorador','#D7C29A','#6D4C41'],['monoculo','#FFC300','']]],
+    ['León',['mam-panza','#E0A030','#FFF3D6'],[['melena','#A0522D','#8D4A20']]],
+    ['Piloto',['lisa','#6D4C41','#FFF3D6'],[['aviador','#6D4C41','#80DEEA'],['bufanda','#FFFFFF','#E0E0E0']]],
+    ['Superperro',['estrella1','#27AE60','#FFE14D'],[['capa','#7B1FA2','#4A148C'],['antifaz','#7B1FA2','']]],
+    ['Caballero',['placas','#90A4AE','#CFD8DC'],[['capa','#1E66D0','#0D47A1'],['yelmo','#90A4AE','#E53935']]],
+    ['Dinosaurio',['mam-panza','#43A047','#DCEDC8'],[['crestaDino','#2E7D32','#FF9F1C']]],
+    ['Robot',['robot','#B0BEC5','#35E0FF'],[['antenas','#78909C','#E53935'],['visor','#35E0FF','#14121F']]],
+    ['Rey',['smoking','#1E66D0','#FFC300'],[['capa','#4A148C','#311B92'],['corona','#FFC300','#35E0FF']]],
+  ],
+  loro: [
+    ['Tropical',['lunares','#FF7043','#FFE14D'],[['flores','#FF4FA3','#FFE14D']]],
+    ['Hawaiano',['lunares','#00ACC1','#FFFFFF'],[['collarFlores','#FF4FA3','#FFE14D']]],
+    ['Marinerito',['rayas','#FFFFFF','#1E66D0'],[['marinero','#FFFFFF','#1E66D0']]],
+    ['Verano',['vert','#FFD23F','#FF7043'],[['paja','#E8C35A','#00ACC1'],['lentes','#14121F','#8FB8FF']]],
+    ['Gimnasta',['lisa','#9B51E0','#FFFFFF'],[['vincha','#FFE14D','#9B51E0']]],
+    ['Fiestero',['lunares','#14121F','#FF3D7F'],[['fiesta','#FFE14D','#9B51E0']]],
+    ['Cocinero',['botones','#FFFFFF','#14121F'],[['chef','#FFFFFF','#27AE60']]],
+    ['Abrigadito',['rayas','#1E88E5','#FFFFFF'],[['lana','#1E88E5','#FFFFFF']]],
+    ['Elegante',['smoking','#212121','#FFFFFF'],[['galera','#212121','#E53935'],['mono','#E53935','#B71C1C']]],
+    ['Motoquero',['lisa','#212121','#9E9E9E'],[['casco','#212121','#FF9F1C'],['lentes','#14121F','#9E9E9E']]],
+    ['Pirata',['rayas','#C62828','#FFFFFF'],[['pirata','#212121','#FFFFFF'],['parche','#14121F','']]],
+    ['Aviador',['lisa','#795548','#FFF3D6'],[['aviador','#795548','#80DEEA'],['bufanda','#E53935','#FFFFFF']]],
+    ['Payaso',['vert','#FF3D7F','#35E0FF'],[['rulos','#FF9F1C','#E53935'],['nariz','#E53935','']]],
+    ['Brujito',['lisa','#4A148C','#FF9F1C'],[['mago','#311B92','#FF9F1C'],['capa','#4A148C','#311B92']]],
+    ['Mariachi',['smoking','#14121F','#FFC300'],[['mariachi','#14121F','#FFC300'],['mono','#E53935','#B71C1C']]],
+    ['Cupido',['lisa','#FFFFFF','#FFC300'],[['alas','#FFFFFF','#FFD6EA'],['flores','#FF4FA3','#FFFFFF'],['corazones','#FF3D7F','']]],
+    ['Alien',['mam-lisa','#7CFF6B','#43A047'],[['antenas','#43A047','#FF3D7F']]],
+    ['Hada',['vestido','#FF9CC8','#FFFFFF'],[['alas','#B8F4FF','#E1BEE7'],['tiara','#FFC300','#FF3D7F']]],
+    ['Ananá',['mam-rombos','#FFB300','#E07B00'],[['hojas','#43A047','#2E7D32']]],
+    ['Arcoíris',['arcoiris','#E53935','#FFE14D'],[['cresta','#2F80ED','#FF3D7F'],['alas','#FFE14D','#FF9F1C']]],
+    ['Ángel',['lisa','#FFFFFF','#CFE3F5'],[['alas','#FFFFFF','#CFE3F5'],['aureola','#FFE14D','#FFC300']]],
+    ['Carnaval',['estrellas','#00A890','#FFE14D'],[['plumas','#FF3D7F','#FFC300'],['antifaz','#FFC300','']]],
+    ['Astronauta',['mam-lisa','#ECEFF1','#B0BEC5'],[['cohete','#B0BEC5','#FF9F1C'],['astro','#B0BEC5','#FF9F1C']]],
+    ['Dragón',['mam-panza','#C62828','#FFD180'],[['alas','#8E0000','#FF9F1C'],['cuernos','#FFC300','#FFF3A0'],['crestaDino','#FF9F1C','#FFC300']]],
+    ['Fénix',['estrellas','#FF5722','#FFE14D'],[['alas','#FF9F1C','#FFE14D'],['plumas','#FF3D00','#FFE14D'],['collar','#FFC300','#FFF3A0']]],
+  ],
+};
+const PETGR = 8, PETCOLGR = 3, PETCOLP = 60, petTrP = i => i < 8 ? 0 : i < 14 ? 100 : i < 20 ? 150 : 250; // gratis: 8 trajes y 3 colores por mascota (mismos precios que live/src/reglas.js)
+const enCirc = (R, fn) => { for (let y = 4; y < 23; y++) for (let z = 2; z < 22; z++) { const d = Math.hypot(z - 11.5, y - 13.5); if (d > 8) continue; const q = fn(z, y, d); if (q) R(z, y, 1, 1, q); } };
+const cara0 = (z, y) => ((z - 11.5) / 7.6) ** 2 + ((y - 12.6) / 4.9) ** 2 < 1;
+function petCuerpo(R, [e, a, b]) { // la ropa: de la panza para abajo, o un mameluco entero que deja la cara libre
+  if (e.startsWith('mam-')) { const k = e.slice(4); return enCirc(R, (z, y) => cara0(z, y) ? 0 : k === 'rayas' ? (Math.floor(y / 2) % 2 ? a : b) : k === 'panza' ? (((z - 11.5) / 5.5) ** 2 + ((y - 21) / 3.6) ** 2 < 1 ? b : a) : k === 'rombos' ? ((z + y) % 4 === 0 || (z - y + 40) % 4 === 0 ? b : a) : y > 20 && (z === 11 || z === 12) ? b : a); }
+  if (e === 'pancho') { enCirc(R, (z, y) => cara0(z, y) ? 0 : z < 6 || z > 17 ? a : b); for (let k = 0; k < 7; k++) R(8 + k, 18 + (k % 2), 1.2, 1.2, '#FFD23F'); return R(8, 5, 7, 1, '#FFD23F'); }
+  const A = ['#E53935', '#FF9F1C', '#FFE14D', '#27AE60', '#2F80ED', '#9B51E0'];
+  enCirc(R, (z, y) => { if (y < 17) return 0; const m = Math.abs(z - 11.5);
+    if (e === 'rayas') return y % 2 ? a : b; if (e === 'vert') return Math.floor(z / 2) % 2 ? a : b; if (e === 'lunares') return (z % 4 === 1 && y % 4 === 2) || (z % 4 === 3 && y % 4 === 0) ? b : a;
+    if (e === 'mono') return y < 19 && m > 4 ? 0 : (y === 19 && m > 3 && m < 5) ? b : a; if (e === 'botones') return m < 1 && y % 2 ? b : a; if (e === 'smoking') return m < 2.6 - (y - 17) * 0.5 ? (b === '#FFC300' ? '#FFF3D6' : '#FFFFFF') : m < 3.6 - (y - 17) * 0.5 ? b : a;
+    if (e === 'estrellas') return (z * 5 + y * 3) % 11 === 0 ? b : a; if (e === 'estrella1') return (m < 2.6 && y === 18) || (m < 1.6 && y > 17 && y < 21) ? b : a; if (e === 'placas') return y % 2 === 0 ? b : (z + y) % 5 === 0 ? b : a;
+    if (e === 'robot') return m < 4 && y > 17 && y < 21 ? (y === 19 && z % 2 ? b : '#37474F') : a; if (e === 'arcoiris') return A[Math.floor((z - 2) / 3.4) % 6]; if (e === 'vestido') return y > 19 ? b : a; return y === 17 ? b : a; });
+  if (e === 'mono') { R(6.5, 15.5, 1.6, 2.5, a); R(15.5, 15.5, 1.6, 2.5, a); R(6.5, 17, 1.4, 1.4, b); R(15.6, 17, 1.4, 1.4, b); }
+  if (e === 'vestido') { R(2, 19.5, 19.5, 3, INK); R(3, 19.5, 17.5, 2, b); for (let k = 0; k < 6; k++) R(3.5 + k * 3, 20.5, 1.5, 1, a); }
+}
+const PETPZ = { // partes de los trajes: [lugar, dibujo(R, cuadro, color, color 2)]
+  bufanda: ['cuello', (R, f, a, b) => { R(3.5, 16, 16, 3, a); for (let x = 5; x < 19; x += 4) R(x, 16, 2, 3, b); R(14, 18, 4, 5, a); R(14, 20, 4, 1.5, b); }], bandana: ['cuello', (R, f, a, b) => { R(4, 16.5, 15, 2, a); R(7, 18.5, 10, 1, a); R(8, 19.5, 8, 1, a); R(10, 20.5, 4, 1, a); for (const [x, y] of [[6, 17], [10, 18], [14, 17], [11, 20]]) R(x, y, 1, 1, b); }],
+  collar: ['cuello', (R, f, a, b) => { R(4, 17, 15, 2, a); for (let x = 5; x < 19; x += 3) R(x, 17.4, 1.2, 1.2, b); }], mono: ['cuello', (R, f, a, b) => { R(6.5, 16, 4.5, 4, a); R(13, 16, 4.5, 4, a); R(10.5, 16.8, 3, 2.4, b); }], corbata: ['cuello', (R, f, a) => { R(10.5, 16.5, 3, 1.6, a); R(11, 18, 2, 3.5, a); }],
+  collarFlores: ['cuello', (R, f, a, b) => { for (let k = 0; k < 6; k++) { const x = 3.5 + k * 2.8, y = 16 + Math.sin(k / 5 * Math.PI) * 2.5; R(x, y, 2.6, 2.6, k % 2 ? a : '#FFFFFF'); R(x + 0.8, y + 0.8, 1, 1, b); } }],
+  capa: ['espalda', (R, f, a, b) => { const s = f % 2; R(0 - s, 9, 23 + 2 * s, 13, INK); R(1 - s, 9, 21 + 2 * s, 12, a); R(1 - s, 18, 21 + 2 * s, 3, b); }], cohete: ['espalda', (R, f, a, b) => { for (const x of [0, 18]) { R(x, 8, 5, 10, INK); R(x + 1, 8, 3, 9, a); R(x + 1, 6, 3, 2, b); R(x + 1, 18, 3, f % 2 ? 5 : 3, '#FF9F1C'); R(x + 2, 18, 1, 2, '#FFE14D'); } }],
+  alas: ['espalda', (R, f, a, b) => { const d = f % 2 ? -2 : 0; for (const m of [0, 1]) { const X = (x, w) => m ? 23 - x - w : x; R(X(-5, 9), 5 + d, 9, 7, INK); R(X(-4, 8), 11 + d, 8, 5, INK); R(X(-2, 6), 15 + d, 6, 4, INK); R(X(-4, 8), 6 + d, 8, 5, a); R(X(-3, 7), 11 + d, 7, 4, b); R(X(-1, 5), 15 + d, 5, 3, a); } }],
+  aleta: ['espalda', (R, f, a, b) => { for (let k = 0; k < 8; k++) { R(10 - k * 0.3, -4 + k, 3 + k, 1, INK); if (k) R(11 - k * 0.3, -4 + k, 1 + k, 1, k > 5 ? b : a); } }], melena: ['espalda', (R, f, a, b) => { for (let y = 1; y < 25; y++) { const w = Math.sqrt(Math.max(0, 144 - (y - 12.5) ** 2)); R(11.5 - w, y, 2 * w, 1, (y + f) % 3 ? a : b); } }], plumas: ['espalda', (R, f, a, b) => { for (let k = -3; k <= 3; k++) for (let j = 0; j < 12; j++) R(11 + k * (1 + j * 0.28), 6 - j, 2.2, 1.2, j > 8 ? b : k % 2 ? a : b === '#FFC300' ? '#00C2A8' : '#FF9F1C'); }],
+  crestaDino: ['espalda', (R, f, a, b) => { for (let k = 0; k < 3; k++) { const x = 6 + k * 4.2; R(x, 0 - (k === 1 ? 2 : 0), 4, 7, INK); R(x + 0.8, 1.4 - (k === 1 ? 2 : 0), 2.4, 5, k % 2 ? b : a); } }],
+  lentes: ['cara', (R, f, a, b) => { R(3, 10, 18, 1, a); R(5, 10, 6, 4, a); R(13, 10, 6, 4, a); R(6, 11, 2, 1, b); R(14, 11, 2, 1, b); }], visor: ['cara', (R, f, a, b) => { R(4, 9.5, 16, 4.6, INK); R(4.8, 10.2, 14.4, 3.2, a); R(5 + (f % 2) * 6, 11, 6, 1.4, b); }], antifaz: ['cara', (R, f, a) => { R(4, 9, 16, 1.4, a); R(4, 13, 16, 1.2, a); R(4, 9, 2.4, 5, a); R(9.6, 9, 4.8, 4.4, a); R(17.6, 9, 2.4, 5, a); }], parche: ['cara', (R, f, a) => { R(4, 8.6, 15, 1, a); R(13.5, 9.6, 5, 4.6, a); }],
+  monoculo: ['cara', (R, f, a) => { R(13.6, 9.2, 4.8, 0.9, a); R(13.6, 13.4, 4.8, 0.9, a); R(13.6, 9.2, 0.9, 5, a); R(17.5, 9.2, 0.9, 5, a); R(18, 14, 0.8, 4, a); }], snorkel: ['cara', (R, f, a, b) => { R(4, 9, 16, 5.4, INK); R(4.8, 9.8, 14.4, 3.8, b); R(6.5, 10, 3, 3.4, INK); R(14.5, 10, 3, 3.4, INK); R(7, 10.2, 1.1, 1.1, '#FFFFFF'); R(15, 10.2, 1.1, 1.1, '#FFFFFF'); R(20, 2, 2, 13, a); R(20, 2, 2, 2, '#E53935'); }],
+  barba: ['cara', (R, f, a) => { R(6, 14.6, 11.5, 3, a); R(7, 17.6, 9.5, 2, a); R(9, 19.6, 5.5, 1.6, a); R(10.6, 15, 2.4, 0.9, '#E57373'); }], nariz: ['cara', (R, f, a) => { R(10, 12.4, 3.6, 3.4, INK); R(10.5, 12.8, 2.6, 2.6, a); R(10.8, 13, 0.9, 0.9, '#FFFFFF'); }], corazones: ['cara', R => PETITD.corazones(R)],
+  fiesta: ['cabeza', (R, f, a, b) => { for (let k = 0; k < 8; k++) R(11 - k / 2, -3 + k, 2 + k, 1, k % 3 === 1 ? '#FFFFFF' : a); R(10, -6, 4, 3, b); R(6, 5, 12, 1, INK); }], gorra: ['cabeza', (R, f, a, b) => { R(5, 1, 14, 5, INK); R(6, 1, 12, 4, a); R(7, 0, 10, 2, a); R(10, 1, 4, 3, b); R(14, 5, 9, 2, INK); R(14, 5, 8, 1, a); }],
+  mago: ['cabeza', (R, f, a, b) => { for (let k = 0; k < 9; k++) R(12 - k * 0.55 + (k < 3 ? 1 : 0), -6 + k, 1.5 + k * 1.1, 1, a); R(3, 3, 18, 3, INK); R(4, 3, 16, 2, a); R(7, 1, 10, 2, b); }], aureola: ['cabeza', (R, f) => PETITD.aureola(R, f)], corona: ['cabeza', (R, f, a, b) => { R(5, -1, 14, 7, INK); R(6, 2, 12, 3, a); for (const x of [6, 10.5, 15]) { R(x, -1, 3, 4, a); R(x + 1, -1, 1, 1, '#FFF3A0'); } for (const x of [8, 11, 14]) R(x, 3, 2, 1, b); }],
+  marinero: ['cabeza', (R, f, a, b) => { R(5, 0, 14, 6, INK); R(6, 1, 12, 2.5, a); R(6, 3.5, 12, 1.5, b); R(18, 4, 2, 5, b); }], paja: ['cabeza', (R, f, a, b) => { R(6, -1, 12, 5, INK); R(7, 0, 10, 4, a); R(7, 2.4, 10, 1.6, b); R(1, 4, 22, 2.6, INK); R(2, 4, 20, 1.6, a); }], dormir: ['cabeza', (R, f, a, b) => { R(6, 2, 12, 4, a); R(10, -1, 9, 3, a); R(16, -1, 4, 6, a); R(17, 4, 4, 4, b); R(5, 4.6, 14, 1.8, b); }],
+  lluvia: ['cabeza', (R, f, a, b) => { R(6, 0, 12, 5, INK); R(7, 1, 10, 4, a); R(2, 4, 20, 3, INK); R(3, 4, 18, 2, a); R(3, 5.4, 18, 0.8, b); }], vincha: ['cabeza', (R, f, a, b) => { R(4, 6, 15, 2.4, a); R(4, 6.9, 15, 0.8, b); }], lana: ['cabeza', (R, f, a, b) => { R(5, 1, 14, 5, INK); R(6, 1, 12, 4, a); R(7, 0, 10, 1.5, a); R(10, -3, 4, 3.4, b); R(5, 4.4, 14, 2, b); }],
+  chef: ['cabeza', (R, f, a, b) => { R(6, 1, 12, 5, INK); R(7, 1, 10, 4, a); R(4, -5, 16, 7, INK); R(5, -4, 14, 5, a); R(7, 4, 10, 1, b); }], detective: ['cabeza', (R, f, a, b) => { R(5, 0, 14, 5, INK); R(6, 1, 12, 4, a); for (let x = 7; x < 18; x += 3) R(x, 1, 1, 4, b); R(1, 4.6, 22, 2, INK); R(2, 4.6, 20, 1.2, b); R(10, -1, 4, 1.6, b); }],
+  cresta: ['cabeza', (R, f, a, b) => { for (let k = 0; k < 4; k++) { R(9 + (k % 2), -5 + k * 2.6, 5, 3, INK); R(9.8 + (k % 2), -4.6 + k * 2.6, 3.4, 2.4, k % 2 ? b : a); } }], antenas: ['cabeza', (R, f, a, b) => { for (const x of [7, 15]) { R(x, -2, 1.2, 7, a); R(x - 1, -4 + (f % 2) * 0.6, 3.2, 3, INK); R(x - 0.4, -3.4 + (f % 2) * 0.6, 2, 1.8, b); } }],
+  pirata: ['cabeza', (R, f, a, b) => { R(2, 2, 20, 4, INK); R(5, -2, 14, 5, INK); R(6, -1, 12, 5, a); R(3, 3, 18, 2, a); R(10, -0.5, 4, 3, b); R(10.6, 0.2, 0.9, 0.9, INK); R(12.6, 0.2, 0.9, 0.9, INK); R(3, 5, 18, 0.8, '#FFC300'); }], cintaNinja: ['cabeza', (R, f, a, b) => { R(3.5, 6.2, 16, 2.4, a); R(9, 6, 6, 2.8, b); R(19, 5.4 + (f % 2), 4, 1.4, a); R(19, 7.4 - (f % 2), 5, 1.4, a); }],
+  cuernos: ['cabeza', (R, f, a, b) => { for (const [x, m] of [[5, -1], [16, 1]]) { R(x, 0, 3, 6, INK); R(x + m * 1.2, -3, 3, 4, INK); R(x + 0.6, 0.6, 1.8, 5, a); R(x + m * 1.2 + 0.6, -2.4, 1.8, 3, b); } }], samurai: ['cabeza', (R, f, a, b) => { R(4, 0, 15, 6, INK); R(5, 1, 13, 4, a); R(2, 4.6, 19, 2.4, INK); R(3, 4.6, 17, 1.4, a); R(6, -4, 1.6, 5, b); R(15.6, -4, 1.6, 5, b); R(8, -1, 7, 2, b); }],
+  faraon: ['cabeza', (R, f, a, b) => { for (let y = 2; y < 20; y++) { const w = y < 7 ? 14 : 4.4; if (y < 7) R(4.5, y, 14.5, 1, y % 2 ? a : b); else { R(1, y, w, 1, y % 2 ? a : b); R(18, y, w, 1, y % 2 ? a : b); } } R(10.5, 0, 2.6, 4, a); R(11.2, -1, 1.2, 1.6, '#27AE60'); }], unicornio: ['cabeza', (R, f, a, b) => { for (let k = 0; k < 9; k++) R(11.6 - k * 0.22, -5 + k, 1 + k * 0.4, 1, k % 2 ? a : '#FFF3A0'); R(14, 2, 3, 4, b); R(16, 4, 3, 4, '#B39DDB'); R(7, 3, 3, 3, '#80DEEA'); }],
+  astro: ['cabeza', (R, f, a, b) => { for (let k = 0; k < 64; k++) { const t = k / 64 * 6.283; R(11 + Math.cos(t) * 10.6, 11.4 + Math.sin(t) * 10, 1.6, 1.6, k % 16 < 2 ? b : a); } R(4, 5.5, 2, 5, 'rgba(255,255,255,.75)'); R(6.5, 4.5, 2, 2, 'rgba(255,255,255,.75)'); }], graduado: ['cabeza', (R, f, a, b) => { R(6, 2, 12, 4, a); R(1, 0, 22, 3, INK); R(2, 0, 20, 2, a); R(19, 1, 1.2, 6, b); R(18.4, 6, 2.4, 3, b); }],
+  medico: ['cabeza', (R, f, a, b) => { R(5, 1, 14, 5, INK); R(6, 2, 12, 3.4, a); R(11, 2, 2, 3, b); R(10.4, 2.9, 3.2, 1.2, b); }], vaquero: ['cabeza', (R, f, a, b) => { R(6, -3, 12, 7, INK); R(7, -2, 10, 6, a); R(11, -3, 2, 1.4, INK); R(7, 2, 10, 1.4, b); R(0, 3.4, 23, 3, INK); R(1, 3.4, 21, 2, a); R(0, 2, 3, 2, a); R(20, 2, 3, 2, a); }], gorraOf: ['cabeza', (R, f, a, b) => { R(3, -1, 18, 5, INK); R(4, 0, 16, 3, a); R(6, 3, 12, 2, a); R(10.6, 0.6, 3, 3, b); R(6, 5, 12, 1.6, INK); }],
+  casco: ['cabeza', (R, f, a, b) => { R(4, 0, 15, 6, INK); R(5, 0, 13, 5, a); R(7, -1.6, 9, 2, a); R(10, -1.6, 3, 6, b); R(2, 5, 19, 2, INK); R(3, 5, 17, 1.2, a); }], navidad: ['cabeza', (R, f, a, b) => { R(6, 0, 12, 5, a); R(10, -3, 8, 4, a); R(17, -2, 3, 6, a); R(17.4, 3, 4, 4, b); R(4, 4, 15, 2.6, b); }], auris: ['cabeza', (R, f, a, b) => { R(4, 2, 15, 2, b); R(2.5, 3, 2, 6, b); R(18.5, 3, 2, 6, b); R(1, 8, 4, 6, INK); R(18.4, 8, 4, 6, INK); R(1.7, 8.8, 2.4, 4.4, a); R(19.2, 8.8, 2.4, 4.4, a); }],
+  vikingo: ['cabeza', (R, f, a, b) => { R(5, 0, 14, 6, INK); R(6, 1, 12, 4, a); R(11, 0, 2, 6, '#FFC300'); for (const m of [0, 1]) { const X = (x, w) => m ? 24 - x - w : x; R(X(1, 5), 1, 5, 4, INK); R(X(0, 3), -4, 3, 6, INK); R(X(1.6, 4), 1.8, 4, 2.2, b); R(X(0.6, 1.8), -3.2, 1.8, 5, b); } }], explorador: ['cabeza', (R, f, a, b) => { R(5, -1, 14, 6, INK); R(6, 0, 12, 5, a); R(6, 2.6, 12, 1.6, b); R(1, 4.4, 22, 2.6, INK); R(2, 4.4, 20, 1.6, a); }],
+  aviador: ['cabeza', (R, f, a, b) => { R(4, 1, 15.5, 6, INK); R(5, 1.6, 13.5, 4.8, a); R(2, 6, 3, 9, a); R(18.4, 6, 3, 9, a); for (const x of [6, 12.6]) { R(x, 2.4, 5, 4, INK); R(x + 0.8, 3.2, 3.4, 2.4, b); } }], yelmo: ['cabeza', (R, f, a, b) => { R(3, 1, 17.5, 8, INK); R(4, 1.8, 15.5, 6.4, a); R(4, 6, 15.5, 1, '#CFD8DC'); R(10.6, 1, 2.4, 8, '#CFD8DC'); R(10, -5, 4, 6.4, INK); R(10.8, -4.4, 2.4, 6, b); R(13, -4, 4, 3, b); }],
+  flores: ['cabeza', (R, f, a, b) => { for (let k = 0; k < 5; k++) { const x = 3.5 + k * 3.3, y = 5 - Math.sin(k / 4 * Math.PI) * 2; R(x, y, 3, 3, k % 2 ? '#FFFFFF' : a); R(x + 1, y + 1, 1, 1, b); } R(6, 7, 1.6, 1, '#43A047'); R(15, 7, 1.6, 1, '#43A047'); }], galera: ['cabeza', (R, f, a, b) => { R(6, -6, 12, 10, INK); R(7, -5, 10, 9, a === '#212121' ? '#37323F' : a); R(7, 1.4, 10, 2, b); R(3, 4, 18, 2.4, INK); }], rulos: ['cabeza', (R, f, a, b) => { for (const [x, y] of [[0, 4], [1, 8], [2, 1], [18, 1], [20, 4], [19, 8]]) { R(x, y, 5, 5, INK); R(x + 0.7, y + 0.7, 3.6, 3.6, (x + y) % 2 ? a : b); } R(10, -1, 4, 4, '#2F80ED'); R(8, 2.4, 8, 2, '#FFE14D'); }],
+  mariachi: ['cabeza', (R, f, a, b) => { R(7, -5, 10, 9, INK); R(8, -4, 8, 8, '#37323F'); R(8, 1, 8, 1.6, b); R(-3, 3.4, 29, 3.4, INK); R(-2, 3.8, 27, 1.8, '#37323F'); for (let x = -1; x < 25; x += 3) R(x, 5, 1.4, 1, b); }], tiara: ['cabeza', (R, f, a, b) => { R(5, 4, 14, 2, a); R(10, 0, 4, 5, a); R(7, 2, 2.4, 3, a); R(14.8, 2, 2.4, 3, a); R(11, 1.4, 2, 2, b); }], hojas: ['cabeza', (R, f, a, b) => { for (const [x, y, h, q] of [[6, -1, 6, b], [15, -1, 6, b], [8.4, -4, 9, a], [12.8, -4, 9, a], [10.6, -7, 12, b]]) { R(x - 0.5, y - 0.5, 3.4, h, INK); R(x, y, 2.4, h, q); } }],
+};
 const PETX = 6, PETY = 8, PETW = 36, PETH = 34, PETC = new Map(); // margen y tamaño del lienzo de una mascota, en píxeles de la grilla
 function petSprite(m, f, parpadea) { // f: 0 y 1 = dos cuadros de movimiento
-  const g = m.g || {}, key = [m.t, m.c, g.cabeza, g.cara, g.cuello, g.espalda, f, parpadea ? 1 : 0].join('|'); if (PETC.has(key)) return PETC.get(key);
+  const g = m.g || {}, tr = Number.isInteger(m.tr) && PETTR[m.t] && PETTR[m.t][m.tr], key = [m.t, m.c, tr ? m.tr : '', g.cabeza, g.cara, g.cuello, g.espalda, f, parpadea ? 1 : 0].join('|'); if (PETC.has(key)) return PETC.get(key);
   if (PETC.size > 400) PETC.clear();
   const K = 4, k = document.createElement('canvas'); k.width = PETW * K; k.height = PETH * K; const x = k.getContext('2d');
   const R = (a, b, w, h, col) => { x.fillStyle = col; const X0 = Math.round((a + PETX) * K), Y0 = Math.round((b + PETY) * K); x.fillRect(X0, Y0, Math.round((a + PETX + w) * K) - X0, Math.round((b + PETY + h) * K) - Y0); };
-  const [P, O, C] = (PETS[m.t] || PETS.gato)[3][m.c] || PETS.gato[3][0], it = l => g[l] && PETITD[g[l]] && PETITD[g[l]](R, f), s = f % 2;
+  const [P, O, C] = (PETS[m.t] || PETS.gato)[3][m.c] || PETS.gato[3][0], it = l => { if (g[l] && PETITD[g[l]]) return PETITD[g[l]](R, f); if (tr) for (const [id, a, b] of tr[2]) if (PETPZ[id][0] === l) PETPZ[id][1](R, f, a, b); }, s = f % 2; // un accesorio suelto reemplaza la parte del traje que va en el mismo lugar
   it('espalda');
   // cola (y alas del loro)
   if (m.t === 'gato') { R(19, 12 - s, 4, 3, INK); R(21, 8 - s, 3, 6, INK); R(19, 13 - s, 3, 1, O); R(22, 9 - s, 1, 4, O); }
@@ -3239,6 +3378,7 @@ function petSprite(m, f, parpadea) { // f: 0 y 1 = dos cuadros de movimiento
   if (m.t === 'gato') { for (const z of [8, 11, 14]) R(z, 5.5, 1.3, 2.4, O); for (const y of [14, 16]) { R(3.5, y, 2.5, 0.8, O); R(17.8, y, 2.5, 0.8, O); } }
   if (m.t === 'perro') { if (m.c === 2) { R(14, 8, 5, 6, O); R(6, 17, 3, 2, O); } for (const q of [0, 1]) { const X = q ? 18 : 1; R(X, 6, 5, 10, INK); R(X + 1, 7, 3, 8, O); } R(8, 14, 8, 4, C); }
   if (m.t === 'loro') { R(5, 9.5, 6, 5, '#FFFFFF'); R(13, 9.5, 6, 5, '#FFFFFF'); }
+  if (tr) petCuerpo(R, tr[1]);
   // ojos
   const oy = m.t === 'loro' ? 10.5 : 10.5, oc = m.t !== 'loro' && (m.t === 'gato' ? m.c === 2 : m.c === 4);
   for (const z of [6.5, 14.5]) { if (parpadea) R(z, oy + 1.5, 3, 0.9, oc ? '#FFE14D' : INK); else { R(z, oy - 0.5, 3, 3.6, oc ? '#FFE14D' : INK); if (oc) R(z + 1, oy, 1.2, 2.8, INK); R(z + 0.3, oy - 0.2, 1.3, 1.3, '#FFFFFF'); R(z + 1.9, oy + 1.9, 0.7, 0.7, '#FFFFFF'); } }
@@ -3269,9 +3409,11 @@ function petSigue(h, x, y, now, P) { // la mascota va al lado de su dueño (del 
 }
 function mascotas3D(P, cosas, K, zn) {
   const ah = performance.now(), sala = (actual.j ? actual.j.h : '') + '|' + zn; if (sala !== petSala) { petSala = sala; PETPOS.clear(); }
-  const una = (q, x, y) => { if (!q.m || !PETS[q.m.t]) return; const p = petSigue(q.h, x, y, ah, P); cosas.push({ k: P.yr(p.x + 0.5, p.y + 0.5) + 0.45, f: () => { // +0.45: que la casilla de adelante no le tape las patas
+  const una = (q, x, y) => { if (!q.m || !PETS[q.m.t] || q.m.off) return; const p = petSigue(q.h, x, y, ah, P); cosas.push({ k: P.yr(p.x + 0.5, p.y + 0.5) + 0.45, f: () => { // +0.45: que la casilla de adelante no le tape las patas
     const z = dentro ? 0 : K.zT(p.x, p.y), ag = z < -0.4 && q.m.t !== 'loro', [px, py] = P.pr(p.x + 0.5, p.y + 0.5, ag || z < -0.4 ? ZA : z), [ox] = P.pr(x + 0.5, y + 0.5); if (Math.abs(ox - px) > 3) p.flip = ox < px;
-    petDibuja(K3, q.m, px, py, K.u * K.sc * 0.78, ah, { anda: p.anda, flip: p.flip, agua: ag, vuela: z < -0.4, salta: petToque[q.h] }); p._s = [px, py]; } }); };
+    petDibuja(K3, q.m, px, py, K.u * K.sc * 0.78, ah, { anda: p.anda, flip: p.flip, agua: ag, vuela: z < -0.4, salta: petToque[q.h] }); p._s = [px, py];
+    if (q.m.n) strokeTxt(q.m.n, px, py - 27 * K.u * K.sc * 0.78, Math.max(6, 3 * K.sc), '#FFE14D', 2.5);
+    if (q === yo && !p.anda && ah % 9000 < 2600) { const pide = petPide(); if (pide) { c.font = `${Math.round(15 * K.sc)}px sans-serif`; c.textAlign = 'center'; c.fillText({ com: '🍖', jug: '⚽', pas: '🐾' }[pide], px, py - 36 * K.u * K.sc * 0.78); } } } }); };
   if (yoP) una(yo, yoP.x, yoP.y); NET.otros.forEach(v => (v.z || 0) === zn && una(v.q, v.x, v.y));
 }
 function tocarMascota(sx, sy) { // tocarla: salta, habla y tira corazones
@@ -3279,44 +3421,105 @@ function tocarMascota(sx, sy) { // tocarla: salta, habla y tira corazones
     const q = h === yo.h ? yo : JUG.find(j => j.h === h); if (!q || !q.m) continue; petToque[h] = performance.now(); burbuja(PETS[q.m.t][2], p.x, p.y); emitir('heart', p.x + 0.5, p.y + 0.5, 1.2, 4, { vz: 1.1, life: 900, v: 0.6 }); nota(q.m.t === 'perro' ? 330 : q.m.t === 'loro' ? 990 : 740, 0.09); setTimeout(() => nota(q.m.t === 'perro' ? 300 : q.m.t === 'loro' ? 1180 : 560, 0.12), 100); return true; }
   return false;
 }
-/* el menú de la mascota */
+/* el menú de la mascota: cuidarla (comer, jugar, pasear), mascota y colores, trajes y accesorios */
 if (!VIVO) yo.m = store.get('masc', null); else if (CUENTA.masc !== undefined) yo.m = CUENTA.masc;
-let petMias = new Set(VIVO ? (CUENTA.mascIt || []) : store.get('mascIt', [])), petTab = 'mascota', petPrueba = null, _petT = 0;
+let petMias = new Set(VIVO ? (CUENTA.mascIt || []) : store.get('mascIt', [])), petTab = 'cuidar', petPrueba = null, _petT = 0, petJuego = null, petCome = 0;
+const PET_H = { com: 24, jug: 36, pas: 48 }, PET_S = { com: 50, jug: 40, pas: 35 }; // en cuántas horas se vacía cada barra y cuánto suma cuidarla (igual que reglas.js)
+let petC = VIVO ? { ...(CUENTA.cuid || { com: 70, jug: 70, pas: 70, dias: 0 }), t: Date.now() } : store.get('mascC', { com: 70, jug: 70, pas: 70, dias: 0, t: Date.now() });
+const petV = k => Math.max(0, Math.min(100, petC[k] - (Date.now() - petC.t) / (PET_H[k] * 3600e3) * 100));
+const petPide = () => { const l = ['com', 'jug', 'pas'].map(k => [petV(k), k]).sort((a, b) => a[0] - b[0])[0]; return l[0] < 25 ? l[1] : null; };
+const petPon = q => { petC = { ...q, t: Date.now() }; petMarca(); };
+function petMarca() { const i = $('bMasc').querySelector('i'); if (!i) return; const p = yo.m && !yo.m.off && petPide(); i.hidden = !!yo.m && !p; i.style.display = i.hidden ? 'none' : ''; i.textContent = !yo.m ? 'NUEVO' : p ? { com: '🍖', jug: '⚽', pas: '🐾' }[p] : ''; }
+function petSuma(k) { const q = { com: petV('com'), jug: petV('jug'), pas: petV('pas'), dias: petC.dias }; q[k] = Math.min(100, q[k] + PET_S[k]); petPon(q); if (!VIVO) store.set('mascC', petC); }
+async function petSync() { if (!VIVO || !yo.m) return; const r = await vivo('mascota'); if (r.cuid) petPon(r.cuid); }
+function petCuidar(k) { petSuma(k); if (VIVO) vivo('mascota/cuidar', 'POST', { k }).then(r => { if (r.cuid) { petPon(r.cuid); if (!$('modal').hidden && $('petCv') && petTab === 'cuidar' && !petJuego) petBarras(); } }); }
+const PET_AM = [[30, 'Leyenda', '👑'], [15, 'Inseparables', '💖'], [7, 'Mejores amigos', '💛'], [3, 'Compañeros', '💚'], [0, 'Recién se conocen', '🤍']];
+function petBarras() { const b = $('petBar'); if (!b) return; const C = v => v < 25 ? '#FF3D3D' : v < 55 ? '#FF9F1C' : '#27AE60';
+  b.innerHTML = [['com', '🍖', 'Comida'], ['jug', '⚽', 'Diversión'], ['pas', '🐾', 'Paseo']].map(([k, e, n]) => { const v = Math.round(petV(k)); return `<div class="barP" role="meter" aria-label="${n}" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><span>${e}</span><div><i style="width:${v}%;background:${C(v)}"></i></div><b>${v}%</b></div>`; }).join(''); }
+const petHabla = () => { const p = petPide(), n = yo.m.n || PETS[yo.m.t][0]; return p === 'com' ? `${n} tiene hambre` : p === 'jug' ? `${n} quiere jugar` : p === 'pas' ? `${n} quiere salir a pasear` : `${n} está feliz`; };
 function petGuardar() {
-  if (!VIVO) return store.set('masc', yo.m); clearTimeout(_petT);
+  petMarca(); if (!VIVO) return store.set('masc', yo.m); clearTimeout(_petT);
   _petT = setTimeout(() => vivo('mascota', 'POST', { m: yo.m }).then(r => { if (r.error) return toast('No se pudo guardar tu mascota. Probá de nuevo.', 2800); CUENTA.masc = yo.m; if (NET.masc) NET.masc(); }), 500);
 }
+const petIdCol = i => `col:${yo.m.t}:${i}`, petIdTr = i => `tr:${yo.m.t}:${i}`;
+const petCosa = id => { const q = id.split(':'); return q[0] === 'col' ? ['Color ' + (+q[2] + 1), PETCOLP] : q[0] === 'tr' ? ['Traje ' + PETTR[q[1]][+q[2]][0], petTrP(+q[2])] : [PETIT[id][0], PETIT[id][2]]; };
+const petCon = (m, id) => { if (!id) return m; const q = id.split(':'); return q[0] === 'col' ? { ...m, c: +q[2] } : q[0] === 'tr' ? { ...m, tr: +q[2] } : { ...m, g: { ...m.g, [PETIT[id][1]]: id } }; };
 function petComprar(id, b) {
-  const [n, lug, p] = PETIT[id]; if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para ${n}`);
-  if (!b.dataset.ok) { b.dataset.ok = 1; b.querySelector('small').textContent = '¿Comprar?'; return; } b.disabled = true;
-  const listo = () => { petMias.add(id); petPrueba = null; yo.m.g = { ...yo.m.g, [lug]: id }; petGuardar(); toast(`¡Compraste ${n}!`); nota(784, 0.1); setTimeout(() => nota(1047, 0.14), 110); mascotas(); };
+  const [n, p] = petCosa(id); if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para: ${n}`);
+  if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = `¿Seguro? Tocá de nuevo · 🪙 ${p}`; return; } b.disabled = true;
+  const listo = () => { petMias.add(id); petPrueba = null; yo.m = petCon(yo.m, id); petGuardar(); toast(`¡Compraste: ${n}!`); nota(784, 0.1); setTimeout(() => nota(1047, 0.14), 110); mascotas(); };
   if (!VIVO) { coins -= p; store.set('coins', coins); petMias.add(id); store.set('mascIt', [...petMias]); return listo(); }
   vivo('mascota/comprar', 'POST', { id }).then(r => { if (r.error) { b.disabled = false; return toast(r.error === 'coins' ? 'No te alcanzan las Pixel Coins' : r.error === 'ya' ? 'Ya lo tenés' : 'No se pudo comprar. Probá de nuevo.'); }
     coins = r.coins; CUENTA.coins = r.coins; CUENTA.mascIt = r.mascIt; petMias = new Set(r.mascIt || [...petMias, id]); if ($('coins')) $('coins').textContent = coins; listo(); });
 }
+/* avisos al celular de la mascota: usa los mismos avisos del sitio */
+const petAvPuede = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function petAvisos() {
+  try { if (!petAvPuede) return toast('Para recibir avisos en iPhone, primero agregá Pixépolis a tu pantalla de inicio.', 4200);
+    if ((await Notification.requestPermission()) !== 'granted') return toast('No diste permiso. Podés activarlo desde los ajustes del teléfono.', 3600);
+    await navigator.serviceWorker.register('/sw.js'); const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const pub = (await (await fetch('/api/avisos/clave')).json()).pub, b = atob(pub.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((pub.length + 3) % 4)); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(b, x => x.charCodeAt(0)) }); }
+    const r = await (await fetch('/api/avisos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON(), t: TOK() }) })).json(); if (!r.ok) throw 0;
+    toast('¡Listo! Te va a avisar cuando te necesite 🔔', 3000); if ($('petAv')) $('petAv').hidden = true;
+  } catch (e) { toast('No se pudieron activar los avisos. Probá de nuevo.', 3000); }
+}
+const PET_NO = { corto: 'Tiene que tener al menos 2 letras', largo: 'Hasta 14 letras', raro: 'Solo letras, espacios y hasta 3 números', silencio: 'Tu chat está en pausa: por ahora no podés cambiar el nombre' };
+function petNombrar() {
+  const m = yo.m, s = { gato: ['Michi', 'Pelusa', 'Simón', 'Nube'], perro: ['Toby', 'Firulais', 'Coco', 'Luna'], loro: ['Lolo', 'Kiwi', 'Pipo', 'Mango'] }[m.t];
+  modal(`<h2>¿CÓMO SE LLAMA?</h2><canvas id="petCv" width="360" height="340"></canvas><form id="petF"><input id="petN" maxlength="14" autocomplete="off" aria-label="Nombre de tu mascota" placeholder="Nombre" value="${escH(m.n || '')}"><p id="petE" class="err" role="alert"></p><button class="big" type="submit">Guardar nombre</button></form>
+    <div class="noms">${s.map(n => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div><p class="mut">Lo ven todos: valen las mismas reglas del chat, sin insultos ni datos personales.</p><button data-x class="big">${m.n ? 'Cancelar' : 'Después'}</button>`);
+  petAnima(() => yo.m); const box = $('mbox'); box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { $('petN').value = b.dataset.n; }); box.querySelector('[data-x]').onclick = () => mascotas('cuidar');
+  $('petF').onsubmit = async e => { e.preventDefault(); const n = $('petN').value.trim(), er = x => { $('petE').textContent = x; }; if (n.length < 2) return er(PET_NO.corto);
+    const bien = k => { yo.m = { ...yo.m, n: k }; petGuardar(); nota(784, 0.1); toast(`¡Hola, ${k}!`); mascotas('cuidar'); };
+    if (!VIVO) return nombreOk(n + ' ae') ? bien(n) : er('Elegí otro nombre');
+    if (_petT) { clearTimeout(_petT); await vivo('mascota', 'POST', { m: yo.m }); } // que exista antes de ponerle nombre
+    const r = await vivo('mascota/nombre', 'POST', { n }); if (r.error) return er(PET_NO[r.r || r.error] || (r.error === 'nombre' ? 'Ese nombre no se puede usar. Probá con otro.' : 'No se pudo guardar. Probá de nuevo.')); bien(r.m.n); };
+}
+function petAnima(vista) { const cv2 = $('petCv'); if (!cv2) return; const m = yo.m;
+  (function anim() { if (!document.body.contains(cv2) || $('modal').hidden) return; const x = cv2.getContext('2d'), a = performance.now(), q = a - petCome; x.clearRect(0, 0, 360, 340);
+    const triste = petPide() && petTab === 'cuidar'; petDibuja(x, vista(), 180, 318, 8.2, a * (triste ? 0.6 : 1), { salta: petToque.menu }); x.textAlign = 'center';
+    if (petCome && q < 2000) { x.font = '54px sans-serif'; const r = 1 - Math.floor(q / 500) * 0.24; x.save(); x.translate(180, 258); x.scale(r, r); x.fillText({ gato: '🐟', perro: '🍖', loro: '🍓' }[m.t], 0, 18); x.restore(); for (let k = 0; k < 5; k++) { x.fillStyle = '#C98A4B'; x.fillRect(180 + Math.sin(k * 9 + q / 90) * 46, 262 + (q / 8 + k * 17) % 50, 6, 6); } }
+    else if (triste) { x.font = '44px sans-serif'; x.fillText({ com: '🍖', jug: '⚽', pas: '🐾' }[petPide()], 302, 70 + Math.sin(a / 300) * 6); }
+    requestAnimationFrame(anim); })();
+  cv2.onclick = () => { petToque.menu = performance.now(); nota(m.t === 'perro' ? 330 : m.t === 'loro' ? 990 : 740, 0.09); }; }
+function petJugar() { // atrapar la pelota 5 veces
+  let n = 0; petJuego = true; const caja2 = $('petCv2'), b = document.createElement('button'); b.id = 'petBola'; b.textContent = '⚽'; b.setAttribute('aria-label', 'Pelota'); caja2.appendChild(b); $('petDi').textContent = '¡Tocá la pelota! 0 / 5';
+  const mover = () => { b.style.left = 4 + Math.random() * (caja2.clientWidth - 60) + 'px'; b.style.top = 4 + Math.random() * (caja2.clientHeight - 60) + 'px'; }; mover(); $('mbox').scrollTop = 0;
+  b.onclick = e => { e.stopPropagation(); n++; petToque.menu = performance.now(); nota(520 + n * 90, 0.09); if (n < 5) { $('petDi').textContent = `¡Tocá la pelota! ${n} / 5`; return mover(); }
+    b.remove(); petJuego = null; petCuidar('jug'); petBarras(); $('petDi').textContent = '¡Qué divertido! 💛'; [784, 988, 1175].forEach((f, i) => setTimeout(() => nota(f, 0.12), i * 110)); }; }
+function petPasear() { const l = ISLAS.filter(i => i.tipo === 'jug' && i.j !== yo && i !== actual); if (!l.length) return; const i = l[Math.floor(Math.random() * l.length)]; $('modal').hidden = true; petSuma('pas'); if (yo.m.off) { const { off, ...m } = yo.m; yo.m = m; petGuardar(); }
+  const ir = () => { entrar(i); toast(`¡De paseo con ${yo.m.n || PETS[yo.m.t][0]}! ${PETS[yo.m.t][1]}`, 2600); setTimeout(petSync, 4000); }; if (modo !== 'mapa') { volver(); setTimeout(() => { if (modo !== 'mapa') volver(); setTimeout(ir, 700); }, 400); } else ir(); }
 function mascotas(tab) {
-  if (tab) petTab = tab; const m = yo.m, sc = $('modal').hidden ? 0 : $('mbox').scrollTop; if (!m) petTab = 'mascota';
-  const cuerpo = petTab === 'mascota'
-    ? `<div class="pets">${Object.entries(PETS).map(([k, [n]]) => `<button data-pet="${k}" class="${m && m.t === k ? 'on' : ''}" aria-pressed="${!!(m && m.t === k)}"><canvas data-pc="${k}" width="132" height="124"></canvas><b>${n}</b></button>`).join('')}</div>
-       ${m ? `<h3>Color</h3><div class="sw">${PETS[m.t][3].map((q, i) => `<button data-pcol="${i}" style="background:linear-gradient(135deg, ${q[0]} 0 60%, ${q[1]} 60%)" class="${m.c === i ? 'on' : ''}" aria-label="Color ${i + 1}"></button>`).join('')}</div><button class="big" id="petNo">Pasear sin mascota</button>` : ''}`
-    : `<p class="mut">Tocá uno para probárselo. Le sirven a cualquiera de tus mascotas.</p>${Object.entries(PETLUG).map(([lug, nl]) => `<h3>${nl}</h3><div class="pets it">${Object.entries(PETIT).filter(([, q]) => q[1] === lug).map(([id, [n, , p]]) => { const mia = petMias.has(id), on = (m.g || {})[lug] === id, pr = petPrueba === id; return `<button data-pit="${id}" class="${on ? 'on' : pr ? 'pr' : mia ? '' : 'lock'}"><canvas data-pi="${id}" width="132" height="124"></canvas><b>${n}</b><small>${on ? '✅ Puesto' : mia ? 'Ponerle' : pr ? 'Comprar 🪙 ' + p : '🪙 ' + p}</small></button>`; }).join('')}</div>`).join('')}`;
-  modal(`<h2>🐾 MI MASCOTA</h2>${m ? `<canvas id="petCv" width="360" height="340"></canvas>` : '<p class="mut">Elegí a tu compañero: te va a seguir por toda la ciudad. ¡Es gratis!</p>'}
-    ${m ? `<div class="tabs2 bt2"><button data-ptab="mascota" class="${petTab === 'mascota' ? 'on' : ''}">🐾 Mascota</button><button data-ptab="accesorios" class="${petTab === 'accesorios' ? 'on' : ''}">🎀 Accesorios</button></div><p class="mut">Tenés <b>🪙 ${coins}</b></p>` : ''}${cuerpo}<button class="big y" data-x>Listo</button>`);
-  $('mbox').scrollTop = sc; const box = $('mbox');
-  const vista = () => petPrueba && petTab === 'accesorios' ? { ...m, g: { ...m.g, [PETIT[petPrueba][1]]: petPrueba } } : m;
-  const cv2 = $('petCv'); if (cv2) (function anim() { if (!document.body.contains(cv2) || $('modal').hidden) return; const x = cv2.getContext('2d'); x.clearRect(0, 0, 360, 340); petDibuja(x, vista(), 180, 318, 8.6, performance.now(), { salta: petToque.menu }); requestAnimationFrame(anim); })();
-  if (cv2) cv2.onclick = () => { petToque.menu = performance.now(); nota(m.t === 'perro' ? 330 : m.t === 'loro' ? 990 : 740, 0.09); };
-  box.querySelectorAll('[data-pc]').forEach(q => { const x = q.getContext('2d'), k = q.dataset.pc; petDibuja(x, { t: k, c: m && m.t === k ? m.c : 0, g: {} }, 66, 116, 3.6, 1000, { sinSombra: true }); });
-  box.querySelectorAll('[data-pi]').forEach(q => { const x = q.getContext('2d'), id = q.dataset.pi; petDibuja(x, { t: m.t, c: m.c, g: { [PETIT[id][1]]: id } }, 66, 119, 3.5, 1000, { sinSombra: true }); });
-  box.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { petTab = b.dataset.ptab; petPrueba = null; box.scrollTop = 0; mascotas(); });
-  box.querySelectorAll('[data-pet]').forEach(b => b.onclick = () => { const k = b.dataset.pet, nueva = !m; if (m && m.t === k) return; yo.m = { t: k, c: 0, g: m ? m.g : {} }; petGuardar(); nota(660, 0.08); if (nueva) toast(`¡${PETS[k][0]} ya es tuyo! Entrá a un lote y te sigue ${PETS[k][1]}`, 2800); mascotas(); });
-  box.querySelectorAll('[data-pcol]').forEach(b => b.onclick = () => { yo.m = { ...m, c: +b.dataset.pcol }; petGuardar(); nota(600, 0.05); mascotas(); });
-  box.querySelectorAll('[data-pit]').forEach(b => b.onclick = () => { const id = b.dataset.pit, lug = PETIT[id][1];
-    if (petMias.has(id)) { const g = { ...m.g }; if (g[lug] === id) delete g[lug]; else g[lug] = id; yo.m = { ...m, g }; petPrueba = null; petGuardar(); nota(600, 0.06); return mascotas(); }
-    if (petPrueba !== id) { petPrueba = id; nota(520, 0.05); return mascotas(); } petComprar(id, b); });
-  if ($('petNo')) $('petNo').onclick = () => { yo.m = null; petGuardar(); mascotas(); };
+  petJuego = null; if (tab) { petTab = tab; petPrueba = null; } const m = yo.m, sc = $('modal').hidden || tab ? 0 : $('mbox').scrollTop, abre = $('modal').hidden; if (!m) petTab = 'mascota'; if (abre && m) { if (!tab) petTab = 'cuidar'; petPrueba = null; petSync().then(() => { if (petTab === 'cuidar' && !petJuego) petBarras(); }); }
+  const lock = (mia, gratis) => mia || gratis, pie = petPrueba ? `<button class="big" id="petBuy">Comprar ${escH(petCosa(petPrueba)[0])} · 🪙 ${petCosa(petPrueba)[1]}</button>` : '';
+  let cuerpo = '';
+  if (petTab === 'cuidar') { const am = PET_AM.find(a => petC.dias >= a[0]);
+    cuerpo = `<p id="petDi" class="mut" aria-live="polite" style="font-weight:800;color:var(--ink)">${escH(petHabla())}</p><div id="petBar"></div><div class="cuB"><button id="cuC"><span>${{ gato: '🐟', perro: '🍖', loro: '🍓' }[m.t]}</span>Dar de comer</button><button id="cuJ"><span>⚽</span>Jugar</button><button id="cuP"><span>🐾</span>Pasear</button></div>
+      <p class="mut">${am[2]} <b>${am[1]}</b>${petC.dias ? ` · ${petC.dias} ${petC.dias === 1 ? 'día cuidándola' : 'días cuidándola'}` : ''}<br>Cuidarla es gratis. También pasea cuando visitás otros lotes.</p><button class="big" id="petNm">✏️ ${m.n ? 'Cambiarle el nombre' : 'Ponerle nombre'}</button>${VIVO && (!petAvPuede || Notification.permission !== 'granted') ? '<button class="big" id="petAv">🔔 Que me avise cuando me necesita</button>' : ''}`; }
+  else if (petTab === 'mascota') cuerpo = `<div class="pets">${Object.entries(PETS).map(([k, [n]]) => `<button data-pet="${k}" class="${m && m.t === k ? 'on' : ''}" aria-pressed="${!!(m && m.t === k)}"><canvas data-pc="${k}" width="132" height="124"></canvas><b>${n}</b></button>`).join('')}</div>
+    ${m ? `<h3>Color</h3><div class="sw">${PETS[m.t][3].map((q, i) => { const id = petIdCol(i), t = lock(petMias.has(id), i < PETCOLGR); return `<button data-pcol="${i}" style="background:linear-gradient(135deg, ${q[0]} 0 60%, ${q[1]} 60%)" class="${m.c === i ? 'on' : petPrueba === id ? 'pr' : t ? '' : 'lock'}" aria-label="Color ${i + 1}${t ? '' : ', cuesta ' + PETCOLP + ' Pixel Coins'}">${t ? '' : '🔒'}</button>`; }).join('')}</div><p class="mut">3 colores gratis. Los demás, 🪙 ${PETCOLP} cada uno.</p>${pie}<button class="big" id="petNo">${m.off ? 'Que me acompañe' : 'Dejarla en casa'}</button>` : ''}`;
+  else if (petTab === 'trajes') cuerpo = `<p class="mut">Tocá uno para probárselo.</p>${pie}<div class="pets tr"><button data-ptr="-1" class="${m.tr == null ? 'on' : ''}"><canvas data-pt="-1" width="132" height="140"></canvas><b>Sin traje</b></button>${PETTR[m.t].map(([n], i) => { const id = petIdTr(i), t = lock(petMias.has(id), i < PETGR), on = m.tr === i; return `<button data-ptr="${i}" class="${on ? 'on' : petPrueba === id ? 'pr' : t ? '' : 'lock'}"><canvas data-pt="${i}" width="132" height="140"></canvas><b>${escH(n)}</b><small>${on ? '✅ Puesto' : i < PETGR ? 'Gratis' : t ? 'Tuyo' : '🪙 ' + petTrP(i)}</small></button>`; }).join('')}</div>`;
+  else cuerpo = `<p class="mut">Se combinan con los trajes y le sirven a cualquiera de tus mascotas.</p>${pie}${Object.entries(PETLUG).map(([lug, nl]) => `<h3>${nl}</h3><div class="pets it">${Object.entries(PETIT).filter(([, q]) => q[1] === lug).map(([id, [n, , p]]) => { const mia = petMias.has(id), on = (m.g || {})[lug] === id; return `<button data-pit="${id}" class="${on ? 'on' : petPrueba === id ? 'pr' : mia ? '' : 'lock'}"><canvas data-pi="${id}" width="132" height="124"></canvas><b>${n}</b><small>${on ? '✅ Puesto' : mia ? 'Tuyo' : '🪙 ' + p}</small></button>`; }).join('')}</div>`).join('')}`;
+  modal(`<h2>🐾 ${m && m.n ? escH(m.n.toUpperCase()) : 'MI MASCOTA'}</h2>${m ? `<div id="petCv2"><canvas id="petCv" width="360" height="340"></canvas></div>` : '<p class="mut">¡Hola! Elegí a tu compañero: te va a seguir por toda la ciudad. ¡Es gratis!</p>'}
+    ${m ? `<div class="tabs2 pt">${[['cuidar', '💛 Cuidar'], ['mascota', '🐾 Mascota'], ['trajes', '🎽 Trajes'], ['accesorios', '🎀 Extras']].map(([k, n]) => `<button data-ptab="${k}" class="${petTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>${petTab === 'cuidar' ? '' : `<p class="mut">Tenés <b>🪙 ${coins}</b></p>`}` : ''}${cuerpo}<button class="big y" data-x>Listo</button>`);
+  $('mbox').scrollTop = sc; const box = $('mbox'), T = (sel, fn) => box.querySelectorAll(sel).forEach(fn); petAnima(() => petCon(yo.m, petPrueba)); petBarras();
+  T('[data-pc]', q => { const k = q.dataset.pc; petDibuja(q.getContext('2d'), { t: k, c: m && m.t === k ? m.c : 0, g: {} }, 66, 116, 3.6, 1000, { sinSombra: true }); });
+  T('[data-pi]', q => { const id = q.dataset.pi; petDibuja(q.getContext('2d'), { t: m.t, c: m.c, g: { [PETIT[id][1]]: id } }, 66, 119, 3.5, 1000, { sinSombra: true }); });
+  T('[data-pt]', q => { const i = +q.dataset.pt; petDibuja(q.getContext('2d'), { t: m.t, c: m.c, g: {}, ...(i < 0 ? {} : { tr: i }) }, 66, 132, 3.7, 1000, { sinSombra: true }); });
+  T('[data-ptab]', b => b.onclick = () => { mascotas(b.dataset.ptab); box.scrollTop = 0; });
+  T('[data-pet]', b => b.onclick = () => { const k = b.dataset.pet; if (m && m.t === k) return; const mem = store.get('mascMem', {}); if (m) mem[m.t] = { c: m.c, tr: m.tr }; store.set('mascMem', mem); const q = mem[k] || {}; yo.m = { t: k, c: q.c || 0, g: m ? m.g : {}, ...(q.tr != null ? { tr: q.tr } : {}), ...(m && m.n ? { n: m.n } : {}) }; petPrueba = null; petGuardar(); nota(660, 0.08); if (!m) { petTab = 'cuidar'; return petNombrar(); } mascotas(); });
+  const elegir = (id, tengo, poner) => { if (tengo) { petPrueba = null; poner(); petGuardar(); nota(600, 0.06); } else { petPrueba = petPrueba === id ? null : id; nota(520, 0.05); if (petPrueba && petTab !== 'mascota') box.scrollTop = 0; } const y = box.scrollTop; mascotas(); box.scrollTop = y; };
+  T('[data-pcol]', b => b.onclick = () => { const i = +b.dataset.pcol; elegir(petIdCol(i), i < PETCOLGR || petMias.has(petIdCol(i)), () => { yo.m = { ...yo.m, c: i }; }); });
+  T('[data-ptr]', b => b.onclick = () => { const i = +b.dataset.ptr; elegir(petIdTr(i), i < PETGR || petMias.has(petIdTr(i)), () => { const { tr, ...q } = yo.m; yo.m = i < 0 || tr === i ? q : { ...q, tr: i }; }); });
+  T('[data-pit]', b => b.onclick = () => { const id = b.dataset.pit, lug = PETIT[id][1]; elegir(id, petMias.has(id), () => { const g = { ...yo.m.g }; if (g[lug] === id) delete g[lug]; else g[lug] = id; yo.m = { ...yo.m, g }; }); });
+  if ($('petBuy')) $('petBuy').onclick = () => petComprar(petPrueba, $('petBuy'));
+  if ($('petNo')) $('petNo').onclick = () => { const { off, ...q } = yo.m; yo.m = off ? q : { ...q, off: 1 }; petGuardar(); mascotas(); };
+  if ($('cuC')) { $('cuC').onclick = () => { if (petJuego) return; if (petV('com') > 92) { $('petDi').textContent = 'Ya está llena. ¡Después come más!'; return; } petCome = performance.now(); petCuidar('com'); petBarras(); $('petDi').textContent = '¡Ñam, ñam!'; [330, 300, 330, 440].forEach((f, i) => setTimeout(() => nota(f, 0.08), i * 420)); };
+    $('cuJ').onclick = () => { if (!petJuego) petJugar(); }; $('cuP').onclick = petPasear; $('petNm').onclick = petNombrar; if ($('petAv')) $('petAv').onclick = petAvisos; }
 }
 $('bMasc').onclick = () => mascotas();
+if (/[?&]mascota/.test(location.search)) setTimeout(() => mascotas(), 1200); // llega desde una notificación
+if (VIVO && yo.m) setInterval(petMarca, 60e3); petMarca();
 
 /* ---------- TIENDA (15/12/2026): botón grande y llamativo con todo lo que se compra en un solo lugar ---------- */
 function miLoteY(fn) { const i = ISLAS.find(x => x.j === yo); if (modo === 'isla' && actual && actual.j === yo && !dentro) return fn(); if (!i) return toast('Primero reclamá tu pixelito en pixepolis.com'); $('modal').hidden = true; entrar(i); setTimeout(fn, 900); }
@@ -3324,14 +3527,14 @@ function tienda() {
   modal(`<h2>🛍️ TIENDA</h2><p class="mut">Tenés <b>🪙 ${coins}</b> Pixel Coins.</p><div class="tnd">
     <button data-tn="trajes"><span>🎽</span><span><b>Trajes y ropa</b><small>Pieza 🪙 ${PIEZA_COINS} · traje completo 🪙 ${TRAJE_COINS}</small></span></button>
     <button data-tn="lote"><span>🪑</span><span><b>Cosas para tu lote</b><small>Muebles, juegos y decoración para tu casa y tu terreno</small></span></button>
-    <button data-tn="masc"><span>🐾</span><span><b>Mascotas</b><small>Gatito, perrito y lorito gratis · accesorios desde 🪙 50</small></span></button>
+    <button data-tn="masc"><span>🐾</span><span><b>Mascotas</b><small>75 trajes, 8 colores y accesorios · 8 trajes gratis por mascota</small></span></button>
     <button data-tn="bailes"><span>💃</span><span><b>Bailes</b><small>4 gratis y 12 para comprar</small></span></button>
     <button data-tn="coins" class="y2"><span>🪙</span><span><b>Comprar Pixel Coins</b><small>Paquetes desde 300 coins</small></span></button>
   </div><button class="big" data-x>Cerrar</button>`);
   $('mbox').querySelectorAll('[data-tn]').forEach(b => b.onclick = () => {
     const k = b.dataset.tn;
     if (k === 'trajes') return armarioMio('tienda');
-    if (k === 'masc') return mascotas(yo.m ? 'accesorios' : 'mascota');
+    if (k === 'masc') return mascotas(yo.m ? 'trajes' : 'mascota');
     if (k === 'lote') return miLoteY(() => { decorar(true); filtro = 'tienda'; paleta(); });
     if (k === 'bailes') { if (modo === 'isla' && yoP) { $('modal').hidden = true; return bailes(); } return miLoteY(() => bailes()); }
     if (k === 'coins') { if (VIVO) location.href = '/?mi=1&tab=tienda'; else toast('Acá son coins de prueba: en pixepolis.com se compran los paquetes de verdad.', 2600); }
@@ -3536,7 +3739,7 @@ function tutPaso(now) {
 }
 $('tutS').onclick = () => { tutCerrar(); toast('Tutorial salteado. Lo podés ver de nuevo desde 🎁', 2600); };
 $('tutO').onclick = () => { if (tut && tut.n >= TUT.length) tutCerrar(); else tutSiguiente(); };
-if (!store.get('tut', 0)) setTimeout(tutIniciar, 900);
+if (!store.get('tut', 0) && !/[?&]mascota/.test(location.search)) setTimeout(tutIniciar, 900);
 
 aplicarTema();
 for (const f of ['/juegos.js', '/juegos2.js', '/anuncios.js']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw 0; const s = document.createElement('script'); s.textContent = await r.text() + '\n//# sourceURL=' + f; document.body.appendChild(s); } catch (e) { await new Promise(ok => { const s = document.createElement('script'); s.src = f; s.onload = s.onerror = ok; document.body.appendChild(s); }); } }
