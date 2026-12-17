@@ -44,6 +44,24 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #bottom button { flex:1 1 auto; max-width:180px; white-space:nowrap; padding:8px 10px; }
 #bottom #bInfo { max-width:520px; font-weight:600; }
 #palette { position:fixed; left:0; right:0; bottom:calc(66px + env(safe-area-inset-bottom)); background:#fff; border-top:3px solid var(--ink); padding:8px 0 10px; }
+/* modo foto: se esconde todo menos la escena y sus controles */
+body.foto > *:not(#cv):not(#fotoUI):not(#toast):not(#modal):not(#fade) { display:none !important; }
+#fotoUI { position:fixed; inset:0; z-index:8; pointer-events:none; overflow:hidden; }
+#fMarco { position:absolute; border:3px solid #fff; border-radius:4px; box-shadow:0 0 0 2000px rgba(20,18,31,.62); }
+#fMarco.flash { animation:fFlash .45s ease-out; } @keyframes fFlash { 0% { background:#fff; } 100% { background:rgba(255,255,255,0); } }
+#fTop, #fBot { position:absolute; left:0; right:0; pointer-events:auto; }
+#fTop { top:calc(8px + env(safe-area-inset-top)); display:flex; gap:8px; align-items:center; justify-content:space-between; padding:0 10px; }
+#fTop div { display:flex; gap:6px; } #fTop button { min-height:40px; padding:4px 10px; font-size:13px; box-shadow:2px 2px 0 var(--ink); } #fTop button.on { background:var(--yel); }
+#fBot { bottom:calc(8px + env(safe-area-inset-bottom)); }
+#fPoses { display:flex; gap:6px; overflow-x:auto; padding:0 10px 8px; scrollbar-width:none; } #fPoses::-webkit-scrollbar { display:none; }
+#fPoses button { flex:none; width:44px; min-height:44px; padding:0; font-size:20px; box-shadow:2px 2px 0 var(--ink); } #fPoses button.on { background:var(--yel); }
+#fTools { display:flex; align-items:center; justify-content:center; gap:8px; padding:0 10px; }
+#fTools button:not(#fDisp) { flex:1 1 0; max-width:74px; min-width:0; min-height:52px; padding:3px 2px; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:2px 2px 0 var(--ink); } #fTools small { font:700 11px Inter, sans-serif; } #fTools button.on { background:var(--yel); }
+#fDisp { flex:none; width:68px; height:68px; border-radius:50%; padding:5px; } #fDisp i { display:block; width:100%; height:100%; border-radius:50%; background:var(--pink); border:3px solid var(--ink); }
+@media (max-width:359px) { #fTools { gap:5px; padding:0 6px; } #fTools small { font-size:10px; letter-spacing:-.3px; } }
+#bFoto { flex:none; width:48px; padding:0; font-size:20px; }
+#mbox .fotoR { display:block; margin:0 auto 10px; max-width:100%; max-height:50vh; border:3px solid var(--ink); border-radius:8px; -webkit-touch-callout:default; }
+#mbox .fotoB { display:flex; gap:8px; margin-bottom:8px; } #mbox .fotoB > * { flex:1; }
 body.decora #lat, body.decora #bTienda, body.decora #bMasc { display:none !important; } /* al decorar queda libre el lote */
 #fantBar { position:absolute; left:10px; right:10px; bottom:calc(100% + 13px); display:flex; gap:8px; justify-content:center; }
 #fantBar[hidden] { display:none; }
@@ -295,7 +313,7 @@ body.decora #lat, body.decora #bTienda, body.decora #bMasc { display:none !impor
 <canvas id="cv" aria-label="Mapa de la ciudad de Pixépolis"></canvas>
 <div id="niveles" role="group" aria-label="Nivel de la ciudad"><button data-nv="dias" class="on" aria-pressed="true">🎬 Días</button><button data-nv="jug" aria-pressed="false">👾 Jugadores</button></div>
 <div class="bar" id="mapBar"><div class="logo"><b>PIXÉPOLIS CLUB</b><span id="nIslas"></span></div><div class="btns"><button id="centro" aria-label="Volver al centro">🎯</button><button id="miIsla" class="pk">🏠 Mi lote</button></div></div>
-<div class="bar" id="isleBar" hidden><button id="back" aria-label="Volver a la ciudad">‹</button><div class="tit"><b id="iName"></b><span id="iOwner"></span></div><button id="bVista" hidden></button></div>
+<div class="bar" id="isleBar" hidden><button id="back" aria-label="Volver a la ciudad">‹</button><div class="tit"><b id="iName"></b><span id="iOwner"></span></div><button id="bVista" hidden></button><button id="bFoto" aria-label="Modo foto">📷</button></div>
 <div id="palette" hidden><div id="fantBar" hidden><button id="bGiro"></button><button id="fOk"></button><button id="fNo" aria-label="Cancelar">✖</button></div><div class="hd"><span>DECORAR</span><span>🪙 <span id="coins"></span> COINS</span></div><div id="tabs"></div><div id="items"></div></div>
 <div id="fade"></div>
 <div id="bottom" hidden></div>
@@ -310,6 +328,11 @@ body.decora #lat, body.decora #bTienda, body.decora #bMasc { display:none !impor
 <div id="tut" hidden role="status" aria-live="polite"><p id="tutN"></p><p id="tutT"></p><div class="tutB"><button id="tutS">Saltar</button><button id="tutO" class="y">Siguiente</button></div></div>
 <div id="hint">Arrastrá para moverte · pellizcá para zoom · tocá un lote</div>
 
+<div id="fotoUI" hidden>
+<div id="fMarco"></div>
+<div id="fTop"><button id="fX" aria-label="Salir del modo foto">✖</button><div role="group" aria-label="Formato"><button data-ff="9:16">Historia</button><button data-ff="4:5">Post</button><button data-ff="1:1">Cuadrada</button></div></div>
+<div id="fBot"><div id="fPoses" aria-label="Poses"></div><div id="fTools"><button id="fTodo"><b>🏠</b><small>Entero</small></button><button id="fRot"><b>🔁</b><small>Girar</small></button><button id="fDisp" aria-label="Sacar la foto"><i></i></button><button id="fLuz"><b></b><small></small></button><button id="fNom"><b>🏷️</b><small></small></button></div></div>
+</div>
 <div id="toast" role="status"></div>
 <div id="modal" hidden><div id="mbox"></div></div>
 <script>
@@ -881,15 +904,15 @@ function decor(c, isla, x, y, w, h, t, e) {
 /* ===== Pixépolis Club · Archipiélago (PROTOTIPO) ===== */
 const $ = id => document.getElementById(id);
 const cv = $('cv'), c = cv.getContext('2d');
-let W = 0, H = 0, DPR = 1;
-function fit() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
+let W = 0, H = 0, DPR = 1, OX = 0, OY = 0, foto = null; // OX, OY: recorte al sacar una foto · foto: modo foto abierto
+function fit() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; if (foto) fotoMedir(); }
 addEventListener('resize', fit); fit();
 const store = { get(k, d) { try { const v = localStorage.getItem('pxArch6:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('pxArch6:' + k, JSON.stringify(v)); } catch (e) {} } };
 function rng(str) { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = (h + 0x6D2B79F5) | 0; let x = Math.imul(h ^ (h >>> 15), 1 | h); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
 let tema = 'ciudad';
 const toast = (s, ms = 2200) => { const e = $('toast'); e.textContent = s; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); };
 const escH = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-function strokeTxt(s, x, y, sz, col, st) { c.font = `${sz}px "Press Start 2P", monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = st; c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
+function strokeTxt(s, x, y, sz, col, st) { if (foto && !foto.nom && /^(@|VOS$)/.test(s)) return; c.font = `${sz}px "Press Start 2P", monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = st; c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
 
 /* ---------- nombre de la isla: libre, con filtro ----------
    En la versión real el servidor repite este filtro, y desde el panel de admin se puede renombrar cualquier isla. */
@@ -1248,6 +1271,7 @@ function botonera() {
   }
 }
 function abrirIsla() {
+  if (foto) fotoSalir();
   usarGrilla(actual.j);
   $('mapBar').hidden = true; $('isleBar').hidden = false; $('bottom').hidden = false; fx = []; estado = {}; editando = false; fant = null; document.body.classList.remove('decora'); $('palette').hidden = true;
   const G = grilla(); yoP = { x: Math.floor(G.cols / 2), y: G.rows - 1, tx: Math.floor(G.cols / 2), ty: G.rows - 1, pose: 'parado', cola: null };
@@ -1559,8 +1583,8 @@ $('modal').onclick = e => { if (e.target.id === 'modal') $('modal').hidden = tru
 function frame(now) {
   if (tween) tween(now);
   { const j3 = modo === 'isla' && !!actual && !!actual.j && !editando; if ($('joy').hidden === j3) { $('joy').hidden = !j3; $('act').hidden = !j3; } }
-  c.setTransform(DPR, 0, 0, DPR, 0, 0); c.imageSmoothingEnabled = false;
-  reloj(now); if (modo === 'mapa') dibujarMapa(now / 33); else dibujarIsla(now / 33, now);
+  c.setTransform(DPR, 0, 0, DPR, 0, 0); c.imageSmoothingEnabled = false; if (foto) fotoPaso(now);
+  reloj(now); if (modo === 'mapa') dibujarMapa(now / 33); else dibujarIsla(now / 33, now); if (foto) fotoCartel();
   requestAnimationFrame(frame);
 }
 (async () => { try { await document.fonts.load('12px "Press Start 2P"'); } catch (e) {} requestAnimationFrame(frame); })();
@@ -1837,6 +1861,7 @@ const cam3 = { x: 0, y: 0, S: 30, pan: 0, key: '' };
 let girando = false;
 function pan3(dx, dy) { const P = GEO3; if (!P) return; const X = dx / P.S, Y = dy / (P.S * P.k); cam3.x -= X * P.ca + Y * P.sa; cam3.y -= -X * P.sa + Y * P.ca; cam3.pan = performance.now(); }
 function mover3(dx, dy) { // un dedo: girar la isla · dos dedos: mover y zoom
+  if (foto && ptrs.size === 1 && !pinD) { if (gesto && gesto.mov >= 8) pan3(dx, dy); return; } // en el modo foto un dedo mueve la cámara
   if (ptrs.size === 1 && !pinD) { if (!gesto || gesto.mov < 12) return; girando = true; ang = Math.max(-0.95, Math.min(0.95, ang - dx * 0.007)); }
   else if (ptrs.size === 2 && !tactil && gesto && gesto.d && gesto.s3) { const [p, q] = [...ptrs.values()]; cam3.S = gesto.s3 * Math.hypot(p.x - q.x, p.y - q.y) / gesto.d; }
 }
@@ -1874,8 +1899,8 @@ function geo3() {
   const G = grilla(), top = 76, bot = editando ? 250 : 84, Wa = Math.min(W, 640), alto = H - top - bot;
   const y0 = dentro ? 1 : 0, k = 0.5, kz = 0.866, wallH = dentro ? 2.3 : 0, topH = dentro ? wallH : 3.1, baseH = dentro ? 0.4 : 1.2;
   const ext = (G.cols + G.rows - y0) * 0.7071, cabe = Math.min((Wa - 16) / ext, (alto - 20) / (ext * k + (topH + baseH) * kz));
-  cam3.S = Math.max(cabe * 0.95, Math.min(72, cam3.S)); cam3.x = Math.max(0, Math.min(G.cols, cam3.x)); cam3.y = Math.max(y0, Math.min(G.rows, cam3.y));
-  const S = cam3.S, cx = cam3.x, cy = cam3.y, ox = W / 2, oy = top + alto * 0.6, ca = Math.cos(ang), sa = Math.sin(ang);
+  cam3.S = foto ? Math.max(fotoCabe() * 0.85, Math.min(120, cam3.S)) : Math.max(cabe * 0.95, Math.min(72, cam3.S)); cam3.x = Math.max(0, Math.min(G.cols, cam3.x)); cam3.y = Math.max(y0, Math.min(G.rows, cam3.y));
+  const S = cam3.S, cx = cam3.x, cy = cam3.y, ox = foto ? foto.x + foto.w / 2 : W / 2, oy = foto ? foto.y + foto.h * 0.55 : top + alto * 0.6, ca = Math.cos(ang), sa = Math.sin(ang);
   return { G, S, k, kz, ox, oy, cx, cy, ca, sa, wallH, y0,
     pr: (x, y, z = 0) => { const dx = x - cx, dy = y - cy; return [ox + (dx * ca - dy * sa) * S, oy + (dx * sa + dy * ca) * S * k - z * S * kz]; },
     yr: (x, y) => (x - cx) * sa + (y - cy) * ca,
@@ -1887,7 +1912,7 @@ function dibujar3D(t, now) {
   if (!girando) { ang += (rot * Math.PI / 4 - ang) * 0.16; if (Math.abs(rot * Math.PI / 4 - ang) < 0.002) ang = rot * Math.PI / 4; }
   { const key = actual.j.h + (dentro ? '|casa' + piso : ''); // al entrar: cámara sobre tu pixelito
     if (cam3.key !== key) { cam3.key = key; cam3.x = yoP.x + 0.5; cam3.y = yoP.y + 0.5 - (dentro ? 2 : 3); cam3.S = dentro ? 32 : 30; cam3.pan = 0; }
-    else if (!editando && now - cam3.pan > 2500 && !ptrs.size) { const fx0 = (yoP.obj ? yoP.obj.x + 0.5 : yoP.x + 0.5), fy0 = (yoP.obj ? yoP.obj.y + 0.5 : yoP.y + 0.5) - 1; if (yoP.pose === 'camina' || Math.hypot(fx0 - cam3.x, fy0 - cam3.y) > 3) { cam3.x += (fx0 - cam3.x) * 0.06; cam3.y += (fy0 - cam3.y) * 0.06; } } }
+    else if (!editando && !foto && now - cam3.pan > 2500 && !ptrs.size) { const fx0 = (yoP.obj ? yoP.obj.x + 0.5 : yoP.x + 0.5), fy0 = (yoP.obj ? yoP.obj.y + 0.5 : yoP.y + 0.5) - 1; if (yoP.pose === 'camina' || Math.hypot(fx0 - cam3.x, fy0 - cam3.y) > 3) { cam3.x += (fx0 - cam3.x) * 0.06; cam3.y += (fy0 - cam3.y) * 0.06; } } }
   const P = GEO3 = geo3(), { G, S, pr } = P, i = actual, j = i.j, fan = editando && fant, deco = fan ? decoActual().concat(fan) : decoActual(), u = 2, sc = S / 26;
   const E = fn => (L, acc, x, y, ...r) => { c.save(); c.translate(x, y); c.scale(sc, sc); c.translate(-x, -y); c.imageSmoothingEnabled = false; fn(L, acc, x, y, ...r); c.restore(); }, actorS = E(actor), rigS = E(rigSentado), cabS = E(cabeza);
   const T = dentro ? null : terrDe(j), cl = (v, n) => Math.max(0, Math.min(n - 1, Math.round(v)));
@@ -2004,6 +2029,7 @@ function dibujar3D(t, now) {
 }
 
 function usar3(o) { // usar un objeto + su animación
+  if (foto && SINACC.has(OBJ[o.id][4])) return toast('Eso no se puede usar en el modo foto');
   const acc0 = OBJ[o.id][4], propia = !SINACC.has(acc0) && (!!ACT[o.id] || acc0 === 'ver' || acc0 === 'fx'); callado = propia && acc0 !== 'reloj'; yoP.ges = null; if (yoP.baile != null && !['luz', 'ver'].includes(acc0)) { yoP.baile = null; NET.baile(-1); }
   try { usar(o); } finally { callado = false; } mision('usar'); const now = performance.now(), [, , w, d, acc] = OBJR(o), cx = o.x + w / 2, cy = o.y + d / 2, T = dentro ? null : terrDe(actual.j), z0 = T && enIsla(o.x, o.y) ? Math.max(0, tz(T, o.x, o.y)) : 0;
   yoP.t0 = now; yoP.bebe = acc === 'terere'; yoP.junto = o.id;
@@ -2631,7 +2657,7 @@ const GLOW = {}; function glow(col) { // mancha de luz suave: cae de a poco haci
   for (const [p, q] of [[0, 1], [0.15, 0.78], [0.3, 0.5], [0.48, 0.27], [0.66, 0.12], [0.84, 0.035], [1, 0]]) g.addColorStop(p, de(q)); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return GLOW[col] = k; }
 let hud = '';
 function reloj(now) {
-  const p = (now % CICLO) / 1000, auto = p < 90 ? 0 : p < 100 ? (p - 90) / 10 : p < 140 ? 1 : 1 - (p - 140) / 10, dest = modoLuz === 'auto' ? auto : modoLuz === 'noche' ? 1 : 0;
+  const p = (now % CICLO) / 1000, auto = p < 90 ? 0 : p < 100 ? (p - 90) / 10 : p < 140 ? 1 : 1 - (p - 140) / 10, luzYa = foto && foto.luz || modoLuz, dest = luzYa === 'auto' ? auto : luzYa === 'noche' ? 1 : 0;
   NOCHE += (dest - NOCHE) * 0.05; if (Math.abs(dest - NOCHE) < 0.005) NOCHE = dest;
   const k = modo + (!$('joy').hidden ? 'j' : ''); if (k !== hud) { hud = k; $('bBus').hidden = modo !== 'mapa'; $('bReel').hidden = modo !== 'mapa'; $('bEmo').hidden = $('joy').hidden; $('bChat').hidden = $('joy').hidden; $('bBaile').hidden = $('joy').hidden; $('bTiro').hidden = $('joy').hidden; if ($('joy').hidden) $('emos').hidden = true; }
   NET.tick(now); musicaAlDia(); tutPaso(now);
@@ -2654,7 +2680,7 @@ function guirnalda(pts, t, s, on) { // lucecitas de colores que titilan alrededo
   pts.forEach(([x, y], k) => { const pr = (Math.floor(t / 12) + k) % 3 ? 1 : 0.45, col = BOMB[k % BOMB.length]; c.globalAlpha = 0.55 * on * pr; c.drawImage(glow(rgba(col, 0.9)), x - s * 2.2, y - s * 2.2, s * 4.4, s * 4.4); c.globalAlpha = on * pr; c.fillStyle = col; c.fillRect(x - s / 2, y - s / 2, s, s); });
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false; }
 function luz(x, y, rx, ry, col, i) { if (i <= 0.01) return; rx *= RANGO; ry *= RANGO; LX.globalAlpha = Math.min(1, i); LX.drawImage(glow(col), x - rx, y - ry, rx * 2, ry * 2); }
-function lmFin() { c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(LM, 0, 0, W, H); c.restore(); c.imageSmoothingEnabled = false; }
+function lmFin() { c.save(); c.setTransform(DPR, 0, 0, DPR, -OX * DPR, -OY * DPR); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(LM, 0, 0, W, H); c.restore(); c.imageSmoothingEnabled = false; }
 const prende = n => Math.max(0, Math.min(1, (n - 0.2) / 0.35)); // las luces se van prendiendo al atardecer
 const titila = (t, k) => 0.93 + 0.07 * Math.sin(t / 5 + k * 2.3);
 function nocheMapa(t, vis) { // se llama dentro de la transformación del mapa
@@ -3259,6 +3285,41 @@ OBJ3.tv = (t, s) => { const b = [[2, 4, 0, 12, 8, 5, '#5D4037'], [1, 6, 5, 14, 3
   if (c === 0) return b.concat([[2, 9, 6, 12, 0.2, 9, '#4FC3F7'], [2, 9.2, 6, 12, 0.2, 2.5, '#66BB6A'], [11, 9.2, 12, 2, 0.2, 2, '#FFE14D'], [3 + (k * 0.6) % 9, 9.4, 8, 1.6, 0.2, 2, '#FF3D7F'], [3 + (k * 0.6) % 9, 9.4, 10, 1.6, 0.2, 1.4, '#FFD3A5']]);
   if (c === 1) return b.concat([[2, 9, 6, 12, 0.2, 9, '#2E7D32'], [7.8, 9.2, 6, 0.5, 0.2, 9, '#FFFFFF'], [7 + Math.sin(k / 3) * 4, 9.4, 9 + Math.cos(k / 2) * 2, 1.4, 0.2, 1.4, '#FFFFFF'], [4, 9.4, 9 + Math.sin(k / 4) * 2, 1.2, 0.2, 2, '#E53935'], [11, 9.4, 9 - Math.sin(k / 4) * 2, 1.2, 0.2, 2, '#2F80ED']]);
   return b.concat([[2, 9, 6, 12, 0.2, 9, '#14121F']], [0, 1, 2, 3, 4].map(i => [2.6 + i * 2.2, 9.2, 6, 1.6, 0.2, 2 + Math.abs(Math.sin(k / 2 + i * 1.3)) * 6, PISTA[i]])); };
+/* ---------- MODO FOTO (17/12/2026, pedido de George) ----------
+   Esconde los botones y encuadra el lote, la casa, un día o la plaza en formato historia, post o cuadrado. La foto se dibuja de nuevo a 1080 px de ancho con el mismo encuadre
+   (no es una captura de pantalla) y lleva un cartel con el nombre del lote y pixepolis.com. Los @ de los demás están apagados salvo que la persona los prenda. */
+const FOTOF = { '9:16': 16 / 9, '4:5': 5 / 4, '1:1': 1 }, FOTOW = 1080; let fotoUrl = null;
+function fotoMedir() { const a = $('fTop').getBoundingClientRect().bottom + 10, b = $('fBot').getBoundingClientRect().top - 10, al = Math.max(160, b - a), w = Math.min(W - 16, al / FOTOF[foto.f]), h = w * FOTOF[foto.f]; foto.w = w; foto.h = h; foto.x = (W - w) / 2; foto.y = a + (al - h) / 2; Object.assign($('fMarco').style, { left: foto.x - 3 + 'px', top: foto.y - 3 + 'px', width: w + 6 + 'px', height: h + 6 + 'px' }); }
+function fotoCabe() { const G = grilla(), e = (G.cols + G.rows - (dentro ? 1 : 0)) * 0.7071; return Math.min(foto.w * 0.98 / e, foto.h * 0.86 / (e * 0.5 + (dentro ? 2.7 : 4.3) * 0.866)); }
+function fotoTodo() { const G = grilla(); cam3.x = G.cols / 2; cam3.y = (G.rows + (dentro ? 1 : 0)) / 2; cam3.S = fotoCabe(); cam3.pan = performance.now(); }
+function fotoPinta() { document.querySelectorAll('#fTop [data-ff]').forEach(b => { b.classList.toggle('on', b.dataset.ff === foto.f); b.setAttribute('aria-pressed', b.dataset.ff === foto.f); }); const n = foto.luz === 'noche'; $('fLuz').firstChild.textContent = n ? '🌙' : '☀️'; $('fLuz').lastChild.textContent = n ? 'Noche' : 'Día'; $('fNom').lastChild.textContent = 'Nombres'; $('fNom').classList.toggle('on', foto.nom); $('fNom').setAttribute('aria-pressed', foto.nom); $('fPoses').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.g === foto.g)); }
+function fotoEntrar() { if (modo !== 'isla' || !actual || !actual.j || foto) return; if (editando) decorar(false); $('emos').hidden = true; foto = { f: '9:16', luz: NOCHE > 0.5 ? 'noche' : 'dia', nom: false, g: -1, antes: { x: cam3.x, y: cam3.y, S: cam3.S } }; document.body.classList.add('foto'); $('fotoUI').hidden = false;
+  $('fPoses').innerHTML = `<button data-g="-1" aria-label="Sin pose">🧍</button>` + GESTOS.map((g, i) => `<button data-g="${i}" aria-label="${g[1]}">${g[0]}</button>`).join(''); $('fPoses').scrollLeft = 0;
+  $('fPoses').querySelectorAll('button').forEach(b => b.onclick = () => { foto.g = +b.dataset.g; if (yoP) { yoP.ges = null; if (foto.g >= 0 && yoP.baile != null) { yoP.baile = null; NET.baile(-1); } } fotoPinta(); });
+  fotoMedir(); fotoTodo(); fotoPinta(); toast('Mové con un dedo y acercá con dos. Tocá el piso para ubicar a tu pixelito.', 3600); }
+function fotoSalir() { if (!foto) return; const a = foto.antes; foto = null; OX = OY = 0; if (yoP) yoP.ges = null; document.body.classList.remove('foto'); $('fotoUI').hidden = true; Object.assign(cam3, a); cam3.pan = 0; }
+function fotoPaso(now) { if (foto.g < 0 || !yoP || yoP.obj || yoP.pose !== 'parado' || (yoP.act && actQ(yoP.act) < 1)) return; const g = yoP.ges; if (!g || now - g.t0 > GESTOS[g.i][2] * 0.97) yoP.ges = { i: foto.g, t0: now }; } // la pose elegida se repite hasta que la cambies
+function fotoNombre() { const i = actual; return i.tipo === 'jug' ? [i.j.nombre || 'Mi lote', (i.j === yo || foto.nom) ? i.j.h : ''] : i.tipo === 'plaza' ? [dentro ? 'Arcade' : 'Plaza Central', ''] : ['Día ' + i.is.day + ' · ' + i.is.label, '']; }
+function fotoCartel() { // el cartel que sale en la foto (se ve igual mientras la armás)
+  const { x, y, w, h, f } = foto, [n, a] = fotoNombre(), e = w / 1080, F = z => `${z * e}px "Press Start 2P", monospace`; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.imageSmoothingEnabled = false;
+  let z = 40; c.font = F(z); const an = c.measureText(n).width; if (an > w * 0.8) { z *= w * 0.8 / an; c.font = F(z); } const l2 = (a ? a + ' · ' : '') + 'pixepolis.com'; let z2 = 24; c.font = F(z2); const a2 = c.measureText(l2).width; if (a2 > w * 0.8) z2 *= w * 0.8 / a2;
+  const bw = Math.max(Math.min(an, w * 0.8), Math.min(a2, w * 0.8)) + 80 * e, bh = 150 * e, cx = x + w / 2, by = y + h - bh - (f === '9:16' ? 270 : 44) * e; // en historias queda por arriba de la barra de Instagram
+  c.fillStyle = INK; c.fillRect(cx - bw / 2 + 10 * e, by + 10 * e, bw, bh); c.fillRect(cx - bw / 2, by, bw, bh); c.fillStyle = '#FFFFFF'; c.fillRect(cx - bw / 2 + 7 * e, by + 7 * e, bw - 14 * e, bh - 14 * e);
+  c.fillStyle = '#FF3D7F'; c.font = F(z); c.fillText(n, cx, by + 56 * e); c.fillStyle = INK; c.font = F(z2); c.fillText(l2, cx, by + 106 * e); c.restore(); }
+function fotoSacar() { if (!foto || foto.ya) return; foto.ya = true; const now = performance.now(), v = [cv.width, cv.height, DPR], sucio = () => { if (actual.j) actual.j._su = null; }, out = document.createElement('canvas'); out.width = FOTOW; out.height = Math.round(FOTOW * FOTOF[foto.f]);
+  try { sucio(); DPR = FOTOW / foto.w; OX = foto.x; OY = foto.y; cv.width = out.width; cv.height = out.height; c.setTransform(DPR, 0, 0, DPR, -OX * DPR, -OY * DPR); c.imageSmoothingEnabled = false; dibujarIsla(now / 33, now); fotoCartel(); out.getContext('2d').drawImage(cv, 0, 0); }
+  finally { OX = OY = 0; [cv.width, cv.height, DPR] = v; sucio(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.imageSmoothingEnabled = false; dibujarIsla(now / 33, now); fotoCartel(); }
+  const m = $('fMarco'); m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); nota(1400, 0.03); setTimeout(() => nota(900, 0.05), 60);
+  out.toBlob(b => { if (foto) foto.ya = false; if (!b) return toast('No se pudo sacar la foto. Probá de nuevo.'); fotoMostrar(b); }, 'image/png'); }
+function fotoMostrar(b) { const nom = 'pixepolis-' + fotoNombre()[0].normalize('NFD').replace(/[^\w ]/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.png', file = new File([b], nom, { type: 'image/png' }); let puede = false; try { puede = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
+  if (fotoUrl) URL.revokeObjectURL(fotoUrl); fotoUrl = URL.createObjectURL(b);
+  setTimeout(() => { modal(`<h2>¡TU FOTO!</h2><img class="fotoR" alt="Foto de Pixépolis"><div class="fotoB">${puede ? '<button id="fShare" class="pk">📤 Compartir</button>' : ''}<button id="fSave" class="y">⬇️ Guardar</button></div><p class="mut">${puede ? '' : 'También podés mantener apretada la imagen para guardarla. '}Si la subís a Instagram, etiquetá a @somoslospixelitos.</p><button data-x>📷 Sacar otra</button>`); $('mbox').querySelector('img').src = fotoUrl;
+    $('fSave').onclick = () => { const a = document.createElement('a'); a.href = fotoUrl; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); toast('Si no se descargó, mantené apretada la imagen y elegí guardar.', 3200); };
+    if (puede) $('fShare').onclick = async () => { try { await navigator.share({ files: [file] }); } catch (e) { if (!e || e.name !== 'AbortError') toast('No se pudo compartir. Probá con Guardar.'); } }; }, 260); }
+$('bFoto').onclick = fotoEntrar; $('fX').onclick = fotoSalir; $('fDisp').onclick = fotoSacar; $('fTodo').onclick = fotoTodo;
+$('fRot').onclick = () => girar(rot >= 1 ? -1 : rot + 1); $('fLuz').onclick = () => { foto.luz = foto.luz === 'noche' ? 'dia' : 'noche'; fotoPinta(); }; $('fNom').onclick = () => { foto.nom = !foto.nom; fotoPinta(); };
+document.querySelectorAll('#fTop [data-ff]').forEach(b => b.onclick = () => { const k = cam3.S / fotoCabe(); foto.f = b.dataset.ff; fotoMedir(); cam3.S = fotoCabe() * k; fotoPinta(); });
+
 const misBailes = () => new Set(VIVO ? (CUENTA.bailes || []) : store.get('bailes', []));
 function bailes() {
   if (!yoP || modo !== 'isla') return toast('Entrá a un lote, a un día o a la plaza para bailar 💃');
@@ -3767,8 +3828,8 @@ function mascotas3D(P, cosas, K, zn) {
   const una = (q, x, y, sh) => { if (!q.m || !PETS[q.m.t] || q.m.off) return; const p = petSigue(q.h, x, y, ah, P, sh ? 2.3 : 1.15); cosas.push({ k: P.yr(p.x + 0.5, p.y + 0.5) + 0.45, f: () => { // +0.45: que la casilla de adelante no le tape las patas
     const z = dentro ? 0 : K.zT(p.x, p.y), ag = z < -0.4 && q.m.t !== 'loro', [px, py] = P.pr(p.x + 0.5, p.y + 0.5, ag || z < -0.4 ? ZA : z), [ox] = P.pr(x + 0.5, y + 0.5); if (Math.abs(ox - px) > 3) p.flip = ox < px;
     petDibuja(K3, q.m, px, py, K.u * K.sc * 0.78, ah, { anda: p.anda, flip: p.flip, agua: ag, vuela: z < -0.4, salta: petToque[q.h] }); p._s = [px, py];
-    if (q.m.n) strokeTxt(q.m.n, px, py - 27 * K.u * K.sc * 0.78, Math.max(6, 3 * K.sc), '#FFE14D', 2.5);
-    if (q === yo && !p.anda && ah % 9000 < 2600) { const pide = petPide(); if (pide) { c.font = `${Math.round(15 * K.sc)}px sans-serif`; c.textAlign = 'center'; c.fillText({ com: '🍖', jug: '⚽', pas: '🐾' }[pide], px, py - 36 * K.u * K.sc * 0.78); } } } }); };
+    if (q.m.n && !(foto && !foto.nom)) strokeTxt(q.m.n, px, py - 27 * K.u * K.sc * 0.78, Math.max(6, 3 * K.sc), '#FFE14D', 2.5);
+    if (!foto && q === yo && !p.anda && ah % 9000 < 2600) { const pide = petPide(); if (pide) { c.font = `${Math.round(15 * K.sc)}px sans-serif`; c.textAlign = 'center'; c.fillText({ com: '🍖', jug: '⚽', pas: '🐾' }[pide], px, py - 36 * K.u * K.sc * 0.78); } } } }); };
   if (yoP) una(yo, yoP.x, yoP.y, enShow(yoP)); NET.otros.forEach(v => (v.z || 0) === zn && una(v.q, v.x, v.y, enShow(v)));
 }
 function tocarMascota(sx, sy) { // tocarla: salta, habla y tira corazones
