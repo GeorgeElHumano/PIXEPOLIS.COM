@@ -145,7 +145,7 @@ async function seguidores(env) {
   } catch (e) { IGERR = String(e && e.message || e); }
   return IGF;
 }
-/* Comentarios del último Reel diario (el que empieza con "Día N"; los explicativos no cuentan), por la API oficial.
+/* Comentarios del último Reel diario (el que empieza con "Día N" o, desde el 17/12/2026, dice "Cada seguidor es un pixelito"; los explicativos no cuentan), por la API oficial.
    Ordenados por likes; en empate gana el primero. No cuentan los de la propia cuenta.
    La regla interna (saltear violentos, sexuales, etc.) la aplica la rutina del Reel, no el servidor. */
 let COM = null, COM_T = 0;
@@ -199,7 +199,7 @@ async function comentarios(env, mediaId) {
     else {
       const m = await igGet(env, `${me}/media`, { fields: 'id,caption,timestamp,permalink,media_product_type', limit: '15' });
       const lista = m.data || [];
-      reel = lista.find(x => /^\W*d[ií]a\s*\d+/i.test(x.caption || '')) || lista.find(x => x.media_product_type === 'REELS') || lista[0];
+      reel = lista.find(x => /^\W*d[ií]a\s*\d+|cada seguidor es un pixelito|qu[eé] pasar[ií]a ma[ñn]ana/i.test(x.caption || '')) || lista.find(x => x.media_product_type === 'REELS') || lista[0];
     }
     if (!reel) return { error: 'No hay publicaciones' };
     const todos = []; let after = null;
@@ -535,7 +535,7 @@ async function igHandle(env, db, D, payload, origin, av) {
 const JUEGOS = { // max: gana el número más alto · min y top: marcas creíbles
   // dash.desde = cuando salió el Dash con portales (30/11/2026): las marcas de antes eran de un juego más fácil y no cuentan en los tops
   dash: { max: true, min: 1, top: 100000, desde: 1796057600000 }, salto: { max: true, min: 1, top: 5000 }, carrera: { max: true, min: 1, top: 100000 }, buscar: { max: true, min: 1, top: 2000 },
-  nado: { max: false, min: 60, top: 900 }, torre: { max: true, min: 1, top: 2000 }, ramo: { max: true, min: 1, top: 5000 }, snacks: { max: true, min: 1, top: 5000 }, patitos: { max: true, min: 1, top: 2000 }, mozo: { max: true, min: 1, top: 2000 }, ritmo: { max: true, min: 1, top: 20000 }, jueguito: { max: true, min: 1, top: 3000 }, bolitas: { max: true, min: 1, top: 3000 }, tijeras: { max: true, min: 1, top: 20000 }, regar: { max: true, min: 1, top: 2000 }, shhh: { max: true, min: 1, top: 2000 }, hielo: { max: true, min: 1, top: 5000 }, tobogan: { max: true, min: 1, top: 100000 }, zoo: { max: true, min: 1, top: 2000 }, buzo: { max: true, min: 1, top: 2000 }, pizza: { max: true, min: 1, top: 500 }, box: { max: true, min: 1, top: 1000 }, estatua: { max: true, min: 1, top: 500 }, museo: { max: true, min: 1, top: 200 }, perros: { max: true, min: 1, top: 1000 }, conga: { max: true, min: 1, top: 167 }, penales: { max: true, min: 1, top: 2000 }, touch: { max: true, min: 1, top: 200000 },
+  nado: { max: false, min: 60, top: 900 }, torre: { max: true, min: 1, top: 2000 }, ramo: { max: true, min: 1, top: 5000 }, snacks: { max: true, min: 1, top: 5000 }, patitos: { max: true, min: 1, top: 2000 }, mozo: { max: true, min: 1, top: 2000 }, ritmo: { max: true, min: 1, top: 20000 }, jueguito: { max: true, min: 1, top: 3000 }, bolitas: { max: true, min: 1, top: 3000 }, tijeras: { max: true, min: 1, top: 20000 }, regar: { max: true, min: 1, top: 2000 }, shhh: { max: true, min: 1, top: 2000 }, hielo: { max: true, min: 1, top: 5000 }, tobogan: { max: true, min: 1, top: 100000 }, zoo: { max: true, min: 1, top: 2000 }, buzo: { max: true, min: 1, top: 2000 }, pizza: { max: true, min: 1, top: 500 }, box: { max: true, min: 1, top: 1000 }, estatua: { max: true, min: 1, top: 500 }, museo: { max: true, min: 1, top: 200 }, perros: { max: true, min: 1, top: 1000 }, fichas: { max: true, min: 1, top: 1000 }, bolos: { max: true, min: 1, top: 3000 }, conga: { max: true, min: 1, top: 167 }, penales: { max: true, min: 1, top: 2000 }, touch: { max: true, min: 1, top: 200000 },
   baile: { max: true, min: 1, top: 500 }, memoria6: { max: false, min: 6 * 500, top: 30 * 60e3 }, memoria8: { max: false, min: 8 * 500, top: 30 * 60e3 }, memoria12: { max: false, min: 12 * 500, top: 30 * 60e3 } };
 function semilla(str) { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = (h + 0x6D2B79F5) | 0; let x = Math.imul(h ^ (h >>> 15), 1 | h); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
 async function juegosInfo(db, D, handle) {

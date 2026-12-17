@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 29,
+ "day": 31,
  "groups": [
   {
    "d": 0,
@@ -51,7 +51,7 @@
     },
     {
      "n": "@janne_snz",
-     "out": false
+     "out": true
     },
     {
      "n": "@america_avila19",
@@ -71,7 +71,7 @@
     },
     {
      "n": "@67ary67",
-     "out": false
+     "out": true
     },
     {
      "n": "@j0ac0_67",
@@ -453,7 +453,7 @@
     },
     {
      "n": "@pulga2.00",
-     "out": false
+     "out": true
     },
     {
      "n": "@camsecrtprivv",
@@ -927,7 +927,7 @@
    "referee": "@nao.bl0",
    "people": [
     {
-     "n": "@polancoas_p3",
+     "n": "@its_alissp3",
      "out": false
     },
     {
@@ -1012,7 +1012,7 @@
     },
     {
      "n": "@dnna_unikornio777",
-     "out": false
+     "out": true
     },
     {
      "n": "@el_zad",
@@ -1036,7 +1036,7 @@
     },
     {
      "n": "@_.nad.___",
-     "out": false
+     "out": true
     },
     {
      "n": "@gnaa_o.o",
@@ -1100,7 +1100,7 @@
     },
     {
      "n": "@mantl_25",
-     "out": false
+     "out": true
     },
     {
      "n": "@almi_394",
@@ -1768,7 +1768,7 @@
      "out": true
     },
     {
-     "n": "@lihuenalejandromendoza",
+     "n": "@lihuensito33_xd",
      "out": false
     }
    ]
@@ -2854,7 +2854,7 @@
     },
     {
      "n": "@eleanorcraig96",
-     "out": false
+     "out": true
     },
     {
      "n": "@bbunnime",
@@ -2882,7 +2882,7 @@
     },
     {
      "n": "@amy_gmzgro",
-     "out": false
+     "out": true
     },
     {
      "n": "@xxdxnthee_starsxx",
@@ -2898,7 +2898,7 @@
     },
     {
      "n": "@fer_meadow",
-     "out": false
+     "out": true
     },
     {
      "n": "@ale_.almd",
@@ -3242,7 +3242,7 @@
      "out": true
     },
     {
-     "n": "@lolnose.kk",
+     "n": "@nim_nim447695",
      "out": false
     },
     {
@@ -4074,7 +4074,7 @@
      "out": false
     },
     {
-     "n": "@im._cl4ruuu",
+     "n": "@imclaaaru",
      "out": false
     },
     {
@@ -5036,7 +5036,7 @@
     },
     {
      "n": "@sunits.bjulia",
-     "out": false
+     "out": true
     },
     {
      "n": "@iktan__easux",
@@ -5255,7 +5255,7 @@
      "out": false
     },
     {
-     "n": "@osamu.m11_",
+     "n": "@sammyidn.67",
      "out": false
     },
     {
@@ -5526,7 +5526,7 @@
     },
     {
      "n": "@s0giss.xt",
-     "out": false
+     "out": true
     },
     {
      "n": "@angelica173sh",
@@ -5562,7 +5562,7 @@
     },
     {
      "n": "@gallegos_jesus_",
-     "out": false
+     "out": true
     },
     {
      "n": "@wlfb4ng",
@@ -5594,7 +5594,7 @@
     },
     {
      "n": "@d7_17r",
-     "out": false
+     "out": true
     },
     {
      "n": "@_patrii.sp_",
@@ -5707,7 +5707,7 @@
     },
     {
      "n": "@_4lixvp",
-     "out": false
+     "out": true
     },
     {
      "n": "@ceswapito_priv",
@@ -5795,7 +5795,7 @@
     },
     {
      "n": "@aldaaa_ac",
-     "out": false
+     "out": true
     },
     {
      "n": "@val._.ry2416",
@@ -6179,7 +6179,7 @@
     },
     {
      "n": "@starlightlols",
-     "out": false
+     "out": true
     },
     {
      "n": "@xime.4250",
@@ -6255,6 +6255,160 @@
     },
     {
      "n": "@wo0ppship",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 30,
+   "a": "arcade",
+   "label": "arcade",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@diego_kalipzo",
+     "out": false
+    },
+    {
+     "n": "@don_papa50",
+     "out": false
+    },
+    {
+     "n": "@cristalhdez_ssj",
+     "out": false
+    },
+    {
+     "n": "@kzhm.gf",
+     "out": false
+    },
+    {
+     "n": "@kaatherine._x",
+     "out": false
+    },
+    {
+     "n": "@caatss777",
+     "out": false
+    },
+    {
+     "n": "@cheluup",
+     "out": false
+    },
+    {
+     "n": "@mimi.pro27",
+     "out": false
+    },
+    {
+     "n": "@jay.hohoho_",
+     "out": false
+    },
+    {
+     "n": "@m0nstersmoon",
+     "out": false
+    },
+    {
+     "n": "@l0vegood_fr4pp3",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 31,
+   "a": "gatos",
+   "label": "gatos bola",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@kymi_kfc",
+     "out": false
+    },
+    {
+     "n": "@andyv4mp_",
+     "out": false
+    },
+    {
+     "n": "@alevks0",
+     "out": false
+    },
+    {
+     "n": "@v4mpy3.0o0",
+     "out": false
+    },
+    {
+     "n": "@rockidochi",
+     "out": false
+    },
+    {
+     "n": "@roll_de_canela_",
+     "out": false
+    },
+    {
+     "n": "@uzi4.545",
+     "out": false
+    },
+    {
+     "n": "@x.l1nos.25",
+     "out": false
+    },
+    {
+     "n": "@evee._.1424",
+     "out": false
+    },
+    {
+     "n": "@alucxward",
+     "out": false
+    },
+    {
+     "n": "@alss_rmd",
+     "out": false
+    },
+    {
+     "n": "@almi_bianca",
+     "out": false
+    },
+    {
+     "n": "@yhara_francesca",
+     "out": false
+    },
+    {
+     "n": "@18cinn",
+     "out": false
+    },
+    {
+     "n": "@arenmilu",
+     "out": false
+    },
+    {
+     "n": "@shik0rita",
+     "out": false
+    },
+    {
+     "n": "@fiooomoremart",
+     "out": false
+    },
+    {
+     "n": "@florguzzr",
+     "out": false
+    },
+    {
+     "n": "@emiemiwi",
+     "out": false
+    },
+    {
+     "n": "@itsvalu_456",
+     "out": false
+    },
+    {
+     "n": "@tan.sensible__",
+     "out": false
+    },
+    {
+     "n": "@m.by_purin",
+     "out": false
+    },
+    {
+     "n": "@ran_agus1",
      "out": false
     }
    ]
@@ -6600,6 +6754,30 @@
    },
    "act": "perros",
    "destacado": "@wlfb4ng"
+  },
+  {
+   "day": 30,
+   "new": 11,
+   "unfollows": 7,
+   "winner": {
+    "user": "@el_toxitoo",
+    "text": "Árcade con el 5 o 6 día",
+    "likes": 5
+   },
+   "act": "arcade",
+   "destacado": "@dianascb_"
+  },
+  {
+   "day": 31,
+   "new": 23,
+   "unfollows": 9,
+   "winner": {
+    "user": "@wo0ppship",
+    "text": "Dia 1 pidiendo gatos gordos en forma de bola por todos lados",
+    "likes": 16
+   },
+   "act": "gatos",
+   "destacado": "@ffataleteriica"
   }
  ],
  "sorteos": [
@@ -6682,10 +6860,18 @@
   {
    "day": 29,
    "user": "@wlfb4ng"
+  },
+  {
+   "day": 30,
+   "user": "@dianascb_"
+  },
+  {
+   "day": 31,
+   "user": "@ffataleteriica"
   }
  ],
  "destacado": {
-  "user": "@wlfb4ng",
-  "desde": 29
+  "user": "@ffataleteriica",
+  "desde": 31
  }
 }
