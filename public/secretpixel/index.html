@@ -1287,7 +1287,7 @@ function usar(o) {
     case 'dino': break;
     case 'volcan': estado[k] = t; burbuja('🌋', p.x, p.y); break;
     case 'chipa': burbuja('🍩 ¡ñam!', p.x, p.y); break;
-    case 'cohete': estado[k] = t; burbuja('🚀 3, 2, 1…', p.x, p.y); break;
+    case 'cohete': break; // despega con ACT.cohete
     case 'gol': break;
     case 'anuncio': if (window.PXAD) window.PXAD.abrir('cartel-' + (o.k || '')); else toast('📢 Espacio publicitario disponible · anunciá tu marca en Pixépolis', 2600); break;
     case 'arcade': $('fade').classList.add('on'); setTimeout(() => { entrarCasa(); $('fade').classList.remove('on'); }, 250); break;
@@ -2963,7 +2963,7 @@ function NetWS(url) {
         else if (m.t === 'd') { const v = de(m.h); if (v) v.baile = m.d >= 0 ? m.d : null; }
         else if (m.t === 'b') { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) tiroVer(v.x, v.y, m.x, m.y, m.hit); }
         else if (m.t === 'in') nuevo(m.h, m.x, m.y, m.z, -1, m.m);
-        else if (m.t === 'u') { const v = de(m.h); if (v) { v.sent = null; if (m.x >= 0 && (v.z || 0) === zonaYo()) { const o = decoActual().find(q => q.x === m.x && q.y === m.y && OBJ[q.id][4] && !OBJ[q.id][5].includes('s')); if (o) { const k = OBJ[o.id][4]; if (k === 'luz' || k === 'volcan' || k === 'cohete') estado[o.id + o.x + ',' + o.y] = k === 'luz' ? !st(o) : performance.now() / 33; if (['sentar', 'acostar'].includes(k)) v.sent = o; v.baile = null; v.x = v.tx; v.y = v.ty; actua(v, o, true); } } } }
+        else if (m.t === 'u') { const v = de(m.h); if (v) { v.sent = null; if (m.x >= 0 && (v.z || 0) === zonaYo()) { const o = decoActual().find(q => q.x === m.x && q.y === m.y && OBJ[q.id][4] && !OBJ[q.id][5].includes('s')); if (o) { const k = OBJ[o.id][4]; if (k === 'luz' || k === 'volcan') estado[o.id + o.x + ',' + o.y] = k === 'luz' ? !st(o) : performance.now() / 33; if (['sentar', 'acostar'].includes(k)) v.sent = o; v.baile = null; v.x = v.tx; v.y = v.ty; actua(v, o, true); } } } }
         else if (m.t === 'p') { const v = de(m.h); if (v) v.q.m = m.m; } // cambió de mascota
         else if (m.t === 'out') this.otros = this.otros.filter(v => v.q.h !== m.h);
         else if (m.t === 'm') { const v = de(m.h); if (v) { const z = m.z || 0; if (z !== v.z) { v.z = z; v.x = m.x; v.y = m.y; } if (v.sent && Math.hypot(m.x - v.sent.x, m.y - v.sent.y) > 2.6) v.sent = null; if (v.act && Math.hypot(m.x - v.tx, m.y - v.ty) > 0.3) v.act = null; v.tx = m.x; v.ty = m.y; } } // al cambiar de piso aparece directo en su lugar
