@@ -5,6 +5,17 @@ export const AF = { cols: 18, rows: 14 }, AD = { cols: 20, rows: 14 };
 export const EMOS = 6;            // los emotes son solo emojis: viaja el número, nunca texto libre
 // bailes (06/12): 16, los 4 primeros gratis; precio en Pixel Coins de cada uno (0 = gratis)
 export const BAILES = [0, 0, 0, 0, 200, 200, 200, 200, 200, 200, 300, 300, 300, 300, 500, 500];
+// mascotas (17/12): tenerlas y cambiarles el color es gratis; los accesorios cuestan Pixel Coins y quedan para siempre (mismos ids y precios que PETIT en la ciudad)
+export const PETS_OK = { gato: 6, perro: 6, loro: 6 }; // tipo: cuántos colores tiene
+export const PET_ITEMS = { fiesta: ['cabeza', 50], flor: ['cabeza', 50], gorra: ['cabeza', 80], mago: ['cabeza', 120], aureola: ['cabeza', 150], corona: ['cabeza', 200], lentes: ['cara', 80], corazones: ['cara', 100],
+  collar: ['cuello', 50], mono: ['cuello', 50], bandana: ['cuello', 60], bufanda: ['cuello', 80], capa: ['espalda', 120], alas: ['espalda', 200], cohete: ['espalda', 300] };
+// null = sin mascota · undefined = datos inválidos (o un accesorio que no compró)
+export function mascotaOk(m, mios) {
+  if (m === null) return null;
+  if (!m || typeof m !== 'object' || !Object.hasOwn(PETS_OK, m.t) || !Number.isInteger(m.c) || m.c < 0 || m.c >= PETS_OK[m.t]) return undefined;
+  const g = {}; for (const [lug, id] of Object.entries(m.g || {})) { if (!id) continue; if (!Object.hasOwn(PET_ITEMS, id) || PET_ITEMS[id][0] !== lug || !mios.includes(id)) return undefined; g[lug] = id; }
+  return { t: m.t, c: m.c, g };
+}
 export const STICKERS = 8;        // el libro de visitas se firma con un sticker: viaja el número, nunca texto
 export const REGALITOS = 3;       // flor, globo, osito: no valen coins
 export const MAX_EN_LOTE = 20;    // pixelitos a la vez en un lote

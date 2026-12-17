@@ -106,6 +106,18 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #zoom { position:fixed; right:12px; top:calc(80px + env(safe-area-inset-top)); display:flex; flex-direction:column; gap:6px; z-index:3; }
 #bTienda { position:fixed; right:10px; top:calc(186px + env(safe-area-inset-top)); z-index:3; width:74px; min-height:74px; padding:6px 4px; display:flex; flex-direction:column; align-items:center; gap:2px; background:linear-gradient(180deg,#FFE14D,#FFB300); border-radius:14px; box-shadow:3px 3px 0 var(--ink), 0 0 0 0 rgba(255,225,77,.7); animation:tiendaLuz 1.8s ease-in-out infinite; }
 #bTienda span { font-size:30px; line-height:1; animation:tiendaSalto 1.8s ease-in-out infinite; }
+#bMasc { position:fixed; right:10px; top:calc(270px + env(safe-area-inset-top)); z-index:3; width:74px; min-height:62px; padding:5px 2px; display:flex; flex-direction:column; align-items:center; gap:2px; background:#FFFFFF; border-radius:14px; box-shadow:3px 3px 0 var(--ink); }
+#bMasc span { font-size:24px; line-height:1; }
+#bMasc b { font:8px/1.2 'Press Start 2P', monospace; color:var(--ink); }
+#bMasc i { position:absolute; top:-9px; right:-9px; font-style:normal; background:var(--pink); color:#fff; border:2px solid var(--ink); border-radius:999px; font:800 10px Inter, sans-serif; padding:1px 6px; }
+.pets { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:10px 0; }
+.pets button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; min-height:96px; font-size:12px; box-shadow:2px 2px 0 var(--ink); }
+#mbox .pets canvas { box-sizing:content-box; width:66px; height:62px; border:0; background:none; }
+.pets button b { font-size:12px; line-height:1.15; } .pets button small { font:700 11px Inter, sans-serif; color:#444; }
+.pets button.on { background:var(--yel); } .pets button.lock { background:#EEE; } .pets button.pr { background:#FFD1E3; }
+#mbox #petCv { box-sizing:content-box; width:180px; height:170px; display:block; margin:0 auto; padding:0; }
+#petNo { background:#fff; margin:14px 0 8px; }
+@media (max-height:760px) { #bMasc { right:94px; top:calc(186px + env(safe-area-inset-top)); } }
 #bTienda b { font:9px/1.2 'Press Start 2P', monospace; color:var(--ink); }
 #bTienda i { position:absolute; top:-9px; right:-9px; font-style:normal; background:var(--pink); color:#fff; border:2px solid var(--ink); border-radius:999px; font:800 10px Inter, sans-serif; padding:1px 6px; }
 @keyframes tiendaLuz { 0%,100% { box-shadow:3px 3px 0 var(--ink), 0 0 0 0 rgba(255,225,77,.7); } 50% { box-shadow:3px 3px 0 var(--ink), 0 0 0 10px rgba(255,225,77,0); } }
@@ -265,7 +277,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 <div id="juegosCard" hidden><button type="button" data-juego="baile"><small id="jrBaile"></small></button><button type="button" data-juego="memoria"><small id="jrMem"></small></button><p id="jLock"></p></div>
 <div id="juego" hidden><div class="jhead"><button type="button" id="jX" aria-label="Cerrar">✕</button><b id="jTit"></b></div><div id="jBody"></div></div>
 <button id="bChat" hidden aria-label="Chat">💬</button><button id="bEmo" hidden aria-label="Emotes">😀</button><button id="bBaile" hidden aria-label="Bailes">💃</button><button id="bTiro" hidden aria-label="Tirar un globito">🎈</button><div id="emos" hidden></div>
-<button id="bTienda" aria-label="Tienda"><span>🛍️</span><b>TIENDA</b><i>NUEVO</i></button><div id="zoom"><button id="zMas" aria-label="Acercar">＋</button><button id="zMenos" aria-label="Alejar">－</button></div>
+<button id="bTienda" aria-label="Tienda"><span>🛍️</span><b>TIENDA</b></button><button id="bMasc" aria-label="Mi mascota"><span>🐾</span><b>MASCOTA</b><i>NUEVO</i></button><div id="zoom"><button id="zMas" aria-label="Acercar">＋</button><button id="zMenos" aria-label="Alejar">－</button></div>
 <div id="tut" hidden role="status" aria-live="polite"><p id="tutN"></p><p id="tutT"></p><div class="tutB"><button id="tutS">Saltar</button><button id="tutO" class="y">Siguiente</button></div></div>
 <div id="hint">Arrastrá para moverte · pellizcá para zoom · tocá un lote</div>
 
@@ -1917,6 +1929,7 @@ function tocar3D(sx, sy) {
   } else { const p = pickTile(P, T, sx, sy); [tx, ty] = p || [-1, -1]; }
   const enPiso = tx >= 0 && ty >= P.y0 && tx < G.cols && ty < G.rows;
   if (editando) { if (enPiso) editarEn(tx, ty); return; }
+  if (tocarMascota(sx, sy)) return;
   if (yoP._s && !yoP.obj && Math.abs(sx - yoP._s[0]) < 22 && sy < yoP._s[1] + 6 && sy > yoP._s[1] - 70) { yoP.emote = performance.now(); nota(660, 0.08); setTimeout(() => nota(880, 0.1), 90); return; } // tocarte = saltito
   let o = enPiso ? ocupada(deco, tx, ty) : null;
   if (!o) { // ¿tocó la parte alta de un objeto?
@@ -2793,11 +2806,12 @@ function NetWS(url) {
     entrar(i) { this.salir(); this.lote = i; CHATLOG.length = 0; DICE.clear(); this.conectar(); },
     conectar() { const i = this.lote; if (!i) return; const sala = i.tipo === 'plaza' ? 'plaza' : i.tipo === 'reel' ? 'dia-' + i.is.day : i.j.h;
       this.sala = sala; try { ws = new WebSocket(`${url}/ws/${encodeURIComponent(sala)}?t=${encodeURIComponent(TOK())}`); } catch (e) { return; }
-      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } const de = h => this.otros.find(v => v.q.h === h), nuevo = (h, x, y, z, d) => { const q = JUG.find(j => j.h === h); if (q && q !== yo && !de(h)) this.otros.push({ q, x, y, z: z || 0, tx: x, ty: y, sig: 1e12, flip: false, baile: d >= 0 ? d : null }); };
+      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } const de = h => this.otros.find(v => v.q.h === h), nuevo = (h, x, y, z, d, pm) => { const q = JUG.find(j => j.h === h); if (q && q !== yo && pm !== undefined) q.m = pm; if (q && q !== yo && !de(h)) this.otros.push({ q, x, y, z: z || 0, tx: x, ty: y, sig: 1e12, flip: false, baile: d >= 0 ? d : null }); };
         if (m.t === 'hola') { reint = 0; zAnt = -1; this.otros = []; (m.otros || []).forEach(o => nuevo(...o)); if (yoP && yoP.baile != null) setTimeout(() => this.baile(yoP.baile), 300); }
         else if (m.t === 'd') { const v = de(m.h); if (v) v.baile = m.d >= 0 ? m.d : null; }
         else if (m.t === 'b') { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) tiroVer(v.x, v.y, m.x, m.y, m.hit); }
-        else if (m.t === 'in') nuevo(m.h, m.x, m.y, m.z);
+        else if (m.t === 'in') nuevo(m.h, m.x, m.y, m.z, -1, m.m);
+        else if (m.t === 'p') { const v = de(m.h); if (v) v.q.m = m.m; } // cambió de mascota
         else if (m.t === 'out') this.otros = this.otros.filter(v => v.q.h !== m.h);
         else if (m.t === 'm') { const v = de(m.h); if (v) { const z = m.z || 0; if (z !== v.z) { v.z = z; v.x = m.x; v.y = m.y; } v.tx = m.x; v.ty = m.y; } } // al cambiar de piso aparece directo en su lugar
         else if (m.t === 'e') { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) { burbuja(EMOS[m.e], v.x, v.y); v.salta = performance.now(); } }
@@ -2810,6 +2824,7 @@ function NetWS(url) {
     emote(e) { if (!yoP) return; const n = EMOS.indexOf(e); if (e !== '⬆️') { burbuja(e, yoP.x, yoP.y); mision('saludo'); nota(700, 0.07); } if (n >= 0 && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'e', e: n })); },
     chat(f, o) { decir(yo.h, f, o); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'c', f, o })); },
     texto(s) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'x', s })); else toast('Sin conexión: probá en unos segundos'); },
+    masc() { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'p' })); },
     baile(d) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'd', d })); },
     tiro(x, y) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'b', x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 })); },
     tick(now) { if (modo !== 'isla') { if (modo === 'mapa' && this.lote) this.salir(); return; } const dt = Math.min(60, now - (this.t || now)); this.t = now; if (yoP && this.lote) this.mover(yoP.x, yoP.y);
@@ -2827,7 +2842,7 @@ function extras3D(P, t, now, cosas, K) { // los otros pixelitos del lote
   const zn = zonaYo(); // solo se ven los que están en el mismo lugar: afuera, planta baja o habitación
   { const ah = performance.now(), dib = (h, x, y, ag) => { const d = DICE.get(h); if (!d || ah - d.t > 4500) return; cosas.push({ k: 1e9, f: () => { const z = dentro ? 0 : K.zT(x, y), [px, py] = P.pr(x + 0.5, y + 0.5, z); globo(d.s, px, py - 44 * K.u * K.sc, K.sc); } }); };
     if (yoP) dib(yo.h, yoP.x, yoP.y); NET.otros.forEach(v => (v.z || 0) === zn && dib(v.q.h, v.x, v.y)); }
-  tiros3D(P, cosas, K, zn);
+  tiros3D(P, cosas, K, zn); mascotas3D(P, cosas, K, zn);
   NET.otros.filter(v => (v.z || 0) === zn).forEach((v, n) => cosas.push({ k: P.yr(v.x + 0.5, v.y + 0.5) + 0.002, f: () => { const z = dentro ? 0 : K.zT(v.x, v.y), ag = z < -0.4, [px, py] = P.pr(v.x + 0.5, v.y + 0.5, ag ? ZA : z), [qx] = P.pr(v.tx + 0.5, v.ty + 0.5); if (v.anda && Math.abs(qx - px) > 2) v.flip = qx < px;
     K.actorS(v.q.L, v.q.acc, px, py, K.u, now + n * 410, { walk: v.anda, flip: v.flip, swim: ag, jump: v.salta, baile: v.anda ? null : v.baile });
     strokeTxt(v.q.h, px, py - (ag ? 22 : 34) * K.u * K.sc, Math.max(6, 3.4 * K.sc), '#FFFFFF', 2.5); } }));
@@ -3148,18 +3163,153 @@ $('bPlaza').onclick = menuJuegos;
 // en la ciudad de verdad: botón para volver a pixepolis.com (Mi pixelito, ropa, tienda) sin que te mande de vuelta a la ciudad
 if (VIVO) { const b = document.createElement('button'); b.id = 'bSitio'; b.textContent = '👾'; b.setAttribute('aria-label', 'Mi pixelito, ropa y tienda'); b.onclick = () => { location.href = '/?mi=1'; }; $('lat').prepend(b); }
 $('bRopa').onclick = () => armarioMio();
+/* ---------- MASCOTAS (17/12/2026, pedido de George): gatito, perrito y lorito te siguen por la ciudad y todos las ven ----------
+   Tener mascota y cambiarle el color es gratis; los accesorios se compran con Pixel Coins y le sirven a cualquiera de tus mascotas.
+   Para sumar una mascota: PETS acá + PETS_OK en live/src/reglas.js. Para sumar un accesorio: PETIT y PETITD acá + PET_ITEMS en reglas.js (mismo id y precio). */
+const PETS = { // [nombre, emoji, sonido, colores [principal, oscuro, claro]]
+  gato: ['Gatito', '🐱', '¡miau!', [['#F5A142', '#D9731F', '#FFE3BD'], ['#9AA5B1', '#66727F', '#E6EAEE'], ['#3A3645', '#22202B', '#6A6478'], ['#FFFFFF', '#F2B36B', '#FFF1DC'], ['#E9C896', '#8A5A3A', '#FFF4DF'], ['#B9784A', '#7A4526', '#F3D6B8']]],
+  perro: ['Perrito', '🐶', '¡guau!', [['#C98A4B', '#7A4A22', '#FFF0DA'], ['#F2C879', '#C98F3A', '#FFF8E6'], ['#FFFFFF', '#2B2836', '#F4F4F4'], ['#8D99A6', '#55606C', '#EEF2F5'], ['#4A4453', '#26222E', '#D9A66B'], ['#8A5436', '#54301C', '#F0D2B6']]],
+  loro: ['Lorito', '🦜', '¡hola!', [['#3FBF5F', '#1F8A45', '#FFE14D'], ['#EF4444', '#1D6FE0', '#FFD23F'], ['#2F9BFF', '#1B5FC4', '#FFE14D'], ['#FFD23F', '#F08A1A', '#FFFFFF'], ['#FF7EB6', '#D6438A', '#FFE3F0'], ['#F4F7FA', '#B8C6D4', '#FFE14D']]],
+};
+const PETLUG = { cabeza: 'Cabeza', cara: 'Cara', cuello: 'Cuello', espalda: 'Espalda' };
+const PETIT = { // id: [nombre, lugar, precio]
+  fiesta: ['Gorrito de fiesta', 'cabeza', 50], flor: ['Florcita', 'cabeza', 50], gorra: ['Gorra', 'cabeza', 80], mago: ['Sombrero mágico', 'cabeza', 120], aureola: ['Aureola', 'cabeza', 150], corona: ['Corona', 'cabeza', 200],
+  lentes: ['Lentes de sol', 'cara', 80], corazones: ['Lentes corazón', 'cara', 100],
+  collar: ['Collar con cascabel', 'cuello', 50], mono: ['Moño', 'cuello', 50], bandana: ['Bandana', 'cuello', 60], bufanda: ['Bufanda', 'cuello', 80],
+  capa: ['Capa', 'espalda', 120], alas: ['Alitas', 'espalda', 200], cohete: ['Mochila cohete', 'espalda', 300],
+};
+const PETITD = { // dibujo de cada accesorio sobre la grilla de la mascota (cuerpo: centro 11,5 x 13,5). f = cuadro de animación
+  fiesta(R) { for (let k = 0; k < 8; k++) R(11 - k / 2, -3 + k, 2 + k, 1, k % 3 === 1 ? '#FFE14D' : '#FF3D7F'); R(10, -6, 4, 3, '#35E0FF'); R(6, 5, 12, 1, INK); },
+  flor(R) { R(15, 2, 3, 7, '#FF7EB6'); R(13, 4, 7, 3, '#FF7EB6'); R(14, 3, 5, 5, '#FF9CC8'); R(15, 4, 3, 3, '#FFE14D'); R(12, 6, 2, 2, '#43A047'); },
+  gorra(R) { R(5, 1, 14, 5, INK); R(6, 1, 12, 4, '#E53935'); R(7, 0, 10, 2, '#E53935'); R(10, 1, 4, 3, '#FFFFFF'); R(14, 5, 9, 2, INK); R(14, 5, 8, 1, '#B71C1C'); },
+  mago(R) { for (let k = 0; k < 9; k++) R(12 - k * 0.55 + (k < 3 ? 1 : 0), -6 + k, 1.5 + k * 1.1, 1, '#5B3FD1'); R(3, 3, 18, 3, INK); R(4, 3, 16, 2, '#5B3FD1'); R(7, 1, 10, 2, '#FFE14D'); R(10, -2, 2, 2, '#FFE14D'); },
+  aureola(R, f) { const y = -4 + (f % 2 ? 0.5 : 0); R(6, y, 12, 1, '#FFE14D'); R(6, y + 3, 12, 1, '#FFC300'); R(5, y + 1, 1.5, 2, '#FFE14D'); R(17.5, y + 1, 1.5, 2, '#FFC300'); },
+  corona(R) { R(5, -1, 14, 7, INK); R(6, 2, 12, 3, '#FFC300'); for (const x of [6, 10.5, 15]) { R(x, -1, 3, 4, '#FFC300'); R(x + 1, -1, 1, 1, '#FFF3A0'); } R(8, 3, 2, 1, '#E53935'); R(11, 3, 2, 1, '#35E0FF'); R(14, 3, 2, 1, '#E53935'); },
+  lentes(R) { R(3, 10, 18, 1, INK); R(5, 10, 6, 4, INK); R(13, 10, 6, 4, INK); R(6, 11, 2, 1, '#8FB8FF'); R(14, 11, 2, 1, '#8FB8FF'); },
+  corazones(R) { R(3, 10, 18, 1, '#C2185B'); for (const x of [5, 13]) { R(x, 9, 2, 3, '#FF3D7F'); R(x + 4, 9, 2, 3, '#FF3D7F'); R(x, 10, 6, 2, '#FF3D7F'); R(x + 1, 12, 4, 1, '#FF3D7F'); R(x + 2, 13, 2, 1, '#FF3D7F'); R(x + 1, 10, 1, 1, '#FFFFFF'); } },
+  collar(R) { R(4, 17, 15, 2, '#E53935'); R(5, 19, 13, 0.8, '#B71C1C'); R(10, 18, 4, 4, INK); R(10.5, 18.5, 3, 3, '#FFC300'); R(11.5, 20.5, 1, 1, INK); },
+  mono(R) { R(6, 16, 5, 5, '#E53935'); R(13, 16, 5, 5, '#E53935'); R(8, 17.5, 8, 2, '#B71C1C'); R(10.5, 17, 3, 3, '#FF6B6B'); },
+  bandana(R) { R(4, 16.5, 15, 2, '#1E88E5'); R(7, 18.5, 10, 1, '#1E88E5'); R(8, 19.5, 8, 1, '#1E88E5'); R(10, 20.5, 4, 1, '#1E88E5'); for (const [x, y] of [[6, 17], [10, 18], [14, 17], [11, 20]]) R(x, y, 1, 1, '#FFFFFF'); },
+  bufanda(R) { R(3.5, 16, 16, 3, '#E53935'); for (let x = 5; x < 19; x += 4) R(x, 16, 2, 3, '#FFFFFF'); R(14, 18, 4, 6, '#E53935'); R(14, 20, 4, 1.5, '#FFFFFF'); },
+  capa(R, f) { const s = f % 2; R(1 - s, 9, 21 + 2 * s, 12, INK); R(2 - s, 9, 19 + 2 * s, 11, '#C62828'); R(2 - s, 17, 19 + 2 * s, 3, '#9E1B1B'); },
+  alas(R, f) { const d = f % 2 ? -2 : 0; for (const m of [0, 1]) { const X = (x, w) => m ? 23 - x - w : x; R(X(-5, 9), 5 + d, 9, 7, INK); R(X(-4, 8), 11 + d, 8, 5, INK); R(X(-2, 6), 15 + d, 6, 4, INK); R(X(-4, 8), 6 + d, 8, 5, '#FFFFFF'); R(X(-3, 7), 11 + d, 7, 4, '#D6ECFF'); R(X(-1, 5), 15 + d, 5, 3, '#A9D3F5'); } },
+  cohete(R, f) { for (const x of [0, 18]) { R(x, 8, 5, 10, INK); R(x + 1, 8, 3, 9, '#B0BEC5'); R(x + 1, 6, 3, 2, '#E53935'); R(x + 1, 18, 3, f % 2 ? 5 : 3, '#FF9F1C'); R(x + 2, 18, 1, f % 2 ? 3 : 2, '#FFE14D'); } },
+};
+const PETX = 6, PETY = 8, PETW = 36, PETH = 34, PETC = new Map(); // margen y tamaño del lienzo de una mascota, en píxeles de la grilla
+function petSprite(m, f, parpadea) { // f: 0 y 1 = dos cuadros de movimiento
+  const g = m.g || {}, key = [m.t, m.c, g.cabeza, g.cara, g.cuello, g.espalda, f, parpadea ? 1 : 0].join('|'); if (PETC.has(key)) return PETC.get(key);
+  if (PETC.size > 400) PETC.clear();
+  const K = 4, k = document.createElement('canvas'); k.width = PETW * K; k.height = PETH * K; const x = k.getContext('2d');
+  const R = (a, b, w, h, col) => { x.fillStyle = col; const X0 = Math.round((a + PETX) * K), Y0 = Math.round((b + PETY) * K); x.fillRect(X0, Y0, Math.round((a + PETX + w) * K) - X0, Math.round((b + PETY + h) * K) - Y0); };
+  const [P, O, C] = (PETS[m.t] || PETS.gato)[3][m.c] || PETS.gato[3][0], it = l => g[l] && PETITD[g[l]] && PETITD[g[l]](R, f), s = f % 2;
+  it('espalda');
+  // cola (y alas del loro)
+  if (m.t === 'gato') { R(19, 12 - s, 4, 3, INK); R(21, 8 - s, 3, 6, INK); R(19, 13 - s, 3, 1, O); R(22, 9 - s, 1, 4, O); }
+  if (m.t === 'perro') { R(19, 11 - s * 2, 4, 3, INK); R(21, 9 - s * 2, 2, 4, INK); R(20, 12 - s * 2, 2, 1, P); }
+  if (m.t === 'loro') { R(8, 20, 7, 6, INK); R(9, 20, 2, 5, O); R(12, 20, 2, 5, P); for (const q of [0, 1]) { const X = q ? 18 : 0, dy = s ? -4 : 0; R(X, 10 + dy, 5, 9, INK); R(X + 1, 11 + dy, 3, 4, O); R(X + 1, 15 + dy, 3, 3, C); } }
+  // orejas o copete (atrás de la cabeza)
+  if (m.t === 'gato') for (const q of [0, 1]) for (let j = 0; j < 7; j++) { const w = j + 1, X = q ? 19 - j : 4; R(X, j, w, 1, INK); if (j > 1) R(X + 1, j, Math.max(0.5, w - 2), 1, j > 3 ? '#FF9DB5' : P); }
+  if (m.t === 'loro') { R(9, 1, 6, 5, INK); R(10, 2, 2, 4, C); R(12, 1.8, 2, 4, P); }
+  // patas
+  R(6, 21, 4, 2, INK); R(14, 21, 4, 2, INK); const pc = m.t === 'loro' ? '#FF9F1C' : C; R(7, 21 - (s ? 0.5 : 0), 2, 1.3, pc); R(15, 21 - (s ? 0 : 0.5), 2, 1.3, pc);
+  // cuerpo redondo
+  for (let y = 4; y < 23; y++) for (let z = 2; z < 22; z++) { const d = Math.hypot(z - 11.5, y - 13.5); if (d > 9) continue; const pan = (z - 11.5) ** 2 / 30 + (y - 20.5) ** 2 / 14 < 1; R(z, y, 1, 1, d > 8 ? INK : pan ? C : d > 6.3 && z > 13 && y > 13 ? O : P); }
+  if (m.t === 'gato') { for (const z of [8, 11, 14]) R(z, 5.5, 1.3, 2.4, O); for (const y of [14, 16]) { R(3.5, y, 2.5, 0.8, O); R(17.8, y, 2.5, 0.8, O); } }
+  if (m.t === 'perro') { if (m.c === 2) { R(14, 8, 5, 6, O); R(6, 17, 3, 2, O); } for (const q of [0, 1]) { const X = q ? 18 : 1; R(X, 6, 5, 10, INK); R(X + 1, 7, 3, 8, O); } R(8, 14, 8, 4, C); }
+  if (m.t === 'loro') { R(5, 9.5, 6, 5, '#FFFFFF'); R(13, 9.5, 6, 5, '#FFFFFF'); }
+  // ojos
+  const oy = m.t === 'loro' ? 10.5 : 10.5, oc = m.t !== 'loro' && (m.t === 'gato' ? m.c === 2 : m.c === 4);
+  for (const z of [6.5, 14.5]) { if (parpadea) R(z, oy + 1.5, 3, 0.9, oc ? '#FFE14D' : INK); else { R(z, oy - 0.5, 3, 3.6, oc ? '#FFE14D' : INK); if (oc) R(z + 1, oy, 1.2, 2.8, INK); R(z + 0.3, oy - 0.2, 1.3, 1.3, '#FFFFFF'); R(z + 1.9, oy + 1.9, 0.7, 0.7, '#FFFFFF'); } }
+  // nariz y boca
+  if (m.t === 'gato') { R(11, 13.4, 2, 1, '#FF6F91'); const b = m.c === 2 ? '#D8D3E6' : INK; for (const [q, w] of [[9.2, 14.4], [11.5, 14.4], [13.8, 14.4], [10, 15.2], [12.4, 15.2]]) R(q, w, w > 15 ? 1.6 : 1, 0.9, b); R(5, 14, 1.6, 0.9, '#FF9DB5'); R(17.4, 14, 1.6, 0.9, '#FF9DB5'); }
+  if (m.t === 'perro') { R(10.2, 13.6, 3.6, 2, INK); R(11, 13.8, 1, 0.7, '#8A8A99'); R(11.5, 15.5, 1, 1, INK); R(10, 16.4, 4, 0.8, INK); if (!s) R(11.3, 17, 1.8, 1.6, '#FF6F91'); }
+  if (m.t === 'loro') { R(10, 12, 4, 5, INK); R(10.6, 12.4, 2.8, 3, '#FF9F1C'); R(11, 15, 2, 1.4, '#E07B00'); }
+  it('cuello'); it('cara'); it('cabeza');
+  PETC.set(key, k); return k;
+}
+function petDibuja(X, m, px, py, u, now, o = {}) { // (px, py) = donde pisa; u = tamaño de cada píxel
+  const vuela = m.t === 'loro' && (o.anda || o.vuela), f = Math.floor(now / (vuela ? 90 : o.anda ? 120 : 480)) % 2, ojo = now % 3100 < 130, salto = o.salta && now - o.salta < 600 ? Math.sin((now - o.salta) / 600 * Math.PI) * 10 * u : 0;
+  const alto = salto + (vuela ? (9 + Math.sin(now / 160) * 1.5) * u : o.anda ? Math.abs(Math.sin(now / 120)) * 3 * u : 0), S = petSprite(m, f, ojo);
+  X.save(); X.imageSmoothingEnabled = false;
+  if (!o.agua && !o.sinSombra) { X.fillStyle = 'rgba(0,0,0,.2)'; X.beginPath(); X.ellipse(px, py, 7 * u * (1 - alto / (60 * u)), 2 * u * (1 - alto / (60 * u)), 0, 0, 7); X.fill(); }
+  if (o.agua) { X.beginPath(); X.rect(px - 20 * u, py - 40 * u, 40 * u, 40 * u); X.clip(); }
+  X.translate(px, py - alto + (o.agua ? 8 * u + Math.sin(now / 300) * u : 0)); if (o.flip) X.scale(-1, 1);
+  X.drawImage(S, -(11.5 + PETX + 0.5) * u, -(23 + PETY) * u, PETW * u, PETH * u); X.restore();
+}
+const PETPOS = new Map(); let petSala = '', petToque = {};
+function petSigue(h, x, y, now, P) { // la mascota va al lado de su dueño (del lado en que ya estaba), un poquito más lento
+  const G = grilla(); let p = PETPOS.get(h); const lim = (v, n, m = 0) => Math.max(m, Math.min(n - 1, v)), al = (l, k) => [lim(x + P.ca * l * k + P.sa * 0.3, G.cols), lim(y - P.sa * l * k + P.ca * 0.3, G.rows, dentro ? 1 : 0)];
+  if (!p || Math.hypot(p.x - x, p.y - y) > 7) { const [a, b] = al(-1, 1.15); PETPOS.set(h, p = { x: a, y: b, t: now, flip: false, l: -1 }); }
+  const dt = Math.min(60, now - p.t); p.t = now; const lado = (p.x - x) * P.ca - (p.y - y) * P.sa; if (Math.abs(lado) > 0.5) p.l = lado < 0 ? -1 : 1;
+  let [tx, ty] = al(p.l, 1.15); if (Math.hypot(tx - x, ty - y) < 0.7) [tx, ty] = al(-p.l, 1.15); // contra el borde: pasa al otro lado
+  const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy); p.anda = d > (p.anda ? 0.08 : 0.5); if (p.anda) { const v = Math.min(d, dt * 0.003 * (0.7 + d)); p.x += dx / d * v; p.y += dy / d * v; }
+  return p;
+}
+function mascotas3D(P, cosas, K, zn) {
+  const ah = performance.now(), sala = (actual.j ? actual.j.h : '') + '|' + zn; if (sala !== petSala) { petSala = sala; PETPOS.clear(); }
+  const una = (q, x, y) => { if (!q.m || !PETS[q.m.t]) return; const p = petSigue(q.h, x, y, ah, P); cosas.push({ k: P.yr(p.x + 0.5, p.y + 0.5) + 0.45, f: () => { // +0.45: que la casilla de adelante no le tape las patas
+    const z = dentro ? 0 : K.zT(p.x, p.y), ag = z < -0.4 && q.m.t !== 'loro', [px, py] = P.pr(p.x + 0.5, p.y + 0.5, ag || z < -0.4 ? ZA : z), [ox] = P.pr(x + 0.5, y + 0.5); if (Math.abs(ox - px) > 3) p.flip = ox < px;
+    petDibuja(K3, q.m, px, py, K.u * K.sc * 0.78, ah, { anda: p.anda, flip: p.flip, agua: ag, vuela: z < -0.4, salta: petToque[q.h] }); p._s = [px, py]; } }); };
+  if (yoP) una(yo, yoP.x, yoP.y); NET.otros.forEach(v => (v.z || 0) === zn && una(v.q, v.x, v.y));
+}
+function tocarMascota(sx, sy) { // tocarla: salta, habla y tira corazones
+  for (const [h, p] of PETPOS) { if (!p._s || !GEO3) continue; const r = Math.max(16, GEO3.S * 0.55); if (Math.abs(sx - p._s[0]) > r || sy > p._s[1] + 6 || sy < p._s[1] - r * 2) continue;
+    const q = h === yo.h ? yo : JUG.find(j => j.h === h); if (!q || !q.m) continue; petToque[h] = performance.now(); burbuja(PETS[q.m.t][2], p.x, p.y); emitir('heart', p.x + 0.5, p.y + 0.5, 1.2, 4, { vz: 1.1, life: 900, v: 0.6 }); nota(q.m.t === 'perro' ? 330 : q.m.t === 'loro' ? 990 : 740, 0.09); setTimeout(() => nota(q.m.t === 'perro' ? 300 : q.m.t === 'loro' ? 1180 : 560, 0.12), 100); return true; }
+  return false;
+}
+/* el menú de la mascota */
+if (!VIVO) yo.m = store.get('masc', null); else if (CUENTA.masc !== undefined) yo.m = CUENTA.masc;
+let petMias = new Set(VIVO ? (CUENTA.mascIt || []) : store.get('mascIt', [])), petTab = 'mascota', petPrueba = null, _petT = 0;
+function petGuardar() {
+  if (!VIVO) return store.set('masc', yo.m); clearTimeout(_petT);
+  _petT = setTimeout(() => vivo('mascota', 'POST', { m: yo.m }).then(r => { if (r.error) return toast('No se pudo guardar tu mascota. Probá de nuevo.', 2800); CUENTA.masc = yo.m; if (NET.masc) NET.masc(); }), 500);
+}
+function petComprar(id, b) {
+  const [n, lug, p] = PETIT[id]; if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para ${n}`);
+  if (!b.dataset.ok) { b.dataset.ok = 1; b.querySelector('small').textContent = '¿Comprar?'; return; } b.disabled = true;
+  const listo = () => { petMias.add(id); petPrueba = null; yo.m.g = { ...yo.m.g, [lug]: id }; petGuardar(); toast(`¡Compraste ${n}!`); nota(784, 0.1); setTimeout(() => nota(1047, 0.14), 110); mascotas(); };
+  if (!VIVO) { coins -= p; store.set('coins', coins); petMias.add(id); store.set('mascIt', [...petMias]); return listo(); }
+  vivo('mascota/comprar', 'POST', { id }).then(r => { if (r.error) { b.disabled = false; return toast(r.error === 'coins' ? 'No te alcanzan las Pixel Coins' : r.error === 'ya' ? 'Ya lo tenés' : 'No se pudo comprar. Probá de nuevo.'); }
+    coins = r.coins; CUENTA.coins = r.coins; CUENTA.mascIt = r.mascIt; petMias = new Set(r.mascIt || [...petMias, id]); if ($('coins')) $('coins').textContent = coins; listo(); });
+}
+function mascotas(tab) {
+  if (tab) petTab = tab; const m = yo.m, sc = $('modal').hidden ? 0 : $('mbox').scrollTop; if (!m) petTab = 'mascota';
+  const cuerpo = petTab === 'mascota'
+    ? `<div class="pets">${Object.entries(PETS).map(([k, [n]]) => `<button data-pet="${k}" class="${m && m.t === k ? 'on' : ''}" aria-pressed="${!!(m && m.t === k)}"><canvas data-pc="${k}" width="132" height="124"></canvas><b>${n}</b></button>`).join('')}</div>
+       ${m ? `<h3>Color</h3><div class="sw">${PETS[m.t][3].map((q, i) => `<button data-pcol="${i}" style="background:linear-gradient(135deg, ${q[0]} 0 60%, ${q[1]} 60%)" class="${m.c === i ? 'on' : ''}" aria-label="Color ${i + 1}"></button>`).join('')}</div><button class="big" id="petNo">Pasear sin mascota</button>` : ''}`
+    : `<p class="mut">Tocá uno para probárselo. Le sirven a cualquiera de tus mascotas.</p>${Object.entries(PETLUG).map(([lug, nl]) => `<h3>${nl}</h3><div class="pets it">${Object.entries(PETIT).filter(([, q]) => q[1] === lug).map(([id, [n, , p]]) => { const mia = petMias.has(id), on = (m.g || {})[lug] === id, pr = petPrueba === id; return `<button data-pit="${id}" class="${on ? 'on' : pr ? 'pr' : mia ? '' : 'lock'}"><canvas data-pi="${id}" width="132" height="124"></canvas><b>${n}</b><small>${on ? '✅ Puesto' : mia ? 'Ponerle' : pr ? 'Comprar 🪙 ' + p : '🪙 ' + p}</small></button>`; }).join('')}</div>`).join('')}`;
+  modal(`<h2>🐾 MI MASCOTA</h2>${m ? `<canvas id="petCv" width="360" height="340"></canvas>` : '<p class="mut">Elegí a tu compañero: te va a seguir por toda la ciudad. ¡Es gratis!</p>'}
+    ${m ? `<div class="tabs2 bt2"><button data-ptab="mascota" class="${petTab === 'mascota' ? 'on' : ''}">🐾 Mascota</button><button data-ptab="accesorios" class="${petTab === 'accesorios' ? 'on' : ''}">🎀 Accesorios</button></div><p class="mut">Tenés <b>🪙 ${coins}</b></p>` : ''}${cuerpo}<button class="big y" data-x>Listo</button>`);
+  $('mbox').scrollTop = sc; const box = $('mbox');
+  const vista = () => petPrueba && petTab === 'accesorios' ? { ...m, g: { ...m.g, [PETIT[petPrueba][1]]: petPrueba } } : m;
+  const cv2 = $('petCv'); if (cv2) (function anim() { if (!document.body.contains(cv2) || $('modal').hidden) return; const x = cv2.getContext('2d'); x.clearRect(0, 0, 360, 340); petDibuja(x, vista(), 180, 318, 8.6, performance.now(), { salta: petToque.menu }); requestAnimationFrame(anim); })();
+  if (cv2) cv2.onclick = () => { petToque.menu = performance.now(); nota(m.t === 'perro' ? 330 : m.t === 'loro' ? 990 : 740, 0.09); };
+  box.querySelectorAll('[data-pc]').forEach(q => { const x = q.getContext('2d'), k = q.dataset.pc; petDibuja(x, { t: k, c: m && m.t === k ? m.c : 0, g: {} }, 66, 116, 3.6, 1000, { sinSombra: true }); });
+  box.querySelectorAll('[data-pi]').forEach(q => { const x = q.getContext('2d'), id = q.dataset.pi; petDibuja(x, { t: m.t, c: m.c, g: { [PETIT[id][1]]: id } }, 66, 119, 3.5, 1000, { sinSombra: true }); });
+  box.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { petTab = b.dataset.ptab; petPrueba = null; box.scrollTop = 0; mascotas(); });
+  box.querySelectorAll('[data-pet]').forEach(b => b.onclick = () => { const k = b.dataset.pet, nueva = !m; if (m && m.t === k) return; yo.m = { t: k, c: 0, g: m ? m.g : {} }; petGuardar(); nota(660, 0.08); if (nueva) toast(`¡${PETS[k][0]} ya es tuyo! Entrá a un lote y te sigue ${PETS[k][1]}`, 2800); mascotas(); });
+  box.querySelectorAll('[data-pcol]').forEach(b => b.onclick = () => { yo.m = { ...m, c: +b.dataset.pcol }; petGuardar(); nota(600, 0.05); mascotas(); });
+  box.querySelectorAll('[data-pit]').forEach(b => b.onclick = () => { const id = b.dataset.pit, lug = PETIT[id][1];
+    if (petMias.has(id)) { const g = { ...m.g }; if (g[lug] === id) delete g[lug]; else g[lug] = id; yo.m = { ...m, g }; petPrueba = null; petGuardar(); nota(600, 0.06); return mascotas(); }
+    if (petPrueba !== id) { petPrueba = id; nota(520, 0.05); return mascotas(); } petComprar(id, b); });
+  if ($('petNo')) $('petNo').onclick = () => { yo.m = null; petGuardar(); mascotas(); };
+}
+$('bMasc').onclick = () => mascotas();
+
 /* ---------- TIENDA (15/12/2026): botón grande y llamativo con todo lo que se compra en un solo lugar ---------- */
 function miLoteY(fn) { const i = ISLAS.find(x => x.j === yo); if (modo === 'isla' && actual && actual.j === yo && !dentro) return fn(); if (!i) return toast('Primero reclamá tu pixelito en pixepolis.com'); $('modal').hidden = true; entrar(i); setTimeout(fn, 900); }
 function tienda() {
   modal(`<h2>🛍️ TIENDA</h2><p class="mut">Tenés <b>🪙 ${coins}</b> Pixel Coins.</p><div class="tnd">
     <button data-tn="trajes"><span>🎽</span><span><b>Trajes y ropa</b><small>Pieza 🪙 ${PIEZA_COINS} · traje completo 🪙 ${TRAJE_COINS}</small></span></button>
     <button data-tn="lote"><span>🪑</span><span><b>Cosas para tu lote</b><small>Muebles, juegos y decoración para tu casa y tu terreno</small></span></button>
+    <button data-tn="masc"><span>🐾</span><span><b>Mascotas</b><small>Gatito, perrito y lorito gratis · accesorios desde 🪙 50</small></span></button>
     <button data-tn="bailes"><span>💃</span><span><b>Bailes</b><small>4 gratis y 12 para comprar</small></span></button>
     <button data-tn="coins" class="y2"><span>🪙</span><span><b>Comprar Pixel Coins</b><small>Paquetes desde 300 coins</small></span></button>
   </div><button class="big" data-x>Cerrar</button>`);
   $('mbox').querySelectorAll('[data-tn]').forEach(b => b.onclick = () => {
     const k = b.dataset.tn;
     if (k === 'trajes') return armarioMio('tienda');
+    if (k === 'masc') return mascotas(yo.m ? 'accesorios' : 'mascota');
     if (k === 'lote') return miLoteY(() => { decorar(true); filtro = 'tienda'; paleta(); });
     if (k === 'bailes') { if (modo === 'isla' && yoP) { $('modal').hidden = true; return bailes(); } return miLoteY(() => bailes()); }
     if (k === 'coins') { if (VIVO) location.href = '/?mi=1&tab=tienda'; else toast('Acá son coins de prueba: en pixepolis.com se compran los paquetes de verdad.', 2600); }
