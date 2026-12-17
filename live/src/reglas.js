@@ -2,7 +2,7 @@
 import CAT from './catalogo.json';
 
 export const AF = { cols: 18, rows: 14 }, AD = { cols: 20, rows: 14 };
-export const EMOS = 6;            // los emotes son solo emojis: viaja el número, nunca texto libre
+export const EMOS = 12;           // los emotes son solo emojis: viaja el número, nunca texto libre
 // bailes (06/12): 16, los 4 primeros gratis; precio en Pixel Coins de cada uno (0 = gratis)
 export const BAILES = [0, 0, 0, 0, 200, 200, 200, 200, 200, 200, 300, 300, 300, 300, 500, 500];
 // mascotas (17/12): tenerlas y cambiarles el color es gratis; los accesorios cuestan Pixel Coins y quedan para siempre (mismos ids y precios que PETIT en la ciudad)
