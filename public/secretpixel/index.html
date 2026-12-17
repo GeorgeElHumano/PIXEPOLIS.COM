@@ -44,6 +44,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #bottom button { flex:1 1 auto; max-width:180px; white-space:nowrap; padding:8px 10px; }
 #bottom #bInfo { max-width:520px; font-weight:600; }
 #palette { position:fixed; left:0; right:0; bottom:calc(66px + env(safe-area-inset-bottom)); background:#fff; border-top:3px solid var(--ink); padding:8px 0 10px; }
+#bGiro { min-height:36px; padding:4px 12px; font:800 13px Inter, sans-serif; background:var(--yel); box-shadow:2px 2px 0 var(--ink); }
 #palette .hd { display:flex; justify-content:space-between; align-items:center; padding:0 12px 6px; font:9px 'Press Start 2P', monospace; }
 #tabs { display:flex; gap:6px; padding:0 12px 8px; overflow-x:auto; }
 #tabs button { flex:none; min-height:34px; padding:4px 10px; font-size:12px; box-shadow:2px 2px 0 var(--ink); }
@@ -285,7 +286,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 <div id="niveles" role="group" aria-label="Nivel de la ciudad"><button data-nv="dias" class="on" aria-pressed="true">🎬 Días</button><button data-nv="jug" aria-pressed="false">👾 Jugadores</button></div>
 <div class="bar" id="mapBar"><div class="logo"><b>PIXÉPOLIS CLUB</b><span id="nIslas"></span></div><div class="btns"><button id="centro" aria-label="Volver al centro">🎯</button><button id="miIsla" class="pk">🏠 Mi lote</button></div></div>
 <div class="bar" id="isleBar" hidden><button id="back" aria-label="Volver a la ciudad">‹</button><div class="tit"><b id="iName"></b><span id="iOwner"></span></div><button id="bVista" hidden></button></div>
-<div id="palette" hidden><div class="hd"><span>DECORAR</span><span>🪙 <span id="coins"></span> COINS</span></div><div id="tabs"></div><div id="items"></div></div>
+<div id="palette" hidden><div class="hd"><span>DECORAR</span><button id="bGiro" hidden></button><span>🪙 <span id="coins"></span> COINS</span></div><div id="tabs"></div><div id="items"></div></div>
 <div id="fade"></div>
 <div id="bottom" hidden></div>
 <div id="rot" hidden><button data-r="-1" aria-label="Girar a la izquierda">◀</button><button data-r="0" aria-label="Vista del centro">●</button><button data-r="1" aria-label="Girar a la derecha">▶</button></div>
@@ -1016,13 +1017,34 @@ const yo = JUG.find(j => j.h === (window.PX_YO || '@georgeelhumano')) || JUG[0];
 const VIVO = !!window.PX_VIVO, TOK = () => { try { return localStorage.getItem('pxSesion') || ''; } catch (e) { return ''; } };
 const vivo = (ruta, metodo, cuerpo) => fetch('/live/' + ruta + (metodo ? '' : (ruta.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(TOK())), metodo ? { method: metodo, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: TOK(), ...cuerpo }) } : undefined).then(r => r.json()).catch(() => ({ error: 'red' }));
 const idsDe = lugar => Object.keys(OBJ).filter(id => OBJ[id][1] >= 0 && OBJ[id][5].includes(lugar));
-function ocupada(deco, x, y, sin) { for (const o of deco) { if (o === sin || OBJ[o.id][5].includes('s')) continue; const [, , w, h] = OBJ[o.id]; if (x >= o.x && x < o.x + w && y >= o.y && y < o.y + h) return o; } return null; }
-function cabe(deco, id, x, y, G) {
-  const [, , w, h, , lug] = OBJ[id];
+function ocupada(deco, x, y, sin) { for (const o of deco) { if (o === sin || OBJR(o)[5].includes('s')) continue; const [, , w, h] = OBJR(o); if (x >= o.x && x < o.x + w && y >= o.y && y < o.y + h) return o; } return null; }
+/* girar objetos (17/12/2026, pedido de George): o.gi = 0 mira al frente, 1 a la izquierda, 2 atrás, 3 a la derecha. De costado se cambian ancho y fondo */
+const NOGIRA = new Set(['casa', 'escalera', 'ropero', 'arcade', 'pcgamer', 'piso', 'camino', 'alfombra']);
+const flechaGiro = g => ({ 0: ['⬇️', '⬅️', '⬆️', '➡️'], 1: ['↙️', '↖️', '↗️', '↘️'], '-1': ['↘️', '↙️', '↖️', '↗️'] })[rot][g]; // hacia dónde mira, visto en la pantalla (depende de cómo esté girada la cámara)
+const gira = id => !!OBJ[id] && !NOGIRA.has(id) && !OBJ[id][5].includes('s') && OBJ[id][5] !== 'p';
+function OBJR(o) { const d = OBJ[o.id]; if (!(o.gi & 1)) return d; return d._g || (Object.defineProperty(d, '_g', { value: [d[0], d[1], d[3], d[2], d[4], d[5]] }), d._g); }
+function giraCaja(o, b) { // una caja del objeto [x, y, z, ancho, fondo, alto, color, …] puesta según el giro
+  const g = o.gi; if (!g) return b; const W = OBJ[o.id][2] * 16, D = OBJ[o.id][3] * 16, [x, y, z, w, d, h, col] = b;
+  return g === 1 ? [D - y - d, x, z, d, w, h, col] : g === 2 ? [W - x - w, D - y - d, z, w, d, h, col] : [y, W - x - w, z, d, w, h, col]; }
+const giraPt = (o, x, y) => { const q = giraCaja(o, [x, y, 0, 0, 0, 0, '']); return [q[0], q[1]]; };
+// en qué orden se pintan las cajas de un objeto girado: primero lo de atrás y lo de abajo (se recuerda medio segundo por objeto)
+const ORDG = new WeakMap();
+function ordenar(o, bs, sa) {
+  const sg = sa < -0.02 ? -1 : 1, n = bs.length, t = performance.now(), m = ORDG.get(o); if (m && m.n === n && m.sg === sg && m.g === o.gi && t - m.t < 500) return m.l.map(i => bs[i]);
+  const antes = (A, B) => { // <0: A va antes · >0: B va antes · 0: da igual
+    const ej = [[A[2], A[5], B[2], B[5], 1], [A[1], A[4], B[1], B[4], 1], [A[0], A[3], B[0], B[3], sg]]; let mej = 9, v = 0, pos = false, neg = false;
+    for (const [a, la, b, lb, q] of ej) { const s1 = Math.min(a + la - b, b + lb - a), dir = (a + la / 2 < b + lb / 2 ? -1 : 1) * q; if (s1 <= 0.001) { if (dir < 0) neg = true; else pos = true; } if (s1 < mej) { mej = s1; v = dir; } }
+    return pos && neg ? 0 : neg ? -1 : pos ? 1 : v; };
+  const gr = new Array(n).fill(0), sal = bs.map(() => []); for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const v = antes(bs[i], bs[j]); if (v < 0) { sal[i].push(j); gr[j]++; } else if (v > 0) { sal[j].push(i); gr[i]++; } }
+  const l = [], listo = new Array(n).fill(false); while (l.length < n) { let k = -1; for (let i = 0; i < n; i++) if (!listo[i] && (k < 0 || gr[i] < gr[k])) k = i; listo[k] = true; l.push(k); for (const j of sal[k]) gr[j]--; }
+  ORDG.set(o, { n, sg, g: o.gi, t, l }); return l.map(i => bs[i]);
+}
+function cabe(deco, id, x, y, G, gi = 0) {
+  const [, , w, h, , lug] = OBJR({ id, gi });
   if (x < 0 || y < 0 || x + w > G.cols || y + h > G.rows) return false;
   if (G === AD && (lug === 'p' ? y !== 0 : y === 0)) return false;
   for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) {
-    if (lug.includes('s')) { if (deco.some(o => OBJ[o.id][5].includes('s') && o.x === x + a && o.y === y + b)) return false; }
+    if (lug.includes('s')) { if (deco.some(o => OBJR(o)[5].includes('s') && o.x === x + a && o.y === y + b)) return false; }
     else if (lug === 'p') { if (deco.some(o => o.y === 0 && o.x === x + a)) return false; }
     else if (ocupada(deco, x + a, y + b)) return false;
   }
@@ -1046,7 +1068,7 @@ const MIA0 = { afuera: [{ id: 'casa', x: 2, y: 1 }, { id: 'camino', x: 4, y: 5 }
   arriba: [{ id: 'ventana', x: 4, y: 0 }, { id: 'cuadro2', x: 8, y: 0 }, { id: 'ventana', x: 12, y: 0 }, { id: 'cama', x: 8, y: 2 }, { id: 'lampara', x: 7, y: 2 }, { id: 'planta', x: 0, y: 1 }, { id: 'biblioteca', x: 2, y: 1 }, { id: 'alfombra', x: 8, y: 4 }, { id: 'alfombra', x: 9, y: 4 }, { id: 'sofa', x: 3, y: 9 }, { id: 'planta', x: 19, y: 12 }] };
 JUG.forEach(j => {
   const r = rng('isla' + j.h);
-  const gratis = o => o.id === 'casa' || (OBJ[o.id] && OBJ[o.id][1] === 0); // en vivo todavía no se venden adornos: el lote inicial usa solo los gratis
+  const gratis = o => o.id === 'casa' || (OBJR(o) && OBJR(o)[1] === 0); // en vivo todavía no se venden adornos: el lote inicial usa solo los gratis
   if (VIVO && j.lote) { const l = j.lote; j.nombre = l.nombre || 'Lote'; j.afuera = l.afuera; j.adentro = l.adentro; j.candado = l.candado !== false; j.arriba = j === yo ? MIA0.arriba.filter(gratis) : []; } // la habitación llega aparte: solo al dueño, o a la visita si no tiene candado
   else if (!VIVO && j === yo) { j.nombre = store.get('nombre', 'Sector Neón'); const d = store.get('deco', MIA0); j.afuera = d.afuera; j.adentro = d.adentro; j.arriba = d.arriba || []; j.candado = store.get('candado', true); }
   else { j.nombre = NOMBRES[Math.floor(r() * NOMBRES.length)]; j.afuera = relleno('af' + j.h, 'a', AF, 12 + Math.floor(r() * 12), r() < 2); j.adentro = relleno('ad' + j.h, 'c', AD, 12 + Math.floor(r() * 12)).filter(o => o.id !== 'cama'); j.arriba = [{ id: 'cama', x: 4 + Math.floor(r() * 10), y: 2 }].concat(relleno('ar' + j.h, 'c', AD, 7 + Math.floor(r() * 6)).filter(o => o.id !== 'cama' && !(o.y <= 3 && o.x >= 3 && o.x <= 15))); j.candado = r() < 0.7;
@@ -1137,7 +1159,7 @@ function islaJug(i, t, det) {
   islandBase(c, x, y, 150, 40);
   if (!det) return;
   if (j.afuera.some(o => o.id === 'casa')) drawObj('casa', x + 6, y - 22, 16, t, 0);
-  j.afuera.filter(o => OBJ[o.id][2] === 1 && OBJ[o.id][3] === 1 && o.id !== 'camino').slice(0, 2).forEach((o, k) => drawObj(o.id, k ? x + 124 : x + 102, y - 4, 20, t, 0));
+  j.afuera.filter(o => OBJR(o)[2] === 1 && OBJR(o)[3] === 1 && o.id !== 'camino').slice(0, 2).forEach((o, k) => drawObj(o.id, k ? x + 124 : x + 102, y - 4, 20, t, 0));
   const u = 2, hop = Math.max(0, Math.sin(t / 22 + i.x)) * 3;
   drawHD(c, j.L, i.x + 8 - 8 * u, y + 18 - 28 * u - hop, u, { acc: j.acc, arms: hop > 2 ? 'up' : '' });
   nameTag(c, j.h, i.x, i.y + 32, 7, t, j.f, 170, 2.2);
@@ -1173,7 +1195,7 @@ function proy() {
       box: o => ({ x: gx + o.x * T, y: gy + o.y * T, T }),
       pt: (fx, fy) => [gx + (fx + 0.5) * T, gy + (fy + 0.92) * T],
       tile: (sx, sy) => [Math.floor((sx - gx) / T), Math.floor((sy - gy) / T)],
-      dz: o => OBJ[o.id][5] === 'p' ? -1 : o.y + OBJ[o.id][3], dc: (fx, fy) => fy + 1.1,
+      dz: o => OBJR(o)[5] === 'p' ? -1 : o.y + OBJR(o)[3], dc: (fx, fy) => fy + 1.1,
       bub: (x, y) => [gx + (x + 0.5) * T, gy + y * T - T * 0.3] };
   }
   // vista isométrica: x va hacia abajo a la derecha, y hacia abajo a la izquierda
@@ -1183,14 +1205,14 @@ function proy() {
   const oxx = Math.round(W / 2 - (G.cols - G.rows) * TW / 4), oyy = Math.round(top + 20 + Ts * 1.4 + WH * wallH * 0.6 + Math.max(0, (alto - 60 - n * TH / 2 - Ts * 1.4 - WH * wallH) / 2));
   const I = (x, y) => [oxx + (x - y) * TW / 2, oyy + (x + y) * TH / 2];
   return { iso: true, G, T: Ts, Ts, TW, TH, I, wallH, gx: oxx, gy: oyy,
-    box: o => { const [, , w, h, , lug] = OBJ[o.id];
+    box: o => { const [, , w, h, , lug] = OBJR(o);
       if (lug === 'p') { const [mx, my] = I(o.x + 0.5, 1); return { x: mx - Ts / 2, y: my - wallH * 0.62 - Ts / 2, T: Ts }; }
       const [cx, cy] = I(o.x + w / 2, o.y + h / 2), by = cy + (w + h) * TH / 4 * 0.8; return { x: cx - w * Ts / 2, y: by - h * Ts, T: Ts }; },
     pt: (fx, fy) => { const [x, y] = I(fx + 0.5, fy + 0.5); return [x, y + TH * 0.22]; },
     tile: (sx, sy) => { const a = (sx - oxx) / (TW / 2), b = (sy - oyy) / (TH / 2); let x = Math.floor((a + b) / 2), y = Math.floor((b - a) / 2);
       if (dentro && y < 1) { const xw = Math.floor(a + 1); return [xw, xw >= 0 && xw < G.cols && sy > I(xw + 0.5, 1)[1] - wallH ? 0 : -1]; }
       return [x, y]; },
-    dz: o => { const [, , w, h, , lug] = OBJ[o.id]; return lug === 'p' ? -1 : (o.x + w - 1) + (o.y + h - 1) + 1; }, dc: (fx, fy) => Math.round(fx) + Math.round(fy) + 1.05,
+    dz: o => { const [, , w, h, , lug] = OBJR(o); return lug === 'p' ? -1 : (o.x + w - 1) + (o.y + h - 1) + 1; }, dc: (fx, fy) => Math.round(fx) + Math.round(fy) + 1.05,
     bub: (x, y) => { const [bx, by] = I(x + 0.5, y + 0.5); return [bx, by - Ts * 1.1]; } };
 }
 function botonera() {
@@ -1233,7 +1255,7 @@ function tocarIsla(sx, sy) {
   if (dentro && ty === 0) { const o = deco.find(o => o.y === 0 && o.x === tx); if (o) usar(o); return; }
   const o = ocupada(deco, tx, ty);
   if (o) {
-    const [, , w, h] = OBJ[o.id]; let dest = null;
+    const [, , w, h] = OBJR(o); let dest = null;
     const cand = o.id === 'casa' ? [[o.x + 1, o.y + h]] : [[o.x, o.y + h], [o.x + w, o.y + h - 1], [o.x - 1, o.y + h - 1], [o.x, o.y - 1]];
     for (const [a, b] of cand) if (a >= 0 && b >= (dentro ? 1 : 0) && a < G.cols && b < G.rows && !ocupada(deco, a, b)) { dest = [a, b]; break; }
     if (!dest) dest = [Math.min(G.cols - 1, o.x), Math.min(G.rows - 1, o.y + h)];
@@ -1245,7 +1267,7 @@ function caminar(x, y, luego) { const r = ruta(x, y); yoP.obj = null; yoP.cola =
 function burbuja(s, x, y) { fx.push({ s, x, y, t0: performance.now() }); }
 let AC = null; function nota(f, d = 0.2) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d); } catch (e) {} }
 function usar(o) {
-  const [, , w, h, acc] = OBJ[o.id], k = o.id + o.x + ',' + o.y, p = { x: o.x + w / 2 - 0.5, y: o.y }, t = performance.now() / 33;
+  const [, , w, h, acc] = OBJR(o), k = o.id + o.x + ',' + o.y, p = { x: o.x + w / 2 - 0.5, y: o.y }, t = performance.now() / 33;
   const sentar = () => { yoP.pose = 'sentado'; yoP.obj = o; yoP.x = o.x + (w - 1) / 2; yoP.y = o.y + h - 1; };
   switch (acc) {
     case 'sentar': sentar(); if (o.id === 'inodoro') burbuja('✨🚽✨', p.x, p.y); if (o.id === 'trono') burbuja('👑', p.x, p.y); break;
@@ -1375,8 +1397,8 @@ function dibujarIsla(t, now) {
   const sp = 3.4 / 60;
   if (yoP.pose === 'camina') { const dx = yoP.tx - yoP.x, dy = yoP.ty - yoP.y, d = Math.hypot(dx, dy); if (d < sp) { yoP.x = yoP.tx; yoP.y = yoP.ty; yoP.pose = 'parado'; const f = yoP.cola; yoP.cola = null; f && f(); } else { yoP.x += dx / d * sp; yoP.y += dy / d * sp; } }
   const u = Math.max(2, Math.round(T / 13)), deco = decoActual(), cosas = [];
-  deco.forEach(o => { const lug = OBJ[o.id][5];
-    if (lug.includes('s') && P.iso) { const [, , w, h] = OBJ[o.id]; for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) { if (o.id === 'camino') { rombo(P, o.x + a, o.y + b, '#D9C29A'); } else { rombo(P, o.x + a, o.y + b, '#C62828'); const [cx, cy] = P.I(o.x + a + 0.5, o.y + b + 0.5); c.fillStyle = '#E57373'; c.beginPath(); c.ellipse(cx, cy, P.TW * 0.3, P.TH * 0.3, 0, 0, 7); c.fill(); } } return; }
+  deco.forEach(o => { const lug = OBJR(o)[5];
+    if (lug.includes('s') && P.iso) { const [, , w, h] = OBJR(o); for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) { if (o.id === 'camino') { rombo(P, o.x + a, o.y + b, '#D9C29A'); } else { rombo(P, o.x + a, o.y + b, '#C62828'); const [cx, cy] = P.I(o.x + a + 0.5, o.y + b + 0.5); c.fillStyle = '#E57373'; c.beginPath(); c.ellipse(cx, cy, P.TW * 0.3, P.TH * 0.3, 0, 0, 7); c.fill(); } } return; }
     if (o.id === 'pileta' && P.iso) { cosas.push({ z: -0.5, f: () => { poly([P.I(o.x, o.y), P.I(o.x + 3, o.y), P.I(o.x + 3, o.y + 2), P.I(o.x, o.y + 2)], '#ECEFF1'); poly([P.I(o.x + 0.2, o.y + 0.2), P.I(o.x + 2.8, o.y + 0.2), P.I(o.x + 2.8, o.y + 1.8), P.I(o.x + 0.2, o.y + 1.8)], '#29B6F6'); for (let k = 0; k < 4; k++) { const [wx, wy] = P.I(o.x + 0.5 + ((k * 0.7 + t / 60) % 2), o.y + 0.5 + k * 0.3); c.fillStyle = '#B3E5FC'; c.fillRect(wx - 5, wy, 10, 2); } } }); return; }
     const f = () => { const B = P.box(o); drawObj(o.id, B.x, B.y, B.T, t, st(o)); }; lug.includes('s') ? f() : cosas.push({ z: P.dz(o), f }); });
   if (i.tipo === 'jug' && i.j !== yo) { const sal = Math.floor(now / 380) % 2, fx0 = Math.floor(G.cols / 2), fy0 = Math.floor(G.rows / 2) - (dentro ? 0 : 1), [ux, uy] = P.pt(fx0, fy0);
@@ -1392,7 +1414,7 @@ function dibujarIsla(t, now) {
       return;
     }
     if (o && (yoP.pose === 'sentado' || yoP.pose === 'acostado')) {
-      const [, , w, h] = OBJ[o.id], B = P.box(o), T = B.T, ox = B.x, oy = B.y, [sx, sy] = SEAT[o.id] || [0, 10], cx = ox + w * T / 2;
+      const [, , w, h] = OBJR(o), B = P.box(o), T = B.T, ox = B.x, oy = B.y, [sx, sy] = SEAT[o.id] || [0, 10], cx = ox + w * T / 2;
       const delante = (x0 = sx) => { c.save(); c.beginPath(); c.rect(ox + x0 / 16 * T, oy + sy / 16 * T, w * T - x0 / 16 * T, h * T - sy / 16 * T); c.clip(); drawObj(o.id, ox, oy, T, t, st(o)); c.restore(); };
       if (yoP.pose === 'sentado') sentadoEn(yo.L, yo.acc, cx, oy + (sy + 1) / 16 * T, u, delante);
       else if (o.id === 'cama') { cabezaEn(yo.L, yo.acc, ox + 7 / 16 * T, oy + 10 / 16 * T, u); delante(14); }
@@ -1416,16 +1438,25 @@ function decorar(on) {
   editando = on; $('palette').hidden = !on; botonera();
   if (on) { sel = null; filtro = 'todo'; paleta(); toast(dentro ? 'Muebles al piso; cuadros, ventana y reloj a la pared.' : 'Elegí un objeto abajo y tocá una casilla.', 2600); }
 }
+let giroSel = 0;
+function pintaGiro() { const b = $('bGiro'), si = sel && gira(sel); b.hidden = !si; if (si) { b.textContent = '🔄 Girar ' + flechaGiro(giroSel); b.setAttribute('aria-label', 'Girar antes de poner. Posición ' + (giroSel + 1) + ' de 4'); } }
+$('bGiro').onclick = () => { giroSel = (giroSel + 1) % 4; nota(520 + giroSel * 60, 0.06); pintaGiro(); const k = $('items').querySelector(`canvas[data-ic="${sel}"]`); if (k) { const x = k.getContext('2d'); x.clearRect(0, 0, 64, 64); icono3(x, sel, giroSel); } };
+function girarObj(deco, o, G) { // gira un cuarto de vuelta algo ya puesto; si de costado no entra justo ahí, prueba corriéndolo una casilla
+  if (!gira(o.id)) return toast(`${OBJ[o.id][0]} no se puede girar`); const i = deco.indexOf(o), viejo = { x: o.x, y: o.y, gi: o.gi || 0 }; deco.splice(i, 1);
+  for (let k = 1; k < 4; k++) { const gi = (viejo.gi + k) % 4, [, , w, h] = OBJR({ id: o.id, gi }), [, , w0, h0] = OBJR({ id: o.id, gi: viejo.gi });
+    for (let a = 0; a <= Math.max(0, w - w0); a++) for (let b = 0; b <= Math.max(0, h - h0); b++) { const x = viejo.x - a, y = viejo.y - b; if (cabe(deco, o.id, x, y, G, gi) && (dentro || !aguaEn(o.id, x, y, gi))) { o.x = x; o.y = y; if (gi) o.gi = gi; else delete o.gi; deco.splice(i, 0, o); nota(560, 0.07); guardarMia(); return toast(`${OBJ[o.id][0]} ${flechaGiro(gi)}`, 1200); } } }
+  deco.splice(i, 0, o); toast('No hay lugar para girarlo ahí: liberá una casilla al lado', 2400); }
 function paleta() {
+  pintaGiro();
   $('coins').textContent = coins;
   const lug = dentro ? ['c', 'p'] : ['a'];
   let ids = Object.keys(OBJ).filter(id => OBJ[id][1] >= 0 && lug.some(l => OBJ[id][5].includes(l)));
   $('tabs').innerHTML = [['todo', 'Todo'], ['gratis', 'Gratis'], ['tienda', 'Tienda']].concat(dentro ? [] : [['ciudad', '🏙️ Ciudad']], [['locos', '🤪 Absurdos']]).concat(dentro ? [] : [['nivel', '🏅 Nivel'], ['terreno', '⛰️ Terreno']]).map(([k, n]) => `<button data-f="${k}" class="${filtro === k ? 'on' : ''}">${n}</button>`).join('');
   ids = ids.filter(id => filtro === 'nivel' ? NIVREQ[id] : !NIVREQ[id]);
   if (filtro === 'gratis') ids = ids.filter(id => !OBJ[id][1] || inv[id]); else if (filtro === 'tienda') ids = ids.filter(id => OBJ[id][1] && !ABSURDOS.has(id) && !URBANOS.has(id)); else if (filtro === 'locos') ids = ids.filter(id => ABSURDOS.has(id)); else if (filtro === 'ciudad') ids = ids.filter(id => URBANOS.has(id));
-  $('items').innerHTML = filtro === 'terreno' && !dentro ? botonesTerreno() : `<button data-o="quitar" class="${sel === 'quitar' ? 'on' : ''}"><span class="em">🧹</span><b>Sacar</b><small>va a tu baúl</small></button><button data-o="quitarTodo" class="${_todo ? 'on' : ''}"><span class="em">🧺</span><b>Sacar todo</b><small>${_todo ? '¿Seguro? Tocá otra vez' : dentro ? 'vacía este piso' : 'menos la casa'}</small></button>` +
+  $('items').innerHTML = filtro === 'terreno' && !dentro ? botonesTerreno() : `<button data-o="quitar" class="${sel === 'quitar' ? 'on' : ''}"><span class="em">🧹</span><b>Sacar</b><small>va a tu baúl</small></button><button data-o="girar" class="${sel === 'girar' ? 'on' : ''}"><span class="em">🔄</span><b>Girar</b><small>algo ya puesto</small></button><button data-o="quitarTodo" class="${_todo ? 'on' : ''}"><span class="em">🧺</span><b>Sacar todo</b><small>${_todo ? '¿Seguro? Tocá otra vez' : dentro ? 'vacía este piso' : 'menos la casa'}</small></button>` +
     ids.map(id => { const [n, p, w, h] = OBJ[id]; return `<button data-o="${id}" class="${sel === id ? 'on' : ''}"><canvas data-ic="${id}" width="64" height="64"></canvas><b>${n}</b><small>${inv[id] ? 'En tu baúl: ' + inv[id] : p ? '🪙 ' + p : NIVREQ[id] ? (nivelDe(yo).n >= NIVREQ[id] ? '✅ Nivel ' + NIVREQ[id] : '🔒 Nivel ' + NIVREQ[id]) : 'Gratis'}${w * h > 1 ? ' · ' + w + '×' + h : ''}</small></button>`; }).join('');
-  $('items').querySelectorAll('canvas[data-ic]').forEach(k => { const id = k.dataset.ic, [, , w, h] = OBJ[id], T = 60 / Math.max(w, h), x = k.getContext('2d'); x.imageSmoothingEnabled = false; if (!icono3(x, id)) drawObjEn(x, id, 2 + (60 - w * T) / 2, 2 + (60 - h * T), T, 0, 0); });
+  $('items').querySelectorAll('canvas[data-ic]').forEach(k => { const id = k.dataset.ic, [, , w, h] = OBJ[id], T = 60 / Math.max(w, h), x = k.getContext('2d'); x.imageSmoothingEnabled = false; if (!icono3(x, id, id === sel && gira(id) ? giroSel : 0)) drawObjEn(x, id, 2 + (60 - w * T) / 2, 2 + (60 - h * T), T, 0, 0); });
   $('items').querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
     if (b.dataset.o === 'quitarTodo') { // pide confirmar con un segundo toque; todo vuelve al baúl
       const deco = decoActual(), fijo = o => o.id === 'casa' || o.id === 'escalera', n = deco.filter(o => !fijo(o)).length;
@@ -1433,7 +1464,7 @@ function paleta() {
       if (!_todo) { _todo = true; setTimeout(() => { if (_todo) { _todo = false; if (!$('palette').hidden) paleta(); } }, 4000); return paleta(); }
       _todo = false; for (let i = deco.length - 1; i >= 0; i--) { const o = deco[i]; if (fijo(o)) continue; inv[o.id] = (inv[o.id] || 0) + 1; deco.splice(i, 1); }
       nota(300, 0.1); guardarMia(); paleta(); return toast(`Listo: ${n} ${n === 1 ? 'cosa volvió' : 'cosas volvieron'} a tu baúl`, 2400); }
-    _todo = false; if (NIVREQ[b.dataset.o] > nivelDe(yo).n) return toast(`🔒 Se desbloquea cuando tu lote llegue a nivel ${NIVREQ[b.dataset.o]}`, 2400); sel = b.dataset.o; paleta(); if (sel[1] === ':') toast('Tocá las casillas para cambiar el terreno', 1600); else if (sel !== 'quitar') toast('Tocá una casilla para poner: ' + OBJ[sel][0], 1600); });
+    _todo = false; if (NIVREQ[b.dataset.o] > nivelDe(yo).n) return toast(`🔒 Se desbloquea cuando tu lote llegue a nivel ${NIVREQ[b.dataset.o]}`, 2400); if (sel !== b.dataset.o) giroSel = 0; sel = b.dataset.o; paleta(); if (sel === 'girar') return toast('Tocá algo de tu lote para girarlo. Cada toque es un cuarto de vuelta.', 2400); if (sel[1] === ':') toast('Tocá las casillas para cambiar el terreno', 1600); else if (sel !== 'quitar') toast('Tocá una casilla para poner: ' + OBJ[sel][0] + (gira(sel) ? '. Con 🔄 lo girás antes' : ''), 1900); });
   $('tabs').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtro = b.dataset.f; paleta(); });
 }
 let _gT = 0, _todo = false; // en vivo, la escalera no se manda: la pone sola la casa
@@ -1445,17 +1476,18 @@ function editarEn(x, y) {
   const deco = decoActual(), G = grilla();
   if (!sel) return toast('Primero elegí un objeto abajo 👇');
   if (sel[1] === ':') return editarTerreno(x, y);
+  if (sel === 'girar') { const o = ocupada(deco, x, y) || (dentro && y === 0 ? deco.find(q => q.y === 0 && q.x === x) : null); return o ? girarObj(deco, o, G) : toast('Ahí no hay nada para girar'); }
   if (sel === 'quitar') {
     let o = (dentro && y === 0) ? deco.find(o => o.y === 0 && o.x === x) : ocupada(deco, x, y);
-    if (!o) o = deco.find(o => OBJ[o.id][5].includes('s') && o.x === x && o.y === y);
+    if (!o) o = deco.find(o => OBJR(o)[5].includes('s') && o.x === x && o.y === y);
     if (!o) return;
     if (o.id === 'casa' && (yo.adentro.length || yo.arriba.length)) return toast('Primero vaciá la casa por dentro 🏠'); if (o.id === 'escalera') return;
     deco.splice(deco.indexOf(o), 1); inv[o.id] = (inv[o.id] || 0) + 1; guardarMia(); paleta(); return;
   }
-  const [n, p, w, h, , lug] = OBJ[sel];
+  const gi = gira(sel) ? giroSel : 0, [n, p, w, h, , lug] = OBJR({ id: sel, gi });
   if (sel === 'casa' && deco.some(o => o.id === 'casa')) return toast('Ya tenés una casita 🏠');
-  if (!cabe(deco, sel, x, y, G)) return toast(dentro && lug === 'p' ? 'Eso va en la pared (la fila de arriba)' : dentro && y === 0 ? 'Eso va en el piso' : w * h > 1 ? `${n} ocupa ${w}×${h} casillas: no entra ahí` : 'Ese lugar está ocupado');
-  if (!dentro && aguaEn(sel, x, y)) return toast('No se puede poner sobre el agua 💧');
+  if (!cabe(deco, sel, x, y, G, gi)) return toast(dentro && lug === 'p' ? 'Eso va en la pared (la fila de arriba)' : dentro && y === 0 ? 'Eso va en el piso' : w * h > 1 ? `${n} ocupa ${w}×${h} casillas: no entra ahí` : 'Ese lugar está ocupado');
+  if (!dentro && aguaEn(sel, x, y, gi)) return toast('No se puede poner sobre el agua 💧');
   if (inv[sel]) inv[sel]--;
   else if (p && VIVO) { // se compra con Pixel Coins de verdad: pide confirmar tocando dos veces el mismo lugar
     if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para ${n}`);
@@ -1463,7 +1495,7 @@ function editarEn(x, y) {
     _conf = null; const cual = sel; vivo('adorno', 'POST', { id: cual }).then(r => { if (r.error) return toast(r.error === 'coins' ? 'No te alcanzan las Pixel Coins' : 'No se pudo comprar. Probá de nuevo.'); coins = r.coins; $('coins').textContent = coins; inv[cual] = (inv[cual] || 0) + 1; toast(`Compraste ${n} por 🪙 ${p}`); if (sel === cual) editarEn(x, y); else paleta(); });
     return; }
   else if (p) { if (coins < p) return toast(`Te faltan ${p - coins} Pixel Coins para ${n}`); coins -= p; toast(`Compraste ${n} por 🪙 ${p}`); }
-  const nuevo = { id: sel, x, y }; deco.push(nuevo); mision('deco'); guardarMia(); paleta(); if (sel === 'bandera') elegirPais(nuevo);
+  const nuevo = { id: sel, x, y, ...(gi ? { gi } : {}) }; deco.push(nuevo); mision('deco'); guardarMia(); paleta(); if (sel === 'bandera') elegirPais(nuevo);
 }
 function elegirNombre() {
   modal(`<h2>NOMBRE DE TU LOTE</h2><p class="mut">Escribí el que quieras o tocá uno de ejemplo. No se permiten groserías ni nombres raros.</p>
@@ -1505,7 +1537,7 @@ function frame(now) {
    El pixelito sigue siendo un dibujo que siempre mira a la cámara, así conserva su ropa de la tienda. */
 let rot = store.get('rot', 1), ang = rot * Math.PI / 4, GEO3 = null;
 function pintarRot() { document.querySelectorAll('#rot [data-r]').forEach(b => b.classList.toggle('on', +b.dataset.r === rot)); }
-function girar(r) { rot = Math.max(-1, Math.min(1, r)); store.set('rot', rot); pintarRot(); }
+function girar(r) { rot = Math.max(-1, Math.min(1, r)); store.set('rot', rot); pintarRot(); if (editando) pintaGiro(); }
 document.querySelectorAll('#rot [data-r]').forEach(b => b.onclick = () => girar(+b.dataset.r));
 
 const TONO = new Map();
@@ -1589,14 +1621,15 @@ const SEAT3 = { banco: [8, 8.5, 6.5], silla: [8, 9, 7.5], sofa: [16, 10, 6], tro
 function dibujarObj3(P, o, t, z0 = 0) {
   const f = OBJ3[o.id], raw = f ? f(t, st(o), o) : [[2, 2, 0, 12, 12, 8, '#FF00FF']];
   let bs = raw.filter(b => !b[7] || (b[7] === 'R' ? P.sa > 0.02 : P.sa < -0.02));
-  if (!raw.fijo) bs = bs.map(b => ({ b, k: P.yr(o.x + (b[0] + b[3] / 2) / 16, o.y + (b[1] + b[4] / 2) / 16) })).sort((p, q) => p.b[2] - q.b[2] || p.k - q.k).map(x => x.b);
+  if (o.gi) bs = ordenar(o, raw.map(b => giraCaja(o, b)), P.sa);
+  else if (!raw.fijo) bs = bs.map(b => ({ b, k: P.yr(o.x + (b[0] + b[3] / 2) / 16, o.y + (b[1] + b[4] / 2) / 16) })).sort((p, q) => p.b[2] - q.b[2] || p.k - q.k).map(x => x.b);
   BB = [1e9, 1e9, -1e9, -1e9];
   for (const b of bs) caja(P, o.x + b[0] / 16, o.y + b[1] / 16, z0 + b[2] / 16, b[3] / 16, b[4] / 16, b[5] / 16, b[6]);
   o._bb = BB; BB = null;
 }
-function icono3(x, id) { // miniatura 3D para la paleta
+function icono3(x, id, gi = 0) { // miniatura 3D para la paleta
   const f = OBJ3[id]; if (!f) return false;
-  const o = { id, x: 0, y: 0, pais: 'PX' }, bs = f(0, id === 'bandera' ? 'PX' : 0, o), p1 = (a, b, z) => [(a - b) * 0.7071, (a + b) * 0.3536 - z * 0.866];
+  const o = { id, x: 0, y: 0, pais: 'PX', gi }, bs = f(0, id === 'bandera' ? 'PX' : 0, o).map(b => giraCaja(o, b)), p1 = (a, b, z) => [(a - b) * 0.7071, (a + b) * 0.3536 - z * 0.866];
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const b of bs) for (const a of [b[0], b[0] + b[3]]) for (const d of [b[1], b[1] + b[4]]) for (const z of [b[2], b[2] + b[5]]) { const [px, py] = p1(a / 16, d / 16, z / 16); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
   const S = Math.min(58 / (x1 - x0), 58 / (y1 - y0)), ox = 32 - (x0 + x1) / 2 * S, oy = 32 - (y0 + y1) / 2 * S;
@@ -1627,7 +1660,7 @@ function terrGen(j) {
     if (r() < 0.7) { const px = 2 + Math.floor(r() * (C - 6)), py = 6 + Math.floor(r() * 5), pw = 2 + Math.floor(r() * 2); for (let x = 0; x < pw; x++) for (let y = 0; y < 2; y++) if (r() < 0.9) mat(px + x, py + y, 'w'); }
     if (r() < 0.5) { const sx = der ? 0 : C - 4; for (let x = 0; x < 4; x++) for (let y = Rw - 2; y < Rw; y++) mat(sx + x, y, 'w'); }
   }
-  for (const o of j.afuera) { const [, , w, d] = OBJ[o.id], base = enIsla(o.x, o.y) ? h[ti(o.x, o.y)] : 0; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) { const k = ti(o.x + a, o.y + b); if (m[k] === 'w') m[k] = 's'; if (w * d > 1) h[k] = base; } }
+  for (const o of j.afuera) { const [, , w, d] = OBJR(o), base = enIsla(o.x, o.y) ? h[ti(o.x, o.y)] : 0; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) { const k = ti(o.x + a, o.y + b); if (m[k] === 'w') m[k] = 's'; if (w * d > 1) h[k] = base; } }
   for (let k = 0; k < NT; k++) if (m[k] === 'w') h[k] = 0;
   return { h, m };
 }
@@ -1665,14 +1698,14 @@ function pickTile(P, T, sx, sy) { // la casilla que se ve en ese punto de la pan
 }
 function editarTerreno(x, y) {
   if (dentro) return; const T = terrDe(yo), k = ti(x, y), tool = sel.slice(2);
-  const ocup = yo.afuera.some(o => { const [, , w, d] = OBJ[o.id]; return x >= o.x && x < o.x + w && y >= o.y && y < o.y + d; });
+  const ocup = yo.afuera.some(o => { const [, , w, d] = OBJR(o); return x >= o.x && x < o.x + w && y >= o.y && y < o.y + d; });
   if (tool === 'up') { if (T.m[k] === 'w') T.m[k] = 's'; else if (T.h[k] < 4) T.h[k]++; else return toast('Ya está en la altura máxima ⛰️'); }
   else if (tool === 'down') { if (T.m[k] === 'w') return; if (T.h[k] > 0) T.h[k]--; else return toast('Más abajo ya es agua: usá 💧 Agua'); }
   else if (tool === 'w') { if (ocup) return toast('Hay un objeto ahí: sacalo primero'); T.m[k] = 'w'; T.h[k] = 0; emitir('splash', x + 0.5, y + 0.5, 0, 6, { vz: 1.6, life: 500 }); }
   else { if (T.m[k] === 'w') T.h[k] = 0; T.m[k] = tool; }
   store.set('terr', T); nota(tool === 'up' ? 520 : tool === 'down' ? 260 : 400, 0.06);
 }
-const aguaEn = (id, x, y) => { const T = terrDe(yo), [, , w, d] = OBJ[id]; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(x + a, y + b) && T.m[ti(x + a, y + b)] === 'w') return true; return false; };
+const aguaEn = (id, x, y, gi = 0) => { const T = terrDe(yo), [, , w, d] = OBJR({ id, gi }); for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(x + a, y + b) && T.m[ti(x + a, y + b)] === 'w') return true; return false; };
 function botonesTerreno() {
   return [['t:up', '⬆️', 'Subir', 'hace lomas'], ['t:down', '⬇️', 'Bajar', 'aplana'], ['t:g', '🟩', 'Pasto', ''], ['t:s', tema === 'ciudad' ? '⬜' : '🟨', tema === 'ciudad' ? 'Vereda' : 'Arena', tema === 'ciudad' ? 'baldosas' : 'playa'], ['t:w', '🟦', 'Agua', tema === 'ciudad' ? 'estanque' : 'laguna']]
     .map(([k, e, n, d]) => `<button data-o="${k}" class="${sel === k ? 'on' : ''}"><span class="em">${e}</span><b>${n}</b><small>${d || 'Gratis'}</small></button>`).join('');
@@ -1789,7 +1822,7 @@ function cercano() { // qué se puede usar desde donde está parado
   if (yoP.obj) return { pararse: true, n: 'Pararse' };
   const G = grilla(), px = yoP.x + 0.5, py = yoP.y + 0.5; let best = null, bd = 1.15;
   if (dentro && !piso && py > G.rows - 1.3 && Math.abs(px - (Math.floor(G.cols / 2) + 0.5)) < 1.3) return { salir: true, n: 'Salir' };
-  for (const o of decoActual()) { const [n, , w, d, acc, lug] = OBJ[o.id]; if (!acc || lug.includes('s')) continue; let dd;
+  for (const o of decoActual()) { const [n, , w, d, acc, lug] = OBJR(o); if (!acc || lug.includes('s')) continue; let dd;
     if (lug === 'p') dd = py < 2.6 ? Math.abs(px - (o.x + 0.5)) + 0.3 : 9; else dd = Math.hypot(Math.max(o.x - px, 0, px - (o.x + w)), Math.max(o.y - py, 0, py - (o.y + d)));
     if (dd < bd) { bd = dd; best = { o, n: o.id === 'casa' || o.id === 'arcade' ? 'Entrar' : o.id === 'escalera' ? (piso ? 'Bajar' : 'Subir') : n }; } }
   return best;
@@ -1821,8 +1854,8 @@ function dibujar3D(t, now) {
   const E = fn => (L, acc, x, y, ...r) => { c.save(); c.translate(x, y); c.scale(sc, sc); c.translate(-x, -y); c.imageSmoothingEnabled = false; fn(L, acc, x, y, ...r); c.restore(); }, actorS = E(actor), rigS = E(rigSentado), cabS = E(cabeza);
   const T = dentro ? null : terrDe(j), cl = (v, n) => Math.max(0, Math.min(n - 1, Math.round(v)));
   const zT = (x, y) => T ? tz(T, cl(x, G.cols), cl(y, G.rows)) : 0;
-  const zObj = o => { if (!T) return 0; const [, , w, d] = OBJ[o.id]; let m = -9; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) m = Math.max(m, tz(T, o.x + a, o.y + b)); return m < -8 ? 0 : m; };
-  const cosas = [], kObj = o => P.yr(o.x + OBJ[o.id][2] / 2, o.y + OBJ[o.id][3] / 2);
+  const zObj = o => { if (!T) return 0; const [, , w, d] = OBJR(o); let m = -9; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) m = Math.max(m, tz(T, o.x + a, o.y + b)); return m < -8 ? 0 : m; };
+  const cosas = [], kObj = o => P.yr(o.x + OBJR(o)[2] / 2, o.y + OBJR(o)[3] / 2);
   /* ---------- fondo y piso ---------- */
   if (dentro) {
     c.fillStyle = '#3E2723'; c.fillRect(0, 0, W, H);
@@ -1850,7 +1883,7 @@ function dibujar3D(t, now) {
     const m = 0.22 + 0.08 * Math.sin(t / 14); losa(P, -m, -m, G.cols + 2 * m, G.rows + 2 * m, 'rgba(255,255,255,.5)', -1.1);   // espuma
     }
     const cubre = {}; P.dec = {};
-    for (const o of deco) { const [, , w, d, , lug] = OBJ[o.id]; if (o.id === 'camino') { P.dec[ti(o.x, o.y)] = 1; continue; } if (o.id === 'piso') { P.dec[ti(o.x, o.y)] = o; continue; } if (lug.includes('s') || w * d === 1) continue; const ko = kObj(o) - 0.02; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) cubre[ti(o.x + a, o.y + b)] = ko; }
+    for (const o of deco) { const [, , w, d, , lug] = OBJR(o); if (o.id === 'camino') { P.dec[ti(o.x, o.y)] = 1; continue; } if (o.id === 'piso') { P.dec[ti(o.x, o.y)] = o; continue; } if (lug.includes('s') || w * d === 1) continue; const ko = kObj(o) - 0.02; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) cubre[ti(o.x + a, o.y + b)] = ko; }
     const cacheado = j.plano && !editando && sueloPlano(P, T, j);
     if (!cacheado) for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++) { const k0 = P.yr(x + 0.5, y + 0.5) - 0.02, kk = cubre[ti(x, y)]; const [vx, vy] = pr(x + 0.5, y + 0.5); if (vx < -2 * S || vx > W + 2 * S || vy < -S || vy > H + 4 * S) continue; if (j.plano) tileDraw(P, T, x, y, t); else cosas.push({ k: kk !== undefined ? Math.min(k0, kk) : k0, f: () => tileDraw(P, T, x, y, t) }); }
   }
@@ -1872,7 +1905,7 @@ function dibujar3D(t, now) {
   if (enAgua && !yoP.mojado) emitir('splash', yoP.x + 0.5, yoP.y + 0.5, ZA, 8, { vz: 1.8, life: 550, v: 1 }); yoP.mojado = enAgua;
   const ph = Math.floor(now / 105) % 4; if (yoP.pose === 'camina' && ph !== yoP.ph && ph % 2 === 0) emitir(enAgua ? 'splash' : 'dust', yoP.x + 0.5, yoP.y + 0.5, enAgua ? ZA : yoP.zc, 1, { vz: enAgua ? 1 : 0.3, life: 420, v: 0.3 }); yoP.ph = ph;
   /* ---------- objetos ---------- */
-  for (const o of deco) { const [, , w, d, , lug] = OBJ[o.id]; if (lug.includes('s')) continue;
+  for (const o of deco) { const [, , w, d, , lug] = OBJR(o); if (lug.includes('s')) continue;
     cosas.push({ k: lug === 'p' ? -1e6 : kObj(o), f: () => { const z0 = zObj(o); if (T && w * d > 1) { let mn = 9; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) mn = Math.min(mn, tz(T, o.x + a, o.y + b)); if (mn < z0 - 0.01) caja(P, o.x + 0.03, o.y + 0.03, mn, w - 0.06, d - 0.06, z0 - mn, '#9E9E9E'); } dibujarObj3(P, o, t, z0); } }); }
   /* ---------- el dueño saluda (solo en el prototipo: en la ciudad de verdad se ve únicamente a la gente conectada, 06/12) ---------- */
   if (VIVO) {} else if (j.reel) j.npcs.forEach((n, idx) => { cosas.push({ k: P.yr(n.x + 0.5, n.y + 0.5) + (n.swim ? 1.2 : 0.002), f: () => { const zz = n.swim ? 0.12 : zT(n.x, n.y), [ux, uy] = pr(n.x + 0.5, n.y + 0.5, zz), fase = Math.floor(now / 1700 + idx * 0.7) % 3;
@@ -1892,19 +1925,19 @@ function dibujar3D(t, now) {
       else if (!yoP.chispa || now - yoP.chispa > 250) { emitir('spark', d.x + 0.7, d.y + 0.4, 1.4, 3, { vz: 1.2, life: 600, v: 1 }); yoP.chispa = now; }
       cj([3, 11, 7.5, 10, 1.5, 9, '#B71C1C']); cj([4.5, 11, 16.5, 7, 1.5, 3, '#B71C1C']); vos(px, py - 26 * u * sc); } });
   } else if (o && yoP.pose === 'sentado') {
-    const s3 = SEAT3[o.id] || [8, 9, 7];
+    const s0 = SEAT3[o.id] || [8, 9, 7], s3 = [...giraPt(o, s0[0], s0[1]), s0[2]];
     cosas.push({ k: kObj(o) + 0.01, f: () => { const [px, py] = pr(o.x + s3[0] / 16, o.y + s3[1] / 16, zObj(o) + s3[2] / 16), kq = Math.min(1, (now - t0) / 220), bl = Math.floor(now / 2600) % 4 === 0 && now % 2600 < 140;
-      if (o.id === 'sombrilla') actorS(yo.L, yo.acc, px, py + 3 * u, u, now, { suelo: true }); else rigS(yo.L, yo.acc, px, py - (1 - kq) * (1 - kq) * 6 * u, u, now, { blink: bl, head: Math.sin(now / 520) > 0.55 ? 1 : 0 });
+      if (o.id === 'sombrilla') actorS(yo.L, yo.acc, px, py + 3 * u, u, now, { suelo: true }); else rigS(yo.L, yo.acc, px, py - (1 - kq) * (1 - kq) * 6 * u, u, now, { blink: bl, back: o.gi === 2, flip: o.gi === 1, head: Math.sin(now / 520) > 0.55 ? 1 : 0 });
       vos(px, py - 26 * u * sc); } });
   } else if (o && yoP.pose === 'acostado') {
-    cosas.push({ k: kObj(o) + 0.01, f: () => { const z0 = zObj(o), cj = b => caja(P, o.x + b[0] / 16, o.y + b[1] / 16, z0 + b[2] / 16, b[3] / 16, b[4] / 16, b[5] / 16, b[6]), kq = Math.min(1, (now - t0) / 260), sub = (1 - kq) * (1 - kq) * 7 * u, resp = Math.sin(now / 700) * 0.5 + 0.5;
-      const cama = o.id === 'cama', [px, py] = pr(o.x + (cama ? 7 : 8) / 16, o.y + 8 / 16, z0 + (cama ? 6.5 : 7) / 16);
+    cosas.push({ k: kObj(o) + 0.01, f: () => { const z0 = zObj(o), cj = b0 => { const b = giraCaja(o, b0); caja(P, o.x + b[0] / 16, o.y + b[1] / 16, z0 + b[2] / 16, b[3] / 16, b[4] / 16, b[5] / 16, b[6]); }, kq = Math.min(1, (now - t0) / 260), sub = (1 - kq) * (1 - kq) * 7 * u, resp = Math.sin(now / 700) * 0.5 + 0.5;
+      const cama = o.id === 'cama', cz = giraPt(o, cama ? 7 : 8, 8), [px, py] = pr(o.x + cz[0] / 16, o.y + cz[1] / 16, z0 + (cama ? 6.5 : 7) / 16);
       if (cama) { cj([11, 4, 5, 18, 8, 2.5, yo.L.s]); cabS(yo.L, yo.acc, px, py + 2 * u - sub, u); cj([12, 2, 5, 19, 12, 2.6 + resp * 0.9, '#42A5F5']); cj([12, 2, 7.6 + resp * 0.9, 3, 12, 0.5, '#FFFFFF']); }
       else { cj([11, 6, 6.5, 8, 4, 2.2 + resp * 0.6, yo.L.s]); cj([19, 6, 6.5, 7, 4, 2, yo.L.pa]); cj([26, 6, 6.5, 2, 4, 3, '#37474F']); cabS(yo.L, yo.acc, px, py + 2 * u - sub, u); }
       if (now - (yoP.zz || 0) > 950) { emitir('z', o.x + 0.6, o.y + 0.4, z0 + 1.2, 1, { vz: 0.9, life: 1700, v: 0.1, sx: 0 }); yoP.zz = now; }
       vos(px, py - 14 * u * sc); } });
   } else if (o && yoP.pose === 'nada') { // en la pileta
-    const [, , w, d] = OBJ[o.id];
+    const [, , w, d] = OBJR(o);
     cosas.push({ k: kObj(o) + 0.01, f: () => { const [px, py] = pr(o.x + w / 2 + Math.sin(now / 900) * 0.5, o.y + d / 2, zObj(o) + 1.8 / 16); actorS(yo.L, yo.acc, px, py, u, now, { swim: true }); vos(px, py - 22 * u * sc); } });
   } else {
     if (yoP.baile != null && yoP.pose !== 'parado') { yoP.baile = null; if (NET.baile) NET.baile(-1); } // caminar corta el baile
@@ -1927,7 +1960,7 @@ function dibujar3D(t, now) {
 }
 
 function usar3(o) { // usar un objeto + su animación
-  usar(o); mision('usar'); const now = performance.now(), [, , w, d, acc] = OBJ[o.id], cx = o.x + w / 2, cy = o.y + d / 2, T = dentro ? null : terrDe(actual.j), z0 = T && enIsla(o.x, o.y) ? Math.max(0, tz(T, o.x, o.y)) : 0;
+  usar(o); mision('usar'); const now = performance.now(), [, , w, d, acc] = OBJR(o), cx = o.x + w / 2, cy = o.y + d / 2, T = dentro ? null : terrDe(actual.j), z0 = T && enIsla(o.x, o.y) ? Math.max(0, tz(T, o.x, o.y)) : 0;
   yoP.t0 = now; yoP.bebe = acc === 'terere';
   if (acc === 'nadar') { yoP.obj = o; emitir('splash', cx, cy, z0 + 0.2, 10, { vz: 2, life: 600, v: 1.4 }); }
   if (acc === 'mimar') { yoP.pose = 'agachado'; yoP.hasta = now + 1700; [0, 250, 500, 750].forEach(ms => setTimeout(() => emitir('heart', cx, cy, z0 + 0.7, 1, { vz: 1.1, life: 1100, v: 0.5 }), ms)); }
@@ -1951,11 +1984,11 @@ function tocar3D(sx, sy) {
   if (yoP._s && !yoP.obj && Math.abs(sx - yoP._s[0]) < 22 && sy < yoP._s[1] + 6 && sy > yoP._s[1] - 70) { yoP.emote = performance.now(); nota(660, 0.08); setTimeout(() => nota(880, 0.1), 90); return; } // tocarte = saltito
   let o = enPiso ? ocupada(deco, tx, ty) : null;
   if (!o) { // ¿tocó la parte alta de un objeto?
-    const cand = deco.filter(q => { const b = q._bb, lug = OBJ[q.id][5]; if (!b || lug.includes('s') || lug === 'p') return false; const m = (b[2] - b[0]) * 0.15, cy = (b[1] + b[3]) / 2; return sx > b[0] + m && sx < b[2] - m && sy > b[1] && sy < cy; });
-    cand.sort((a, b) => P.yr(b.x + OBJ[b.id][2] / 2, b.y + OBJ[b.id][3] / 2) - P.yr(a.x + OBJ[a.id][2] / 2, a.y + OBJ[a.id][3] / 2)); o = cand[0] || null;
+    const cand = deco.filter(q => { const b = q._bb, lug = OBJR(q)[5]; if (!b || lug.includes('s') || lug === 'p') return false; const m = (b[2] - b[0]) * 0.15, cy = (b[1] + b[3]) / 2; return sx > b[0] + m && sx < b[2] - m && sy > b[1] && sy < cy; });
+    cand.sort((a, b) => P.yr(b.x + OBJR(b)[2] / 2, b.y + OBJR(b)[3] / 2) - P.yr(a.x + OBJR(a)[2] / 2, a.y + OBJR(a)[3] / 2)); o = cand[0] || null;
   }
   if (o) {
-    const [, , w, h] = OBJ[o.id]; let dest = null;
+    const [, , w, h] = OBJR(o); let dest = null;
     const cands = o.id === 'casa' ? [[o.x + 2, o.y + h]] : [[o.x, o.y + h], [o.x + w, o.y + h - 1], [o.x - 1, o.y + h - 1], [o.x, o.y - 1]];
     for (const [a, b] of cands) if (a >= 0 && b >= P.y0 && a < G.cols && b < G.rows && !ocupada(deco, a, b)) { dest = [a, b]; break; }
     if (!dest) dest = [Math.min(G.cols - 1, o.x), Math.min(G.rows - 1, o.y + h)];
@@ -2344,16 +2377,16 @@ ISLAS.forEach(i => { if (i.tipo === 'reel') i.j = diaJ(i.is); });
 
 /* ---------- miniaturas 3D de cada isla para el mapa ---------- */
 let miniCupo = 0; const MW = 200, MH = 150;
-function zBase(T, o) { const [, , w, d] = OBJ[o.id]; let mx = -9, mn = 9; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) { const z = tz(T, o.x + a, o.y + b); mx = Math.max(mx, z); mn = Math.min(mn, z); } return mx < -8 ? [0, 0] : [mx, mn]; }
+function zBase(T, o) { const [, , w, d] = OBJR(o); let mx = -9, mn = 9; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) { const z = tz(T, o.x + a, o.y + b); mx = Math.max(mx, z); mn = Math.min(mn, z); } return mx < -8 ? [0, 0] : [mx, mn]; }
 function miniDe(j) {
   if (j._mini) return j._mini; if (miniCupo <= 0) return null; miniCupo--;
   const g0 = [AF.cols, AF.rows]; usarGrilla(j); const f = (AF.cols + AF.rows) / 32, AL = j.alto ? 330 : 0, k = document.createElement('canvas'); k.width = MW * 2 * f; k.height = MH * 2 * f + AL; k._f = f; const x = k.getContext('2d'); x.imageSmoothingEnabled = false; k._al = AL / 2;
   const G = AF, S = 15, cx = G.cols / 2, cy = G.rows / 2, q = 0.7071, T = terrDe(j), deco = j.afuera, cosas = [];
   const P = { G, S, sa: q, ca: q, y0: 0, dec: {}, pr: (a, b, z = 0) => [MW * f + ((a - cx) - (b - cy)) * q * S, MH * f + AL + ((a - cx) + (b - cy)) * q * S * 0.5 - z * S * 0.866], yr: (a, b) => ((a - cx) + (b - cy)) * q };
-  const kObj = o => P.yr(o.x + OBJ[o.id][2] / 2, o.y + OBJ[o.id][3] / 2), cubre = {};
-  for (const o of deco) { const [, , w, d, , lug] = OBJ[o.id]; if (o.id === 'camino') { P.dec[ti(o.x, o.y)] = 1; continue; } if (o.id === 'piso') { P.dec[ti(o.x, o.y)] = o; continue; } if (lug.includes('s') || w * d === 1) continue; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) cubre[ti(o.x + a, o.y + b)] = kObj(o) - 0.02; }
+  const kObj = o => P.yr(o.x + OBJR(o)[2] / 2, o.y + OBJR(o)[3] / 2), cubre = {};
+  for (const o of deco) { const [, , w, d, , lug] = OBJR(o); if (o.id === 'camino') { P.dec[ti(o.x, o.y)] = 1; continue; } if (o.id === 'piso') { P.dec[ti(o.x, o.y)] = o; continue; } if (lug.includes('s') || w * d === 1) continue; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) cubre[ti(o.x + a, o.y + b)] = kObj(o) - 0.02; }
   for (let yy = 0; yy < G.rows; yy++) for (let xx = 0; xx < G.cols; xx++) { const k0 = P.yr(xx + 0.5, yy + 0.5) - 0.02, kk = cubre[ti(xx, yy)]; cosas.push({ k: kk !== undefined ? Math.min(k0, kk) : k0, f: () => tileDraw(P, T, xx, yy, 0) }); }
-  for (const o of deco) { const [, , w, d, , lug] = OBJ[o.id]; if (lug.includes('s')) continue; cosas.push({ k: kObj(o), f: () => { const [z0, mn] = zBase(T, o); if (w * d > 1 && mn < z0 - 0.01) caja(P, o.x + 0.03, o.y + 0.03, mn, w - 0.06, d - 0.06, z0 - mn, '#9E9E9E'); dibujarObj3(P, o, 0, z0); } }); }
+  for (const o of deco) { const [, , w, d, , lug] = OBJR(o); if (lug.includes('s')) continue; cosas.push({ k: kObj(o), f: () => { const [z0, mn] = zBase(T, o); if (w * d > 1 && mn < z0 - 0.01) caja(P, o.x + 0.03, o.y + 0.03, mn, w - 0.06, d - 0.06, z0 - mn, '#9E9E9E'); dibujarObj3(P, o, 0, z0); } }); }
   K3 = x; cosas.sort((a, b) => a.k - b.k).forEach(q2 => q2.f()); K3 = c; AF.cols = g0[0]; AF.rows = g0[1];
   return j._mini = k;
 }
@@ -2630,7 +2663,7 @@ function noche3D(P, t, now, deco) {
     if (esDia) { for (let x = 2; x < G.cols; x += 4) for (let y = 2; y < G.rows; y += 4) piso(x, y, 5.2, CALIDA, 0.95 * on); piso(G.cols / 2, G.rows / 2, Math.max(G.cols, G.rows) * 0.8, CALIDA, 0.7 * on); // los días son escenarios: van iluminados enteros, como un set
       for (let k = 0; k < 3; k++) piso(G.cols / 2 + Math.sin(t / 50 + k * 2.1) * G.cols * 0.32, G.rows / 2 + Math.cos(t / 63 + k * 1.7) * G.rows * 0.32, 4.6, ACENTOS[k], 0.55 * on); } // reflectores de colores
   }
-  for (const o of deco) { const b = o._bb, L = LUZ[o.id] || (LUCES[o.id] && [rgba(LUCES[o.id], 1), 3, 0.75]); if (!L || !b || b[0] > 1e8) continue; const [, , w, d2] = OBJ[o.id]; piso(o.x + w / 2, o.y + d2 / 2 + 0.3, L[1] + Math.max(w, d2) * 0.5, L[0], L[2] * on * titila(t, o.x + o.y)); }
+  for (const o of deco) { const b = o._bb, L = LUZ[o.id] || (LUCES[o.id] && [rgba(LUCES[o.id], 1), 3, 0.75]); if (!L || !b || b[0] > 1e8) continue; const [, , w, d2] = OBJR(o); piso(o.x + w / 2, o.y + d2 / 2 + 0.3, L[1] + Math.max(w, d2) * 0.5, L[0], L[2] * on * titila(t, o.x + o.y)); }
   if (yoP && yoP._s) luz(yoP._s[0], yoP._s[1] - S * 0.2, S * 2.6, S * 1.7, CALIDA, 0.85 * on); // tu linterna
   lmFin();
   // lo que brilla por sí mismo: ventanas, lamparitas y pantallas
@@ -2970,7 +3003,7 @@ OBJ3.escalera = (t, s, o) => { const can = !piso && actual && actual.j && actual
   return can ? b.concat([[1.5, 14, 6, 5, 0.8, 4.5, '#FFC300'], [2.5, 14, 10.5, 3, 0.8, 2.5, '#90A4AE'], [3.4, 14.8, 7.5, 1.2, 0.3, 1.6, INK]]) : b; };
 const ESC = { id: 'escalera', x: 17, y: 1 };
 // deja un piso listo para usar: saca lo que taparía la escalera y la vuelve a poner en su lugar
-const arreglarPiso = (j, k) => { j[k] = (j[k] || []).filter(o => o.id !== 'escalera' && o.id !== 'ropero' && OBJ[o.id] && !(o.y >= 1 && o.y <= 2 && o.x + OBJ[o.id][2] > 16 && o.x < 20 && !OBJ[o.id][5].includes('s') && OBJ[o.id][5] !== 'p')).concat((j[k] || []).filter(o => o.id === 'ropero')); j[k].push({ ...ESC }); };
+const arreglarPiso = (j, k) => { j[k] = (j[k] || []).filter(o => o.id !== 'escalera' && o.id !== 'ropero' && OBJR(o) && !(o.y >= 1 && o.y <= 2 && o.x + OBJR(o)[2] > 16 && o.x < 20 && !OBJR(o)[5].includes('s') && OBJR(o)[5] !== 'p')).concat((j[k] || []).filter(o => o.id === 'ropero')); j[k].push({ ...ESC }); };
 JUG.forEach(j => { arreglarPiso(j, 'adentro'); arreglarPiso(j, 'arriba'); });
 function cambiarPiso(n) { $('fade').classList.add('on'); nota(n ? 660 : 440, 0.08); setTimeout(() => { piso = n; abrirIsla(); yoP.x = yoP.tx = 16; yoP.y = yoP.ty = 2; $('fade').classList.remove('on'); toast(n ? (esMia() ? 'Tu habitación 🛏️' : 'Habitación de ' + actual.j.h) : 'Planta baja', 1600); }, 250); }
 function candado() { yo.candado = !yo.candado; store.set('candado', yo.candado); if (VIVO) guardarMia(); botonera(); nota(yo.candado ? 300 : 620, 0.1); toast(yo.candado ? '🔒 Habitación cerrada: solo entrás vos' : '🔓 Habitación abierta: tus visitas pueden subir', 2400); }
@@ -3065,7 +3098,7 @@ function armarioMio(vista) {
 /* el mueble: un armario en la habitación abre "Mi pixelito" (en casa ajena, muestra la ropa del dueño) */
 OBJ.ropero = ['Armario', 0, 2, 1, 'ropero', 'c'];
 OBJ3.ropero = () => [[1, 3, 0, 30, 11, 26, '#F5F7FA'], [1, 3, 26, 30, 11, 1.2, CIAN], [2.5, 14, 2, 13, 0.5, 22, '#E3E9EF'], [16.5, 14, 2, 13, 0.5, 22, '#E3E9EF'], [14, 14.5, 11, 1, 0.5, 5, ROSA], [17, 14.5, 11, 1, 0.5, 5, ROSA], [4.5, 14.5, 15, 9, 0.3, 7, '#9BE7FF']];
-JUG.forEach(j => { if (!j.arriba.some(o => o.id === 'ropero')) { j.arriba = j.arriba.filter(o => !(o.y >= 1 && o.y <= 2 && o.x + OBJ[o.id][2] > 13 && o.x < 16 && !OBJ[o.id][5].includes('s') && OBJ[o.id][5] !== 'p')); j.arriba.push({ id: 'ropero', x: 14, y: 1 }); } });
+JUG.forEach(j => { if (!j.arriba.some(o => o.id === 'ropero')) { j.arriba = j.arriba.filter(o => !(o.y >= 1 && o.y <= 2 && o.x + OBJR(o)[2] > 13 && o.x < 16 && !OBJR(o)[5].includes('s') && OBJR(o)[5] !== 'p')); j.arriba.push({ id: 'ropero', x: 14, y: 1 }); } });
 
 /* ---------- libro de visitas: stickers (sin texto), quién pasó y regalitos ----------
    En el prototipo las visitas de los vecinos están simuladas; en el servidor son reales (rutas /libro y /regalo). */
@@ -3183,7 +3216,7 @@ if (PLAZA) { const [C, R] = PLAZA.j.g, id = (x, y) => y * C + x, m = new Array(C
   P1('banco', 28, 8); P1('banco', 31, 8); P1('banco', 29, 12); P1('holo', 31, 11); P1('kiosco', 26, 14); P1('parada', 33, 14);
   Object.assign(PLAZA.j, { plano: true, terr: { h: new Array(C * R).fill(0), m }, afuera: af,
     adentro: [{ id: 'maqDash', x: 2, y: 2 }, { id: 'maqSalto', x: 5, y: 2 }, { id: 'maqCarrera', x: 8, y: 2 }, { id: 'maqBuscar', x: 11, y: 2 }, { id: 'maqBaile', x: 14, y: 2 }, { id: 'maqMem', x: 17, y: 2 }, { id: 'maqDeco', x: 0, y: 5 }, { id: 'maqDeco', x: 0, y: 7 }, { id: 'maqDeco', x: 0, y: 9 }, { id: 'maqDeco', x: 19, y: 5 }, { id: 'maqDeco', x: 19, y: 7 }, { id: 'maqDeco', x: 19, y: 9 }, { id: 'sofa', x: 8, y: 9 }, { id: 'planta', x: 0, y: 12 }, { id: 'planta', x: 19, y: 12 }, { id: 'alfombra', x: 9, y: 5 }, { id: 'alfombra', x: 10, y: 5 }, { id: 'cuadro', x: 9, y: 0 }, { id: 'cuadro2', x: 11, y: 0 }] });
-  { const oc = new Map(); for (const o of af) { const [, , w, d2, , lug] = OBJ[o.id]; if (lug.includes('s')) continue; for (let a = 0; a < w; a++) for (let b2 = 0; b2 < d2; b2++) { const k = id(o.x + a, o.y + b2); if (oc.has(k)) console.warn('plaza: se pisan', o.id, oc.get(k), o.x, o.y); if (m[k] === 'w') console.warn('plaza: en el agua', o.id, o.x, o.y); oc.set(k, o.id); } } } }
+  { const oc = new Map(); for (const o of af) { const [, , w, d2, , lug] = OBJR(o); if (lug.includes('s')) continue; for (let a = 0; a < w; a++) for (let b2 = 0; b2 < d2; b2++) { const k = id(o.x + a, o.y + b2); if (oc.has(k)) console.warn('plaza: se pisan', o.id, oc.get(k), o.x, o.y); if (m[k] === 'w') console.warn('plaza: en el agua', o.id, o.x, o.y); oc.set(k, o.id); } } } }
 function irPlaza() { if (PLAZA && modo === 'mapa' && !tween) entrar(PLAZA); }
 function irArcade() { if (!PLAZA || modo !== 'mapa' || tween) return; $('hint').classList.add('off'); animar({ x: PLAZA.x, y: PLAZA.y - 20, z: 3.2 }, 650, () => { $('fade').classList.add('on'); actual = PLAZA; modo = 'isla'; dentro = false; abrirIsla(); entrarCasa(); setTimeout(() => $('fade').classList.remove('on'), 250); }); }
 function jugar(cual) { $('modal').hidden = true; if (window.juegos2 && window.juegos2.abrir(cual)) return; const b = document.querySelector(`#juegosCard [data-juego="${cual}"]`); if (!b || !b.onclick) return toast('Los juegos no cargaron en esta vista'); b.click(); }

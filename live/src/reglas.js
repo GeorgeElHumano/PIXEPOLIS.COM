@@ -67,18 +67,19 @@ export function nombreOk(raw) { // el mismo filtro de la app
 
 // Un lote que llega del teléfono: se revisa objeto por objeto. Por ahora solo se guardan adornos gratis;
 // los de pago entran cuando la tienda de adornos cobre en el servidor (igual que la ropa).
+const NOGIRA = ['casa', 'escalera', 'ropero', 'arcade', 'pcgamer']; // miran siempre al frente (igual que NOGIRA en la ciudad)
 export function decoOk(lista, G, dentro, nivel = 1, pagos = false) { // pagos: deja pasar adornos comprados (quien llama revisa que los tenga)
   if (!Array.isArray(lista) || lista.length > 160) return null;
   const out = [], piso = new Set(), suelo = new Set();
   for (const o of lista) {
-    const c = o && CAT[o.id]; if (!c) return null; const [precio, w, d, lug] = c;
+    const c = o && CAT[o.id]; if (!c) return null; const [precio, w0, d0, lug] = c, gi = [1, 2, 3].includes(o.gi) && !NOGIRA.includes(o.id) && !lug.includes('s') && lug !== 'p' ? o.gi : 0, [w, d] = gi & 1 ? [d0, w0] : [w0, d0]; // gi: hacia dónde mira (de costado se cambian ancho y fondo)
     if (NIVREQ[o.id] ? nivel < NIVREQ[o.id] : (precio !== 0 && o.id !== 'casa' && !(pagos && precio > 0))) return null; // lo de nivel se gana, no se compra
     if (!Number.isInteger(o.x) || !Number.isInteger(o.y)) return null; // la casa viene de regalo con el lote
     if (dentro ? !(lug.includes('c') || lug === 'p') : !lug.includes('a')) return null;
     if (o.x < 0 || o.y < 0 || o.x + w > G.cols || o.y + d > G.rows) return null;
     if (dentro && (lug === 'p' ? o.y !== 0 : o.y === 0)) return null;
     for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) { const k = (o.x + a) + ',' + (o.y + b), set = lug.includes('s') ? suelo : piso; if (set.has(k)) return null; set.add(k); }
-    const n = { id: o.id, x: o.x, y: o.y };
+    const n = { id: o.id, x: o.x, y: o.y }; if (gi) n.gi = gi;
     if (o.id === 'bandera' && typeof o.pais === 'string' && /^[A-Z]{2}$/.test(o.pais)) n.pais = o.pais;
     if (o.id === 'casa' && [0, 1, 2, 3, 4].includes(o.v)) { if (nivel < CASA_NIVEL[o.v]) return null; n.v = o.v; }
     out.push(n);
