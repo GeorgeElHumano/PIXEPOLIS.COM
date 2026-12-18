@@ -3048,10 +3048,10 @@ function NetWS(url) {
         else if (m.t === 'd') { const v = de(m.h); if (v) v.baile = m.d >= 0 ? m.d : null; }
         else if (m.t === 'b') { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) tiroVer(v.x, v.y, m.x, m.y, m.hit); }
         else if (m.t === 'in') nuevo(m.h, m.x, m.y, m.z, -1, m.m);
-        else if (m.t === 'u') { const v = de(m.h); if (v) { v.sent = null; if (m.x >= 0 && (v.z || 0) === zonaYo()) { const o = decoActual().find(q => q.x === m.x && q.y === m.y && OBJ[q.id][4] && !OBJ[q.id][5].includes('s')); if (o) { const k = OBJ[o.id][4]; if (k === 'luz' || k === 'volcan') estado[o.id + o.x + ',' + o.y] = k === 'luz' ? !st(o) : performance.now() / 33; if (['sentar', 'acostar'].includes(k)) v.sent = o; v.baile = null; v.x = v.tx; v.y = v.ty; actua(v, o, true); } } } }
+        else if (m.t === 'u') { const v = de(m.h); if (v) { v.sent = null; v.piso = null; if (m.x >= 0 && (v.z || 0) === zonaYo()) { const o = decoActual().find(q => q.x === m.x && q.y === m.y && OBJ[q.id][4] && !OBJ[q.id][5].includes('s')); if (o) { const k = OBJ[o.id][4]; if (k === 'luz' || k === 'volcan') estado[o.id + o.x + ',' + o.y] = k === 'luz' ? !st(o) : performance.now() / 33; if (['sentar', 'acostar'].includes(k)) v.sent = o; if (k === 'terere' || k === 'fogata') { v.piso = o; v.piso0 = performance.now(); } v.baile = null; v.x = v.tx; v.y = v.ty; actua(v, o, true); } } } }
         else if (m.t === 'p') { const v = de(m.h); if (v) v.q.m = m.m; } // cambió de mascota
         else if (m.t === 'out') this.otros = this.otros.filter(v => v.q.h !== m.h);
-        else if (m.t === 'm') { const v = de(m.h); if (v) { const z = m.z || 0; if (z !== v.z) { v.z = z; v.x = m.x; v.y = m.y; } if (v.sent && Math.hypot(m.x - v.sent.x, m.y - v.sent.y) > 2.6) v.sent = null; const a = v.act; if (a && a.p && actQ(a) < 1 && Math.hypot(m.x - a.p[0], m.y - a.p[1]) < 3.2) a.pend = [m.x, m.y]; else { if (a && Math.hypot(m.x - v.tx, m.y - v.ty) > 0.3) v.act = null; v.tx = m.x; v.ty = m.y; } } } // al cambiar de piso aparece directo en su lugar
+        else if (m.t === 'm') { const v = de(m.h); if (v) { const z = m.z || 0; if (z !== v.z) { v.z = z; v.x = m.x; v.y = m.y; } if (v.sent && Math.hypot(m.x - v.sent.x, m.y - v.sent.y) > 2.6) v.sent = null; if (v.piso && Math.hypot(m.x - v.tx, m.y - v.ty) > 0.3) v.piso = null; const a = v.act; if (a && a.p && actQ(a) < 1 && Math.hypot(m.x - a.p[0], m.y - a.p[1]) < 3.2) a.pend = [m.x, m.y]; else { if (a && Math.hypot(m.x - v.tx, m.y - v.ty) > 0.3) v.act = null; v.tx = m.x; v.ty = m.y; } } } // al cambiar de piso aparece directo en su lugar
         else if (m.t === 'e') { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) { gestoDe(v, m.e); } }
         else if (m.t === 'c') { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) decir(m.h, m.f, m.o); }
         else if (m.t === 'x') { if (m.h === yo.h) decirTxt(yo.h, m.s); else { const v = de(m.h); if (v && (v.z || 0) === zonaYo()) decirTxt(m.h, m.s); } } // texto libre: el mío vuelve del servidor tal como lo ven los demás
@@ -3083,8 +3083,9 @@ function extras3D(P, t, now, cosas, K) { // los otros pixelitos del lote
     if (yoP) dib(yo.h, yoP.x, yoP.y); NET.otros.forEach(v => (v.z || 0) === zn && dib(v.q.h, v.x, v.y)); }
   tiros3D(P, cosas, K, zn); mascotas3D(P, cosas, K, zn);
   NET.otros.filter(v => (v.z || 0) === zn && v.sent).forEach(v => otroEnObjeto(P, v, K, cosas, o => dentro ? 0 : Math.max(0, K.zT(o.x, o.y))));
-  NET.otros.filter(v => (v.z || 0) === zn && !v.sent).forEach((v, n) => cosas.push({ k: P.yr(v.x + 0.5, v.y + 0.5) + 0.002, f: () => { const z = dentro ? 0 : K.zT(v.x, v.y), ag = z < -0.4, [px, py] = P.pr(v.x + 0.5, v.y + 0.5, ag ? ZA : z), [qx] = P.pr(v.tx + 0.5, v.ty + 0.5); if (v.anda && Math.abs(qx - px) > 2) v.flip = qx < px;
-    K.actorS(v.q.L, v.q.acc, px, py, K.u, now + n * 410, { walk: v.anda, flip: v.flip, swim: ag, jump: v.salta, baile: v.anda ? null : v.baile, ges: v.ges, act: v.act });
+  NET.otros.filter(v => (v.z || 0) === zn && !v.sent).forEach((v, n) => cosas.push({ k: P.yr(v.x + 0.5, v.y + 0.5) + 0.002, f: () => { const z = dentro ? 0 : K.zT(v.x, v.y), ag = z < -0.4, [px, py] = P.pr(v.x + 0.5, v.y + 0.5, ag ? ZA : z), [qx] = P.pr(v.tx + 0.5, v.ty + 0.5); if (v.anda && Math.abs(qx - px) > 2) v.flip = qx < px; if (v.anda) { const [, qy] = P.pr(v.tx + 0.5, v.ty + 0.5), dx = qx - px, dy = qy - py; if (Math.hypot(dx, dy) > 5) { if (dy < -Math.abs(dx) * 0.45) v.back = true; else if (dy > -Math.abs(dx) * 0.2) v.back = false; } } if (enShow(v) || v.piso) v.back = false;
+    K.actorS(v.q.L, v.q.acc, px, py, K.u, now + n * 410, { walk: v.anda, back: v.back, flip: v.flip, swim: ag, jump: v.salta, baile: v.anda ? null : v.baile, ges: v.ges, act: v.act, suelo: !!v.piso && !v.anda, bebe: !!v.piso && !v.anda && v.piso.id === 'terere' && (now - v.piso0) % 3000 > 2200 });
+    if (v.piso && !v.anda && v.piso.id === 'fogata') sentFx('fogata', px, py - 3 * K.u * K.sc, K.sc, now); // B2: los demás también ven el malvavisco y el vaso
     strokeTxt(v.q.h, px, enShow(v) ? py + 6 * K.u * K.sc : py - (ag ? 22 : 34) * K.u * K.sc, Math.max(6, 3.4 * K.sc), '#FFFFFF', 2.5); } }));
 }
 $('emos').innerHTML = GESTOS.map(([e, n]) => `<button data-e="${e}" aria-label="Gesto: ${n}"><span>${e}</span><small>${n}</small></button>`).join('');
@@ -3229,7 +3230,7 @@ const ACT = {
     g: (D, q, t, p) => { if (q < 0.58) return; const { R, u } = D, [x, y] = enMano(p); R((x - 2.2) * u, (y - 4) * u, 4.4 * u, 7 * u, INK); R((x - 1.6) * u, (y - 3.4) * u, 3.2 * u, 5.8 * u, '#E1F5FE'); R((x - 1.6) * u, (y - 3.4 + tra(q, 0.6, 0.92) * 5) * u, 3.2 * u, (5.8 - tra(q, 0.6, 0.92) * 5) * u, '#FFFFFF'); if (q > 0.7) R(-3 * u, -21.6 * u, 6 * u, 1.3 * u, '#FFFFFF'); }, s: [[500, 150, 0.5], [800, 130, 0.5], [2400, 500, 0.06], [2600, 520, 0.06], [2800, 540, 0.06]] },
   pato: { d: 2400, c: 'risa', p: (q, t) => ({ aL: 0.6, aR: 1.5 - pul((q * 3) % 1, 0, 0.5) * 0.8, dx: 3 + pul((q * 3) % 1, 0, 0.5) * 2, rot: 0.1, by: pul((q * 3) % 1, 0, 0.5) * 2 }), m: (bs, q) => { const s = (q * 3) % 1; return [bs[0], ...apla(bs.slice(1), 1 - pul(s, 0, 0.4) * 0.38 + pul(s, 0.4, 0.8) * 0.22, 16, 16)]; },
     f: (D, q, t) => { const { T, u } = D, s = (q * 3) % 1; if (s > 0.35) T('¡CUAC!', (8 + s * 6) * u, (-24 - s * 8) * u, (3 + s * 1.4) * u, '#FFE14D', 0.14); for (let k = 0; k < 8; k++) { const f = (t / 1200 + k / 8) % 1; K3.globalAlpha = 1 - f; K3.strokeStyle = '#FFFFFF'; K3.lineWidth = 0.7 * u; K3.beginPath(); K3.arc((-14 + k * 4 + bS(f * 6 + k) * 2) * u, (-4 - f * 22) * u, (1 + (k % 3)) * u, 0, 7); K3.stroke(); } K3.globalAlpha = 1; }, s: [[260, 420, 0.1], [330, 330, 0.12], [1060, 420, 0.1], [1130, 330, 0.12], [1860, 460, 0.1], [1930, 360, 0.16]] },
-  dino: { d: 3000, c: 'susto', sac: 0.25, p: (q, t) => q < 0.22 ? pToca(t, { cara: 'feliz' }) : { aL: 2.6 + bS(t / 35) * 0.3, aR: 2.6 - bS(t / 35) * 0.3, dx: -4 * tra(q, 0.22, 0.35) + bS(t / 25) * 0.7, jy: pul(q, 0.22, 0.4) * 9, rot: -0.1 }, m: (bs, q, t) => { const r = pul(q, 0.2, 0.9); return mv(apla(bs, 1 + r * 0.22, 14, 15), r * 1.5 * bS(t / 25) * 0.4, 0, r * 2, b => b[2] > 5); },
+  dino: { d: 3000, c: 'susto', sac: 0.25, mira: [30, 15], p: (q, t) => q < 0.22 ? pToca(t, { cara: 'feliz' }) : { aL: 2.6 + bS(t / 35) * 0.3, aR: 2.6 - bS(t / 35) * 0.3, dx: -4 * tra(q, 0.22, 0.35) + bS(t / 25) * 0.7, jy: pul(q, 0.22, 0.4) * 9, rot: -0.1 }, m: (bs, q, t) => { const r = pul(q, 0.2, 0.9); return mv(apla(bs, 1 + r * 0.22, 14, 15), r * 1.5 * bS(t / 25) * 0.4, 0, r * 2, b => b[2] > 5); },
     f: (D, q, t) => { const { R, T, u } = D, r = pul(q, 0.26, 0.86); if (r > 0) { for (let k = 0; k < 22; k++) { const f = (t / 380 + k / 22) % 1; K3.globalAlpha = (1 - f) * Math.min(1, r * 3); const z = (1.6 + f * 4.4) * u; R((9 + f * 19) * u, (-17 + bS(k * 2.4) * f * 6) * u - z / 2, z, z, f < 0.3 ? '#FFFFFF' : f < 0.55 ? '#FFE14D' : k % 2 ? '#FF9F1C' : '#FF3D00'); } K3.globalAlpha = 1; T('¡RAAAWR!', bS(t / 22) * u * 0.6, -34 * u, 4.6 * u * Math.min(1, r * 2) + 0.1, '#7CFF6B', -0.08); } }, s: [[650, 95, 0.5], [800, 80, 0.6], [1100, 70, 0.7], [1500, 85, 0.5]] },
   volcan: { d: 3600, c: 'susto', sac: 0.12, p: (q, t) => q < 0.14 ? pToca(t, { cara: 'feliz' }) : { aL: 2.9, aR: 2.9, by: 2 + bS(t / 40), dx: -5 * tra(q, 0.14, 0.3) + bS(t / 28) * 0.8 }, m: (bs, q, t) => mv(bs.slice(0, 7), q < 0.8 ? bS(t / 22) * 0.6 : 0, 0, 0),
     f: ({ R, T, u }, q, t) => { const e = q > 0.12 && q < 0.85; for (let k = 0; k < 8; k++) { const f = (t / 1500 + k / 8) % 1, z = (3 + f * 8) * u; K3.globalAlpha = 0.7 * (1 - f) * (q < 0.95 ? 1 : 0); R((bS(k * 1.9 + f * 2) * 6) * u - z / 2, (-15 - f * 34) * u, z, z, k % 2 ? '#78909C' : '#546E7A'); } K3.globalAlpha = 1; if (e) for (let k = 0; k < 30; k++) { const f = (t / 900 + k / 30) % 1, v = ((k * 37) % 21 - 10) / 10; R((v * 24 * f - 1) * u, (-14 - bS(f * bPI * 0.9) * (22 + (k % 5) * 4) + f * f * 14) * u, (k % 3 ? 2 : 3) * u, (k % 3 ? 2 : 3) * u, f < 0.3 ? '#FFE14D' : k % 2 ? '#FF9F1C' : '#FF3D00'); } if (q > 0.12 && q < 0.5) T('¡BUUUM!', 0, -46 * u, 5 * u * gRebote((q - 0.12) / 0.38), '#FF9F1C', bS(t / 30) * 0.05); },
@@ -3288,9 +3289,10 @@ let _melo = 0;
 function actSuena(A, lejos) { const l = lejos ? 0.5 : 1; if (A.s === 'piano') { let ms = 0; for (const [f, d] of MELO[_melo++ % MELO.length]) { setTimeout(() => nota(f, 0.22 * l), ms); ms += d * 270; } } else (A.s || []).forEach(([ms, f, d]) => setTimeout(() => nota(f, (d || 0.12) * l), ms)); }
 // arranca la animación: quien = yoP o el de otro jugador
 // A1 (auditoría 17/12): al usar algo, el pixelito se acomoda al costado del objeto (del lado en que ya estaba) y actúa mirando hacia él; antes actuaba donde estuviera y lo tapaba o le daba la espalda
+const actMira = o => { const m = actDe(o).mira, P = GEO3; if (!m || !P) return 0; const [, , w, d] = OBJR(o), g = giraPt(o, m[0], m[1]); return ((g[0] / 16 - w / 2) * P.ca - (g[1] / 16 - d / 2) * P.sa) < 0 ? -1 : 1; }; // B3: hacia qué lado de la pantalla mira el objeto (el dino, con su giro y el de la cámara)
 function actLugar(quien, o) { const P = GEO3; if (!P || OBJ[o.id][5] === 'p') return null; const [, , w, d] = OBJR(o), cx = o.x + w / 2, cy = o.y + d / 2, G = grilla(), deco = decoActual(), R = Math.abs(P.ca) * w / 2 + Math.abs(P.sa) * d / 2 + 0.62, T = dentro ? null : terrDe(actual.j);
   const l0 = ((quien.x + 0.5 - cx) * P.ca - (quien.y + 0.5 - cy) * P.sa) > 0 ? -1 : 1; // l = 1: el objeto le queda a la derecha en pantalla
-  for (const l of [l0, -l0]) { const x = cx - l * P.ca * R + P.sa * 0.22 - 0.5, y = cy + l * P.sa * R + P.ca * 0.22 - 0.5, tx = Math.round(x), ty = Math.round(y);
+  const mi = actMira(o); for (const l of mi ? [-mi, mi] : [l0, -l0]) { const x = cx - l * P.ca * R + P.sa * 0.22 - 0.5, y = cy + l * P.sa * R + P.ca * 0.22 - 0.5, tx = Math.round(x), ty = Math.round(y);
     if (tx < 0 || ty < (dentro ? 1 : 0) || tx >= G.cols || ty >= G.rows || ocupada(deco, tx, ty) || (T && tz(T, tx, ty) < -0.4)) continue; return { x, y, l }; }
   return null; }
 function actPaso(now) { const uno = (q, mio) => { const a = q.act; if (!a || !a.p) return; const k = Math.min(1, (now - a.t0) / 240), e = k * (2 - k); if (!a.ya) { q.x = a.de[0] + (a.p[0] - a.de[0]) * e; q.y = a.de[1] + (a.p[1] - a.de[1]) * e; q.tx = q.x; q.ty = q.y; if (k >= 1) a.ya = true; }
@@ -3301,7 +3303,7 @@ function actua(quien, o, lejos) {
 }
 const actQ = a => a ? (performance.now() - a.t0) / a.A.d : 1;
 function objCajas(o, raw) { const a = ACTV.get(o); if (!a) return raw; const q = actQ(a); if (q >= 1) { ACTV.delete(o); return raw; } return a.A.m ? a.A.m(raw, q, performance.now() - a.t0) : raw; } // las cajas del objeto en este momento de su animación
-function objFx(P, o, z0, sc) { const a = ACTV.get(o); if (!a || !a.A.f) return; const q = actQ(a); if (q >= 1) return; const [, , w, d, , lug] = OBJR(o), [x, y] = P.pr(o.x + w / 2, lug === 'p' ? 1 : o.y + d / 2, z0); K3.save(); K3.imageSmoothingEnabled = false; K3.translate(x, y); K3.scale(sc, sc); a.A.f({ ...gLib(0), u: 2, l: 1 }, q, performance.now() - a.t0, o); K3.restore(); K3.globalAlpha = 1; }
+function objFx(P, o, z0, sc) { const a = ACTV.get(o); if (!a || !a.A.f) return; const q = actQ(a); if (q >= 1) return; const [, , w, d, , lug] = OBJR(o), [x, y] = P.pr(o.x + w / 2, lug === 'p' ? 1 : o.y + d / 2, z0); K3.save(); K3.imageSmoothingEnabled = false; K3.translate(x, y); K3.scale(sc, sc); a.A.f(gEspejo({ ...gLib(0), u: 2, l: 1 }, actMira(o) || 1), q, performance.now() - a.t0, o); K3.restore(); K3.globalAlpha = 1; }
 const gEspejo = (D, l) => l > 0 ? D : { ...D, l, R: (x, y, w, h, c) => D.R(-x - w, y, w, h, c), B: (b, x, ...r) => D.B(b, -x, ...r), T: (s, x, y, z, c, r = 0) => D.T(s, -x, y, z, c, -r) };
 function actorAccion(L, acc, px, py, u, a) { const q = actQ(a); if (q >= 1) return false; const t = performance.now() - a.t0, p = a.A.p(q, t), D = gEspejo({ ...gLib(0, L), u, l: 1 }, a.l), jy = p.jy || 0;
   K3.save(); K3.imageSmoothingEnabled = false; K3.translate(Math.round(px), Math.round(py));
@@ -3837,7 +3839,7 @@ const PETTR = { // trajes de cada mascota: [nombre, cuerpo [estilo, color, color
 };
 const PETGR = 8, PETCOLGR = 3, PETCOLP = 60, petTrP = i => i < 8 ? 0 : i < 14 ? 100 : i < 20 ? 150 : 250; // gratis: 8 trajes y 3 colores por mascota (mismos precios que live/src/reglas.js)
 const enCirc = (R, fn) => { for (let y = 4; y < 23; y++) for (let z = 2; z < 22; z++) { const d = Math.hypot(z - 11.5, y - 13.5); if (d > 8) continue; const q = fn(z, y, d); if (q) R(z, y, 1, 1, q); } };
-const cara0 = (z, y) => ((z - 11.5) / 7.6) ** 2 + ((y - 12.6) / 4.9) ** 2 < 1;
+const cara0 = (z, y) => !PETBK && ((z - 11.5) / 7.6) ** 2 + ((y - 12.6) / 4.9) ** 2 < 1;
 function petCuerpo(R, [e, a, b]) { // la ropa: de la panza para abajo, o un mameluco entero que deja la cara libre
   if (e.startsWith('mam-')) { const k = e.slice(4); return enCirc(R, (z, y) => cara0(z, y) ? 0 : k === 'rayas' ? (Math.floor(y / 2) % 2 ? a : b) : k === 'panza' ? (((z - 11.5) / 5.5) ** 2 + ((y - 21) / 3.6) ** 2 < 1 ? b : a) : k === 'rombos' ? ((z + y) % 4 === 0 || (z - y + 40) % 4 === 0 ? b : a) : y > 20 && (z === 11 || z === 12) ? b : a); }
   if (e === 'pancho') { enCirc(R, (z, y) => cara0(z, y) ? 0 : z < 6 || z > 17 ? a : b); for (let k = 0; k < 7; k++) R(8 + k, 18 + (k % 2), 1.2, 1.2, '#FFD23F'); return R(8, 5, 7, 1, '#FFD23F'); }
@@ -3879,28 +3881,32 @@ const PETPZ = { // partes de los trajes: [lugar, dibujo(R, cuadro, color, color 
   mariachi: ['cabeza', (R, f, a, b) => { R(7, -5, 10, 9, INK); R(8, -4, 8, 8, '#37323F'); R(8, 1, 8, 1.6, b); R(-3, 3.4, 29, 3.4, INK); R(-2, 3.8, 27, 1.8, '#37323F'); for (let x = -1; x < 25; x += 3) R(x, 5, 1.4, 1, b); }], tiara: ['cabeza', (R, f, a, b) => { R(5, 4, 14, 2, a); R(10, 0, 4, 5, a); R(7, 2, 2.4, 3, a); R(14.8, 2, 2.4, 3, a); R(11, 1.4, 2, 2, b); }], hojas: ['cabeza', (R, f, a, b) => { for (const [x, y, h, q] of [[6, -1, 6, b], [15, -1, 6, b], [8.4, -4, 9, a], [12.8, -4, 9, a], [10.6, -7, 12, b]]) { R(x - 0.5, y - 0.5, 3.4, h, INK); R(x, y, 2.4, h, q); } }],
 };
 const PETX = 6, PETY = 8, PETW = 36, PETH = 34, PETC = new Map(); // margen y tamaño del lienzo de una mascota, en píxeles de la grilla
-function petSprite(m, f, parpadea) { // f: 0 y 1 = dos cuadros de movimiento
-  const g = m.g || {}, tr = Number.isInteger(m.tr) && PETTR[m.t] && PETTR[m.t][m.tr], key = [m.t, m.c, tr ? m.tr : '', g.cabeza, g.cara, g.cuello, g.espalda, f, parpadea ? 1 : 0].join('|'); if (PETC.has(key)) return PETC.get(key);
+let PETBK = false; // B1 (auditoría 17/12): vista de espaldas, sin cara y con la cola y lo de la espalda por delante
+function petSprite(m, f, parpadea, bk) { PETBK = !!bk; // f: 0 y 1 = dos cuadros de movimiento
+  const g = m.g || {}, tr = Number.isInteger(m.tr) && PETTR[m.t] && PETTR[m.t][m.tr], key = [m.t, m.c, tr ? m.tr : '', g.cabeza, g.cara, g.cuello, g.espalda, f, parpadea ? 1 : 0, bk ? 'b' : ''].join('|'); if (PETC.has(key)) return PETC.get(key);
   if (PETC.size > 400) PETC.clear();
   const K = 4, k = document.createElement('canvas'); k.width = PETW * K; k.height = PETH * K; const x = k.getContext('2d');
   const R = (a, b, w, h, col) => { x.fillStyle = col; const X0 = Math.round((a + PETX) * K), Y0 = Math.round((b + PETY) * K); x.fillRect(X0, Y0, Math.round((a + PETX + w) * K) - X0, Math.round((b + PETY + h) * K) - Y0); };
   const [P, O, C] = (PETS[m.t] || PETS.gato)[3][m.c] || PETS.gato[3][0], it = l => { if (g[l] && PETITD[g[l]]) return PETITD[g[l]](R, f); if (tr) for (const [id, a, b] of tr[2]) if (PETPZ[id][0] === l) PETPZ[id][1](R, f, a, b); }, s = f % 2; // un accesorio suelto reemplaza la parte del traje que va en el mismo lugar
-  it('espalda');
+  const cola = () => {
   // cola (y alas del loro)
   if (m.t === 'gato') { R(19, 12 - s, 4, 3, INK); R(21, 8 - s, 3, 6, INK); R(19, 13 - s, 3, 1, O); R(22, 9 - s, 1, 4, O); }
   if (m.t === 'perro') { R(19, 11 - s * 2, 4, 3, INK); R(21, 9 - s * 2, 2, 4, INK); R(20, 12 - s * 2, 2, 1, P); }
   if (m.t === 'loro') { R(8, 20, 7, 6, INK); R(9, 20, 2, 5, O); R(12, 20, 2, 5, P); for (const q of [0, 1]) { const X = q ? 18 : 0, dy = s ? -4 : 0; R(X, 10 + dy, 5, 9, INK); R(X + 1, 11 + dy, 3, 4, O); R(X + 1, 15 + dy, 3, 3, C); } }
+  };
+  if (!bk) { it('espalda'); cola(); }
   // orejas o copete (atrás de la cabeza)
   if (m.t === 'gato') for (const q of [0, 1]) for (let j = 0; j < 7; j++) { const w = j + 1, X = q ? 19 - j : 4; R(X, j, w, 1, INK); if (j > 1) R(X + 1, j, Math.max(0.5, w - 2), 1, j > 3 ? '#FF9DB5' : P); }
   if (m.t === 'loro') { R(9, 1, 6, 5, INK); R(10, 2, 2, 4, C); R(12, 1.8, 2, 4, P); }
   // patas
   R(6, 21, 4, 2, INK); R(14, 21, 4, 2, INK); const pc = m.t === 'loro' ? '#FF9F1C' : C; R(7, 21 - (s ? 0.5 : 0), 2, 1.3, pc); R(15, 21 - (s ? 0 : 0.5), 2, 1.3, pc);
   // cuerpo redondo
-  for (let y = 4; y < 23; y++) for (let z = 2; z < 22; z++) { const d = Math.hypot(z - 11.5, y - 13.5); if (d > 9) continue; const pan = (z - 11.5) ** 2 / 30 + (y - 20.5) ** 2 / 14 < 1; R(z, y, 1, 1, d > 8 ? INK : pan ? C : d > 6.3 && z > 13 && y > 13 ? O : P); }
+  for (let y = 4; y < 23; y++) for (let z = 2; z < 22; z++) { const d = Math.hypot(z - 11.5, y - 13.5); if (d > 9) continue; const pan = !bk && (z - 11.5) ** 2 / 30 + (y - 20.5) ** 2 / 14 < 1; R(z, y, 1, 1, d > 8 ? INK : pan ? C : d > 6.3 && z > 13 && y > 13 ? O : P); }
   if (m.t === 'gato') { for (const z of [8, 11, 14]) R(z, 5.5, 1.3, 2.4, O); for (const y of [14, 16]) { R(3.5, y, 2.5, 0.8, O); R(17.8, y, 2.5, 0.8, O); } }
-  if (m.t === 'perro') { if (m.c === 2) { R(14, 8, 5, 6, O); R(6, 17, 3, 2, O); } for (const q of [0, 1]) { const X = q ? 18 : 1; R(X, 6, 5, 10, INK); R(X + 1, 7, 3, 8, O); } R(8, 14, 8, 4, C); }
-  if (m.t === 'loro') { R(5, 9.5, 6, 5, '#FFFFFF'); R(13, 9.5, 6, 5, '#FFFFFF'); }
+  if (m.t === 'perro') { if (m.c === 2) { R(14, 8, 5, 6, O); R(6, 17, 3, 2, O); } for (const q of [0, 1]) { const X = q ? 18 : 1; R(X, 6, 5, 10, INK); R(X + 1, 7, 3, 8, O); } if (!bk) R(8, 14, 8, 4, C); }
+  if (m.t === 'loro' && !bk) { R(5, 9.5, 6, 5, '#FFFFFF'); R(13, 9.5, 6, 5, '#FFFFFF'); }
   if (tr) petCuerpo(R, tr[1]);
+  if (bk) { it('cuello'); it('espalda'); cola(); it('cabeza'); PETBK = false; PETC.set(key, k); return k; }
   // ojos
   const oy = m.t === 'loro' ? 10.5 : 10.5, oc = m.t !== 'loro' && (m.t === 'gato' ? m.c === 2 : m.c === 4);
   for (const z of [6.5, 14.5]) { if (parpadea) R(z, oy + 1.5, 3, 0.9, oc ? '#FFE14D' : INK); else { R(z, oy - 0.5, 3, 3.6, oc ? '#FFE14D' : INK); if (oc) R(z + 1, oy, 1.2, 2.8, INK); R(z + 0.3, oy - 0.2, 1.3, 1.3, '#FFFFFF'); R(z + 1.9, oy + 1.9, 0.7, 0.7, '#FFFFFF'); } }
@@ -3913,7 +3919,7 @@ function petSprite(m, f, parpadea) { // f: 0 y 1 = dos cuadros de movimiento
 }
 function petDibuja(X, m, px, py, u, now, o = {}) { // (px, py) = donde pisa; u = tamaño de cada píxel
   const vuela = m.t === 'loro' && (o.anda || o.vuela), f = Math.floor(now / (vuela ? 90 : o.anda ? 120 : 480)) % 2, ojo = now % 3100 < 130, salto = o.salta && now - o.salta < 600 ? Math.sin((now - o.salta) / 600 * Math.PI) * 10 * u : 0;
-  const alto = salto + (vuela ? (9 + Math.sin(now / 160) * 1.5) * u : o.anda ? Math.abs(Math.sin(now / 120)) * 3 * u : 0), S = petSprite(m, f, ojo);
+  const alto = salto + (vuela ? (9 + Math.sin(now / 160) * 1.5) * u : o.anda ? Math.abs(Math.sin(now / 120)) * 3 * u : 0), S = petSprite(m, f, ojo, o.back);
   X.save(); X.imageSmoothingEnabled = false;
   if (!o.agua && !o.sinSombra) { X.fillStyle = 'rgba(0,0,0,.2)'; X.beginPath(); X.ellipse(px, py, 7 * u * (1 - alto / (60 * u)), 2 * u * (1 - alto / (60 * u)), 0, 0, 7); X.fill(); }
   if (o.agua) { X.beginPath(); X.rect(px - 20 * u, py - 40 * u, 40 * u, 40 * u); X.clip(); }
@@ -3936,12 +3942,12 @@ function petSigue(h, x, y, now, P, k1 = 1.15, lf = 0) { // la mascota va al lado
 function mascotas3D(P, cosas, K, zn) {
   const ah = performance.now(), sala = (actual.j ? actual.j.h : '') + '|' + zn; if (sala !== petSala) { petSala = sala; PETPOS.clear(); }
   PETGENTE = NET.otros.filter(v => (v.z || 0) === zn).map(v => [v.x, v.y, v.q.h]); if (yoP) PETGENTE.push([yoP.x, yoP.y, yo.h]);
-  const una = (q, x, y, sh, a) => { if (!q.m || !PETS[q.m.t] || q.m.off) return; const usa = a && a.p && actQ(a) < 1, p = petSigue(q.h, x, y, ah, P, sh && !usa ? 2.3 : 1.15, usa ? -a.l : 0); cosas.push({ k: P.yr(p.x + 0.5, p.y + 0.5) + 0.45, f: () => { // +0.45: que la casilla de adelante no le tape las patas
+  const una = (q, x, y, sh, a, bk) => { if (!q.m || !PETS[q.m.t] || q.m.off) return; const usa = a && a.p && actQ(a) < 1, p = petSigue(q.h, x, y, ah, P, sh && !usa ? 2.3 : 1.15, usa ? -a.l : 0); cosas.push({ k: P.yr(p.x + 0.5, p.y + 0.5) + 0.45, f: () => { // +0.45: que la casilla de adelante no le tape las patas
     const z = dentro ? 0 : K.zT(p.x, p.y), ag = z < -0.4 && q.m.t !== 'loro', [px, py] = P.pr(p.x + 0.5, p.y + 0.5, ag || z < -0.4 ? ZA : z), [ox] = P.pr(x + 0.5, y + 0.5); if (Math.abs(ox - px) > 3) p.flip = ox < px;
-    petDibuja(K3, q.m, px, py, K.u * K.sc * 0.78, ah, { anda: p.anda, flip: p.flip, agua: ag, vuela: z < -0.4, salta: petToque[q.h] }); p._s = [px, py];
-    if (q.m.n && !(foto && !foto.nom)) strokeTxt(q.m.n, px, py - 27 * K.u * K.sc * 0.78, Math.max(6, 3 * K.sc), '#FFE14D', 2.5);
+    petDibuja(K3, q.m, px, py, K.u * K.sc * 0.78, ah, { back: bk && !usa, anda: p.anda, flip: p.flip, agua: ag, vuela: z < -0.4, salta: petToque[q.h] }); p._s = [px, py];
+    if (q.m.n && !(foto && !foto.nom) && (q === yo || (petToque[q.h] && ah - petToque[q.h] < 3000))) strokeTxt(q.m.n, px, py - 27 * K.u * K.sc * 0.78, Math.max(6, 3 * K.sc), '#FFE14D', 2.5);
     if (!foto && q === yo && !p.anda && ah % 9000 < 2600) { const pide = petPide(); if (pide) { c.font = `${Math.round(15 * K.sc)}px sans-serif`; c.textAlign = 'center'; c.fillText({ com: '🍖', jug: '⚽', pas: '🐾' }[pide], px, py - 36 * K.u * K.sc * 0.78); } } } }); };
-  if (yoP) una(yo, yoP.x, yoP.y, enShow(yoP), yoP.act); NET.otros.forEach(v => (v.z || 0) === zn && una(v.q, v.x, v.y, enShow(v), v.act));
+  if (yoP) una(yo, yoP.x, yoP.y, enShow(yoP), yoP.act, yoP.back && !yoP.obj); NET.otros.forEach(v => (v.z || 0) === zn && una(v.q, v.x, v.y, enShow(v), v.act, v.back && !v.sent));
 }
 function tocarMascota(sx, sy) { // tocarla: salta, habla y tira corazones
   for (const [h, p] of PETPOS) { if (!p._s || !GEO3) continue; const r = Math.max(16, GEO3.S * 0.55); if (Math.abs(sx - p._s[0]) > r || sy > p._s[1] + 6 || sy < p._s[1] - r * 2) continue;
