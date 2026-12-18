@@ -1749,6 +1749,10 @@ const terrDe = j => j.terr || (j.terr = (j === yo && store.get('terr', null)) ||
 const tz = (T, x, y) => !T ? 0 : T.m[ti(x, y)] === 'w' ? -0.45 : T.h[ti(x, y)] * 0.5;
 const AGUA = 'rgba(41,182,246,.72)', ZA = -0.12;
 const MAT = { g: ['#6CC24A', '#76C957', '#8D5524'], s: ['#F2DDA0', '#EBD392', '#D9BE7C'], w: ['#C9B37A', '#C2AB70', '#B89F66'], p: ['#FFE14D', '#FFD23F', '#C9A227'], q: ['#FF5C93', '#FF7AA8', '#C02A5E'], r: ['#35E0FF', '#8FF0FF', '#1B9BB5'] };
+// Cuándo se pinta cada casilla del suelo (arreglo del 17/12, video de George): antes iba con la clave de su centro, así que si estabas parado en la mitad de atrás
+// la casilla se pintaba después que vos y te tapaba los pies. Ahora va con la de su esquina de atrás, salvo que sea un escalón más alto que las de atrás (ese sí tiene que tapar).
+function kSuelo(P, T, x, y) { const z = tz(T, x, y), alta = [[-1, 0], [0, -1], [-1, -1]].some(([a, b]) => { const sx = P.sa < -0.02 ? -a : a; return enIsla(x + sx, y + b) && tz(T, x + sx, y + b) < z - 0.1; });
+  return alta ? P.yr(x + 0.5, y + 0.5) - 0.02 : Math.min(P.yr(x, y), P.yr(x + 1, y), P.yr(x, y + 1), P.yr(x + 1, y + 1)) - 0.02; }
 function tileDraw(P, T, x, y, t) {
   const pr = P.pr, k = ti(x, y), mat = T.m[k], z = tz(T, x, y), urb = tema === 'ciudad', M = (urb ? MATC : MAT)[mat], zN = (a, b) => enIsla(a, b) ? tz(T, a, b) : urb ? -0.25 : -1.1;
   const cara = (A, B, zl, f) => { quad(A(zl), B(zl), B(z), A(z), tono(M[2], f)); if (mat === 'g' && !urb && z - zl > 0.2) quad(A(z - 0.13), B(z - 0.13), B(z), A(z), tono('#4E9A34', f + 0.2)); };
@@ -1970,7 +1974,7 @@ function dibujar3D(t, now) {
     const cubre = {}; P.dec = {};
     for (const o of deco) { const [, , w, d, , lug] = OBJR(o); if (o.id === 'camino') { P.dec[ti(o.x, o.y)] = 1; continue; } if (o.id === 'piso') { P.dec[ti(o.x, o.y)] = o; continue; } if (lug.includes('s') || w * d === 1) continue; const ko = kObj(o) - 0.02; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) cubre[ti(o.x + a, o.y + b)] = ko; }
     const cacheado = j.plano && !editando && sueloPlano(P, T, j);
-    if (!cacheado) for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++) { const k0 = P.yr(x + 0.5, y + 0.5) - 0.02, kk = cubre[ti(x, y)]; const [vx, vy] = pr(x + 0.5, y + 0.5); if (vx < -2 * S || vx > W + 2 * S || vy < -S || vy > H + 4 * S) continue; if (j.plano) tileDraw(P, T, x, y, t); else cosas.push({ k: kk !== undefined ? Math.min(k0, kk) : k0, f: () => tileDraw(P, T, x, y, t) }); }
+    if (!cacheado) for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++) { const k0 = kSuelo(P, T, x, y), kk = cubre[ti(x, y)]; const [vx, vy] = pr(x + 0.5, y + 0.5); if (vx < -2 * S || vx > W + 2 * S || vy < -S || vy > H + 4 * S) continue; if (j.plano) tileDraw(P, T, x, y, t); else cosas.push({ k: kk !== undefined ? Math.min(k0, kk) : k0, f: () => tileDraw(P, T, x, y, t) }); }
   }
   /* ---------- mi pixelito: moverse ---------- */
   const sp = 3.4 / 60, jm = Math.hypot(JOY.x, JOY.y);
@@ -2477,7 +2481,7 @@ function miniDe(j) {
   const P = { G, S, sa: q, ca: q, y0: 0, dec: {}, pr: (a, b, z = 0) => [MW * f + ((a - cx) - (b - cy)) * q * S, MH * f + AL + ((a - cx) + (b - cy)) * q * S * 0.5 - z * S * 0.866], yr: (a, b) => ((a - cx) + (b - cy)) * q };
   const kObj = o => P.yr(o.x + OBJR(o)[2] / 2, o.y + OBJR(o)[3] / 2), cubre = {};
   for (const o of deco) { const [, , w, d, , lug] = OBJR(o); if (o.id === 'camino') { P.dec[ti(o.x, o.y)] = 1; continue; } if (o.id === 'piso') { P.dec[ti(o.x, o.y)] = o; continue; } if (lug.includes('s') || w * d === 1) continue; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (enIsla(o.x + a, o.y + b)) cubre[ti(o.x + a, o.y + b)] = kObj(o) - 0.02; }
-  for (let yy = 0; yy < G.rows; yy++) for (let xx = 0; xx < G.cols; xx++) { const k0 = P.yr(xx + 0.5, yy + 0.5) - 0.02, kk = cubre[ti(xx, yy)]; cosas.push({ k: kk !== undefined ? Math.min(k0, kk) : k0, f: () => tileDraw(P, T, xx, yy, 0) }); }
+  for (let yy = 0; yy < G.rows; yy++) for (let xx = 0; xx < G.cols; xx++) { const k0 = kSuelo(P, T, xx, yy), kk = cubre[ti(xx, yy)]; cosas.push({ k: kk !== undefined ? Math.min(k0, kk) : k0, f: () => tileDraw(P, T, xx, yy, 0) }); }
   for (const o of deco) { const [, , w, d, , lug] = OBJR(o); if (lug.includes('s')) continue; cosas.push({ k: kObj(o), f: () => { const [z0, mn] = zBase(T, o); if (w * d > 1 && mn < z0 - 0.01) caja(P, o.x + 0.03, o.y + 0.03, mn, w - 0.06, d - 0.06, z0 - mn, '#9E9E9E'); dibujarObj3(P, o, 0, z0); } }); }
   K3 = x; cosas.sort((a, b) => a.k - b.k).forEach(q2 => q2.f()); K3 = c; AF.cols = g0[0]; AF.rows = g0[1];
   return j._mini = k;
