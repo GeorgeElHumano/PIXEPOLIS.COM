@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 31,
+ "day": 32,
  "groups": [
   {
    "d": 0,
@@ -103,7 +103,7 @@
     },
     {
      "n": "@its.v4luxz",
-     "out": false
+     "out": true
     },
     {
      "n": "@brayansillo_barret",
@@ -492,7 +492,7 @@
      "out": false
     },
     {
-     "n": "@ii.love.e",
+     "n": "@___shimin_love",
      "out": false
     },
     {
@@ -2331,7 +2331,7 @@
     },
     {
      "n": "@_.dxlexdy._",
-     "out": false
+     "out": true
     },
     {
      "n": "@elpapu49._.5",
@@ -4959,7 +4959,7 @@
      "out": false
     },
     {
-     "n": "@__.princessangel.__",
+     "n": "@miiiumiuuu",
      "out": false
     },
     {
@@ -5518,7 +5518,7 @@
     },
     {
      "n": "@xblaze._.tfx",
-     "out": false
+     "out": true
     },
     {
      "n": "@avirosas_",
@@ -5880,7 +5880,7 @@
     },
     {
      "n": "@san_arratia",
-     "out": false
+     "out": true
     },
     {
      "n": "@_wscaram0uch3",
@@ -6412,6 +6412,79 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 32,
+   "a": "boda",
+   "label": "boda pixel",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@kn_nre",
+     "out": false
+    },
+    {
+     "n": "@gaby_emojicat01",
+     "out": false
+    },
+    {
+     "n": "@drarry.shipper._",
+     "out": false
+    },
+    {
+     "n": "@_nixy.ttx",
+     "out": false
+    },
+    {
+     "n": "@cassyy_i",
+     "out": false
+    },
+    {
+     "n": "@lia_777.3",
+     "out": false
+    },
+    {
+     "n": "@urfavoritemiica",
+     "out": false
+    },
+    {
+     "n": "@camiiloev",
+     "out": false
+    },
+    {
+     "n": "@lim07pro",
+     "out": false
+    },
+    {
+     "n": "@jxhni_n",
+     "out": false
+    },
+    {
+     "n": "@nico25809",
+     "out": false
+    },
+    {
+     "n": "@emmasegs",
+     "out": false
+    },
+    {
+     "n": "@03.03_02",
+     "out": false
+    },
+    {
+     "n": "@trvsh.kx",
+     "out": false
+    },
+    {
+     "n": "@vanenene.dz",
+     "out": false
+    },
+    {
+     "n": "@dxr_60hz",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -6778,6 +6851,18 @@
    },
    "act": "gatos",
    "destacado": "@ffataleteriica"
+  },
+  {
+   "day": 32,
+   "new": 16,
+   "unfollows": 4,
+   "winner": {
+    "user": "@finx_lover320",
+    "text": "Me gustaría que dos de los pixelitos se casen",
+    "likes": 6
+   },
+   "act": "boda",
+   "destacado": "@ale.kuromii"
   }
  ],
  "sorteos": [
@@ -6868,10 +6953,14 @@
   {
    "day": 31,
    "user": "@ffataleteriica"
+  },
+  {
+   "day": 32,
+   "user": "@ale.kuromii"
   }
  ],
  "destacado": {
-  "user": "@ffataleteriica",
-  "desde": 31
+  "user": "@ale.kuromii",
+  "desde": 32
  }
 }
