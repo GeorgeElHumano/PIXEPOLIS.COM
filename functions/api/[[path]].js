@@ -73,6 +73,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS links(th TEXT PRIMARY KEY, handle TEXT NOT NULL, created INTEGER NOT NULL, exp INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS links_handle ON links(handle)`,
   `CREATE TABLE IF NOT EXISTS nuevos(handle TEXT PRIMARY KEY, t INTEGER NOT NULL, shirt TEXT, hair TEXT, skin TEXT, pants TEXT)`,
+  // 19/12/2026: cuentas de las que Instagram no dice si nos siguen (error #9010). Reciben el link igual, la página les exige seguirnos (dijo=1 cuando tocan "Ya los sigo") y se comprueban con la descarga diaria de seguidores
+  `CREATE TABLE IF NOT EXISTS sinver(handle TEXT PRIMARY KEY, t INTEGER NOT NULL, dijo INTEGER)`,
   `CREATE TABLE IF NOT EXISTS reclamos(handle TEXT PRIMARY KEY, num INTEGER NOT NULL, ord INTEGER NOT NULL, look TEXT NOT NULL, t INTEGER NOT NULL, upd INTEGER)`,
   `CREATE TABLE IF NOT EXISTS cuentas(handle TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, t INTEGER NOT NULL, upd INTEGER)`,
   `CREATE TABLE IF NOT EXISTS sesiones(th TEXT PRIMARY KEY, handle TEXT NOT NULL, created INTEGER NOT NULL, exp INTEGER NOT NULL)`,
@@ -329,6 +331,14 @@ async function botReply(db, D, env, handle, origin, sigue, modo) {
     await db.prepare('INSERT OR IGNORE INTO nuevos(handle, t, shirt, hair, skin, pants) VALUES(?,?,?,?,?,?)').bind(handle, now(), pickC(COL.shirt), pickC(COL.hair), pickC(COL.skin), pickC(COL.pants)).run();
     p = await nuevoDe(db, D, handle);
   }
+  let sinver = false;
+  if (sigue === undefined && (!p || p.out)) { // Instagram no dijo si nos sigue: link igual, y la página le exige seguirnos (pedido de George, 19/12/2026)
+    await db.batch([
+      db.prepare('INSERT OR IGNORE INTO nuevos(handle, t, shirt, hair, skin, pants) VALUES(?,?,?,?,?,?)').bind(handle, now(), pickC(COL.shirt), pickC(COL.hair), pickC(COL.skin), pickC(COL.pants)),
+      db.prepare('INSERT OR IGNORE INTO sinver(handle, t, dijo) VALUES(?,?,0)').bind(handle, now()),
+    ]);
+    p = await nuevoDe(db, D, handle); sinver = true;
+  }
   if (!p) return { kind: 'none', text: `¡Hola! Todavía no encontramos tu pixelito 👀 Si recién nos seguiste, aparecés en el próximo Reel. Después mandá RECLAMAR de nuevo.` };
   if (p.out) return { kind: 'out', text: `Tu pixelito salió volando en cohete 🚀 porque dejaste de seguirnos. ¡Volvé a seguirnos y su lugar te espera!` };
   const raw = b64url(crypto.getRandomValues(new Uint8Array(18)));
@@ -338,7 +348,7 @@ async function botReply(db, D, env, handle, origin, sigue, modo) {
     db.prepare('INSERT INTO links(th, handle, created, exp) VALUES(?,?,?,?)').bind(await sha(raw), handle, t, t + LINK_HOURS * 3600e3),
   ]);
   const url = `${origin}/?t=${raw}`;
-  const hola = p.nuevo ? `¡Hola! Ya sos parte de Los Pixelitos 👾 Tu pixelito llega en el próximo Reel, pero ya podés reclamarlo y armarlo:` : `¡Hola! Tu pixelito #${p.num} te está esperando 👾`;
+  const hola = sinver ? `¡Hola! Para reclamar tu pixelito tenés que seguir a @somoslospixelitos 👾 Si ya nos seguís, entrá acá y armalo:` : p.nuevo ? `¡Hola! Ya sos parte de Los Pixelitos 👾 Tu pixelito llega en el próximo Reel, pero ya podés reclamarlo y armarlo:` : `¡Hola! Tu pixelito #${p.num} te está esperando 👾`;
   return { kind: 'link', url, text: `${hola}\n${url}\nEl link es solo tuyo y vence en ${LINK_HOURS} horas.` };
 }
 
@@ -854,6 +864,11 @@ export async function onRequest(ctx) {
       const p = await pixelito(db, D, h);
       if (!p) return fail('No encontramos tu pixelito.', 404);
       if (p.out) return fail('Tu pixelito se fue en cohete. Volvé a seguirnos para recuperarlo.', 409);
+      const sv = await db.prepare('SELECT dijo FROM sinver WHERE handle=?').bind(h).first();
+      if (sv && !sv.dijo) { // no se pudo comprobar si nos sigue: tiene que seguirnos y confirmarlo antes de reclamar
+        if (b.sigo !== true) return json({ error: 'Para reclamar tu pixelito tenés que seguir a @somoslospixelitos.', seguir: true }, 403);
+        await db.prepare('UPDATE sinver SET dijo=1 WHERE handle=?').bind(h).run();
+      }
       const prevRow = await db.prepare('SELECT look FROM reclamos WHERE handle=?').bind(h).first();
       const prev = prevRow ? JSON.parse(prevRow.look) : null, bl = b.look || {};
       const L = cleanLook(bl, D.islas.map(i => i.day));
