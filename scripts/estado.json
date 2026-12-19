@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 32,
+ "day": 33,
  "groups": [
   {
    "d": 0,
@@ -219,7 +219,7 @@
      "out": false
     },
     {
-     "n": "@aliss._.34.14",
+     "n": "@its_aliss3414",
      "out": false
     },
     {
@@ -336,7 +336,7 @@
     },
     {
      "n": "@mosco.enk",
-     "out": false
+     "out": true
     },
     {
      "n": "@carcinog3nestic11st",
@@ -823,7 +823,7 @@
     },
     {
      "n": "@elpuma_337",
-     "out": false
+     "out": true
     },
     {
      "n": "@nakitita10",
@@ -983,7 +983,7 @@
      "out": true
     },
     {
-     "n": "@abigai_l0x0",
+     "n": "@_br4tt.dior",
      "out": false
     },
     {
@@ -1128,7 +1128,7 @@
     },
     {
      "n": "@ruiruii.3",
-     "out": false
+     "out": true
     },
     {
      "n": "@_lazaro_cc",
@@ -1632,7 +1632,7 @@
      "out": false
     },
     {
-     "n": "@ochoarl_vwr",
+     "n": "@reytzo",
      "out": false
     },
     {
@@ -1841,7 +1841,7 @@
      "out": false
     },
     {
-     "n": "@xx._.rk.67_.xx",
+     "n": "@xx._.rk._.xx13",
      "out": false
     },
     {
@@ -3170,7 +3170,7 @@
      "out": true
     },
     {
-     "n": "@ezee.59",
+     "n": "@ezee_.013",
      "out": false
     },
     {
@@ -3424,7 +3424,7 @@
     },
     {
      "n": "@imnot_martuuu",
-     "out": false
+     "out": true
     },
     {
      "n": "@_zoeferreira01",
@@ -4252,7 +4252,7 @@
     },
     {
      "n": "@james_martinez___",
-     "out": false
+     "out": true
     },
     {
      "n": "@rommel.jarex",
@@ -5072,7 +5072,7 @@
     },
     {
      "n": "@itsisaa_again",
-     "out": false
+     "out": true
     },
     {
      "n": "@ayliin_z.0",
@@ -5530,7 +5530,7 @@
     },
     {
      "n": "@angelica173sh",
-     "out": false
+     "out": true
     },
     {
      "n": "@_fatima_sosa",
@@ -6425,7 +6425,7 @@
      "out": false
     },
     {
-     "n": "@gaby_emojicat01",
+     "n": "@saraiii_silver",
      "out": false
     },
     {
@@ -6482,6 +6482,107 @@
     },
     {
      "n": "@dxr_60hz",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 33,
+   "a": "cosplay",
+   "label": "concurso de disfraces",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@samchu_sc",
+     "out": false
+    },
+    {
+     "n": "@elena.intheshadow",
+     "out": false
+    },
+    {
+     "n": "@danx.wts",
+     "out": false
+    },
+    {
+     "n": "@danx.luv8",
+     "out": false
+    },
+    {
+     "n": "@chuwy.404",
+     "out": false
+    },
+    {
+     "n": "@hgxabii",
+     "out": false
+    },
+    {
+     "n": "@blztkrma_67",
+     "out": false
+    },
+    {
+     "n": "@dylxn.sb",
+     "out": false
+    },
+    {
+     "n": "@amo_a_yihani2990",
+     "out": false
+    },
+    {
+     "n": "@_.a.ngel.s_",
+     "out": false
+    },
+    {
+     "n": "@leti.joo",
+     "out": false
+    },
+    {
+     "n": "@apocalypserian",
+     "out": false
+    },
+    {
+     "n": "@sleepy.mizu",
+     "out": false
+    },
+    {
+     "n": "@l0veboatcaptain",
+     "out": false
+    },
+    {
+     "n": "@nxomi_drafts",
+     "out": false
+    },
+    {
+     "n": "@bmt_04sj",
+     "out": false
+    },
+    {
+     "n": "@_oscar_guillen",
+     "out": false
+    },
+    {
+     "n": "@ismarylopez9",
+     "out": false
+    },
+    {
+     "n": "@anizz.zm",
+     "out": false
+    },
+    {
+     "n": "@croack.danna",
+     "out": false
+    },
+    {
+     "n": "@itzel.conde",
+     "out": false
+    },
+    {
+     "n": "@xxoxzvi",
+     "out": false
+    },
+    {
+     "n": "@vnngys",
      "out": false
     }
    ]
@@ -6863,6 +6964,18 @@
    },
    "act": "boda",
    "destacado": "@ale.kuromii"
+  },
+  {
+   "day": 33,
+   "new": 23,
+   "unfollows": 7,
+   "winner": {
+    "user": "@samchu_sc",
+    "text": "un lugar como la Comic Con, con cosplay y concurso",
+    "likes": 14
+   },
+   "act": "cosplay",
+   "destacado": "@dxr_60hz"
   }
  ],
  "sorteos": [
@@ -6957,10 +7070,14 @@
   {
    "day": 32,
    "user": "@ale.kuromii"
+  },
+  {
+   "day": 33,
+   "user": "@dxr_60hz"
   }
  ],
  "destacado": {
-  "user": "@ale.kuromii",
-  "desde": 32
+  "user": "@dxr_60hz",
+  "desde": 33
  }
 }
