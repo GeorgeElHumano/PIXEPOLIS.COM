@@ -510,7 +510,7 @@ async function igPerfil(env, id) {
   const { base, tk } = dm(env);
   const r = await fetch(`${base}/${id}?fields=username,is_user_follow_business&access_token=${encodeURIComponent(tk)}`);
   const j = await r.json();
-  if (!r.ok) { log({ ev: 'perfil error', msg: (j.error && j.error.message) || r.status }); return null; }
+  if (!r.ok) { const msg = (j.error && j.error.message) || r.status; log({ ev: 'perfil error', msg }); return { error: String(msg) }; }
   return j.username ? { handle: handleOf(j.username), sigue: typeof j.is_user_follow_business === 'boolean' ? j.is_user_follow_business : undefined } : null;
 }
 async function igSend(env, id, text) {
@@ -522,6 +522,7 @@ async function igSend(env, id, text) {
   });
   const j = await r.json().catch(() => ({}));
   log({ ev: r.ok ? 'respuesta enviada' : 'respuesta error', msg: r.ok ? undefined : (j.error && j.error.message) || r.status });
+  return r.ok ? null : String((j.error && j.error.message) || r.status);
 }
 const BORRAR = /\bborrar\b/i;
 async function igHandle(env, db, D, payload, origin, av) {
@@ -532,7 +533,8 @@ async function igHandle(env, db, D, payload, origin, av) {
       log({ ev: 'mensaje', modo });
       if (!modo) continue;
       const u = await igPerfil(env, m.sender.id);
-      if (!u) continue;
+      // 19/12/2026: si Instagram no deja leer el perfil o mandar la respuesta, queda un aviso en el panel (antes fallaba en silencio)
+      if (!u || u.error) { av('problema', 'El bot no pudo contestar un DM', `Llegó ${modo.toUpperCase()} pero Instagram no dejó leer el perfil de quien escribió${u && u.error ? ': ' + u.error : '.'}`, { key: 'dmperfil', every: 600e3, url: '/admin/' }); continue; }
       if (modo === 'borrar') {
         await db.prepare('INSERT INTO pedidos(handle, tipo, texto, t) VALUES(?,?,?,?)').bind(u.handle, 'borrar', text.slice(0, 300), now()).run();
         av('borrar', 'Pedido de BORRAR datos', `${u.handle} pidió borrar sus datos. Revisalo en el panel.`, { url: '/admin/#pedidos' });
@@ -541,7 +543,8 @@ async function igHandle(env, db, D, payload, origin, av) {
       }
       if (modo === 'reset') av('restablecer', 'Pedido de contraseña', `${u.handle} pidió restablecer su contraseña por DM.`, { url: '/admin/#fundadores' });
       const r = await botReply(db, D, env, u.handle, origin, u.sigue, modo);
-      await igSend(env, m.sender.id, r.text);
+      const ee = await igSend(env, m.sender.id, r.text);
+      if (ee) av('problema', 'El bot no pudo contestar un DM', `${u.handle} mandó ${modo.toUpperCase()} y la respuesta no salió: ${ee}`, { key: 'dmenvio:' + u.handle, every: 600e3, url: '/admin/' });
     }
   }
 }
@@ -902,6 +905,15 @@ export async function onRequest(ctx) {
         const q = b.tipo === 'historia' ? { media_type: 'STORIES', video_url: b.video } : { media_type: 'REELS', video_url: b.video, caption: String(b.texto || '').slice(0, 2200), share_to_feed: 'true' };
         if (b.portada && b.tipo !== 'historia') q.cover_url = b.portada;
         return json(await g(`${base}/${me}/media`, q));
+      }
+      if (sub === 'dm') { // diagnóstico de una conversación del bot: GET ?u=@usuario dice por qué no contestó; POST {u} le manda la respuesta de RECLAMAR
+        const d = dm(env), b = M === 'POST' ? await req.json().catch(() => ({})) : {}, quien = handleOf(String(b.u || url.searchParams.get('u') || ''));
+        let id = null, visto = 0, next = `${d.base}/${d.me}/conversations?platform=instagram&fields=participants,updated_time&limit=50&access_token=${encodeURIComponent(d.tk)}`, err = null;
+        for (let i = 0; i < 6 && next && !id; i++) { const j = await (await fetch(next)).json().catch(() => ({})); if (j.error) { err = j.error.message; break; } for (const c of j.data || []) { visto++; for (const q of (c.participants && c.participants.data) || []) if (handleOf(q.username || '') === quien) id = q.id; } next = j.paging && j.paging.next; }
+        if (!id) return json({ ok: false, quien, visto, error: err || 'no encontré esa conversación' });
+        const u = await igPerfil(env, id), out = { ok: true, quien, perfil: u };
+        if (M === 'POST' && u && !u.error) { const r = await botReply(db, D, env, u.handle, url.origin, u.sigue, 'reclamar'); out.kind = r.kind; out.envio = (await igSend(env, id, r.text)) || 'enviado'; }
+        return json(out);
       }
       if (sub === 'estado' && M === 'GET') return json(await g(`${base}/${encodeURIComponent(url.searchParams.get('id') || '')}?fields=status_code,status`));
       if (sub === 'vistas' && M === 'GET') {
