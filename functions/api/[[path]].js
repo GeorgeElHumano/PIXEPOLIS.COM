@@ -510,7 +510,14 @@ async function igPerfil(env, id) {
   const { base, tk } = dm(env);
   const r = await fetch(`${base}/${id}?fields=username,is_user_follow_business&access_token=${encodeURIComponent(tk)}`);
   const j = await r.json();
-  if (!r.ok) { const msg = (j.error && j.error.message) || r.status; log({ ev: 'perfil error', msg }); return { error: String(msg) }; }
+  if (!r.ok) {
+    // 19/12/2026: con algunas cuentas Instagram responde "(#9010) No matching Instagram user" y el bot se quedaba callado.
+    // Plan B: el @ sale de la conversación misma (también lo da Instagram); no se sabe si sigue, así que botReply decide con los datos del Reel.
+    const msg = (j.error && j.error.message) || r.status; log({ ev: 'perfil error', msg });
+    try { const c = await (await fetch(`${base}/${dm(env).me}/conversations?platform=instagram&user_id=${encodeURIComponent(id)}&fields=participants&access_token=${encodeURIComponent(tk)}`)).json();
+      for (const k of c.data || []) for (const q of (k.participants && k.participants.data) || []) if (String(q.id) === String(id) && q.username) return { handle: handleOf(q.username), sigue: undefined, planB: true }; } catch (e) {}
+    return { error: String(msg) };
+  }
   return j.username ? { handle: handleOf(j.username), sigue: typeof j.is_user_follow_business === 'boolean' ? j.is_user_follow_business : undefined } : null;
 }
 async function igSend(env, id, text) {
