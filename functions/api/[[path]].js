@@ -898,8 +898,9 @@ export async function onRequest(ctx) {
       if (sub === 'crear' && M === 'POST') {
         const b = await req.json().catch(() => ({}));
         if (!nuestra(b.video) || (b.portada && !nuestra(b.portada))) return fail('el video y la portada tienen que estar en pixepolis.com/reels/', 400);
-        const q = { media_type: 'REELS', video_url: b.video, caption: String(b.texto || '').slice(0, 2200), share_to_feed: 'true' };
-        if (b.portada) q.cover_url = b.portada;
+        // tipo 'historia' (19/12/2026, pedido de George): se publica como historia; la API no admite stickers ni texto
+        const q = b.tipo === 'historia' ? { media_type: 'STORIES', video_url: b.video } : { media_type: 'REELS', video_url: b.video, caption: String(b.texto || '').slice(0, 2200), share_to_feed: 'true' };
+        if (b.portada && b.tipo !== 'historia') q.cover_url = b.portada;
         return json(await g(`${base}/${me}/media`, q));
       }
       if (sub === 'estado' && M === 'GET') return json(await g(`${base}/${encodeURIComponent(url.searchParams.get('id') || '')}?fields=status_code,status`));
