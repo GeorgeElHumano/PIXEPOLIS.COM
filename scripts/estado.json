@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 33,
+ "day": 34,
  "groups": [
   {
    "d": 0,
@@ -200,7 +200,7 @@
     },
     {
      "n": "@maddxdie",
-     "out": false
+     "out": true
     },
     {
      "n": "@agus_.lc",
@@ -1637,7 +1637,7 @@
     },
     {
      "n": "@leonardoav2009",
-     "out": false
+     "out": true
     },
     {
      "n": "@fvckkike",
@@ -2010,7 +2010,7 @@
     },
     {
      "n": "@notvincxntx_12",
-     "out": false
+     "out": true
     },
     {
      "n": "@liammorienaga",
@@ -3051,7 +3051,7 @@
     },
     {
      "n": "@marilili_b_m",
-     "out": false
+     "out": true
     },
     {
      "n": "@yaly_08",
@@ -3416,7 +3416,7 @@
     },
     {
      "n": "@neg.romejia",
-     "out": false
+     "out": true
     },
     {
      "n": "@isaaagh_",
@@ -3918,7 +3918,7 @@
     },
     {
      "n": "@_mar.zqii",
-     "out": false
+     "out": true
     },
     {
      "n": "@d_smnt76",
@@ -3950,7 +3950,7 @@
     },
     {
      "n": "@liizzzissooweird",
-     "out": false
+     "out": true
     },
     {
      "n": "@f4nny.444_",
@@ -4155,7 +4155,7 @@
     },
     {
      "n": "@rdzz.pao",
-     "out": false
+     "out": true
     },
     {
      "n": "@el_duende_vrde._.1",
@@ -4284,7 +4284,7 @@
     },
     {
      "n": "@_nahu_nm",
-     "out": false
+     "out": true
     },
     {
      "n": "@r0tttingg",
@@ -4461,7 +4461,7 @@
     },
     {
      "n": "@sf1aa_",
-     "out": false
+     "out": true
     },
     {
      "n": "@the_mandalien",
@@ -4674,7 +4674,7 @@
     },
     {
      "n": "@stray_.dag",
-     "out": false
+     "out": true
     },
     {
      "n": "@te_kaem",
@@ -5255,7 +5255,7 @@
      "out": false
     },
     {
-     "n": "@sammyidn.67",
+     "n": "@osamu_.y11",
      "out": false
     },
     {
@@ -6002,7 +6002,7 @@
    "people": [
     {
      "n": "@nxa_xlfix",
-     "out": false
+     "out": true
     },
     {
      "n": "@_amaranto_nita",
@@ -6255,7 +6255,7 @@
     },
     {
      "n": "@wo0ppship",
-     "out": false
+     "out": true
     }
    ]
   },
@@ -6526,7 +6526,7 @@
      "out": false
     },
     {
-     "n": "@amo_a_yihani2990",
+     "n": "@yihani2990",
      "out": false
     },
     {
@@ -6582,7 +6582,32 @@
      "out": false
     },
     {
-     "n": "@vnngys",
+     "n": "@xinitalindaa",
+     "out": false
+    }
+   ]
+  },
+  {
+   "d": 34,
+   "a": "buhos",
+   "label": "gatos búho",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@elpuma_337",
+     "out": false
+    },
+    {
+     "n": "@amburguesiita",
+     "out": false
+    },
+    {
+     "n": "@i_love_meolw_67",
+     "out": false
+    },
+    {
+     "n": "@dr3am.mag",
      "out": false
     }
    ]
@@ -6976,6 +7001,18 @@
    },
    "act": "cosplay",
    "destacado": "@dxr_60hz"
+  },
+  {
+   "day": 34,
+   "new": 4,
+   "unfollows": 13,
+   "winner": {
+    "user": "@i_love_meolw_67",
+    "text": "Yo quiero a un meolw plis",
+    "likes": 4
+   },
+   "act": "buhos",
+   "destacado": "@caballerogrossling"
   }
  ],
  "sorteos": [
@@ -7074,10 +7111,14 @@
   {
    "day": 33,
    "user": "@dxr_60hz"
+  },
+  {
+   "day": 34,
+   "user": "@caballerogrossling"
   }
  ],
  "destacado": {
-  "user": "@dxr_60hz",
-  "desde": 33
+  "user": "@caballerogrossling",
+  "desde": 34
  }
 }
