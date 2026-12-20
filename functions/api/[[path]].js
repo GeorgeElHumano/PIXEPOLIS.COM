@@ -38,7 +38,14 @@ const TRAJES = ['cowboy', 'astronauta', 'pirata', 'chef', 'bombero', 'mago', 'ca
   'crack', 'crackdiez', 'golero', 'corredor', 'karateca', 'basquet', 'skater', 'zombi', 'bruja', 'esqueleto', 'hada', 'sirena', 'rey', 'princesa', 'vikingo', 'faraon', 'samurai',
   'dino', 'unicornio', 'tiburon', 'gato', 'abeja', 'medico', 'granjero', 'tipico', 'dj', 'gamer', 'payaso', 'buceo', 'pijama'];
 const META_REGALO = 1000;
-const WORD = /\breclamar\b/i;
+// RECLAMAR y todo lo parecido: reclama, reclamo, reclamarlo, reclamarrr, recalmar, reclmar, "re clamar", claim... (pedido de George, 19/12)
+const dist2 = (a, b) => { // distancia de edición (con letras cruzadas), cortada en 3
+  if (Math.abs(a.length - b.length) > 2) return 3; let p2 = null, p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) { const k = a[i - 1] === b[j - 1] ? 0 : 1; c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + k); if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], p2[j - 2] + 1); } p2 = p; p = c; }
+  return p[b.length]; };
+const pareceReclamar = (w) => /^re[ck]lam/.test(w) || /^(claim|clamar)/.test(w) || (w.length >= 6 && w.length <= 10 && (w[0] === 'r' || /clam|lamar/.test(w)) && dist2(w, 'reclamar') <= (/c/.test(w) && /l/.test(w) && /m/.test(w) ? 2 : 1));
+const WORD = { test(text) { const ws = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(w => w.replace(/(.)\1+/g, '$1')).filter(Boolean);
+  return ws.some((w, i) => pareceReclamar(w) || (i + 1 < ws.length && ws[i].length <= 4 && pareceReclamar(ws[i] + ws[i + 1]))); } };
 const RESET = /\b(restablecer|recuperar|reset)\b/i; // restablecer contraseña
 const RESET_MIN = 60;
 
