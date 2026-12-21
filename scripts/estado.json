@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 34,
+ "day": 35,
  "groups": [
   {
    "d": 0,
@@ -6611,6 +6611,23 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 35,
+   "a": "reggae",
+   "label": "reggae espacial",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@slenderdantexd",
+     "out": false
+    },
+    {
+     "n": "@megpimienta",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -7013,6 +7030,18 @@
    },
    "act": "buhos",
    "destacado": "@caballerogrossling"
+  },
+  {
+   "day": 35,
+   "new": 2,
+   "unfollows": 5,
+   "winner": {
+    "user": "@georgeelhumano",
+    "text": "fiesta reggae en el espacio con monos astronautas y un agujero negro",
+    "likes": 6
+   },
+   "act": "reggae",
+   "destacado": "@loa.lobo_"
   }
  ],
  "sorteos": [
@@ -7115,10 +7144,14 @@
   {
    "day": 34,
    "user": "@caballerogrossling"
+  },
+  {
+   "day": 35,
+   "user": "@loa.lobo_"
   }
  ],
  "destacado": {
-  "user": "@caballerogrossling",
-  "desde": 34
+  "user": "@loa.lobo_",
+  "desde": 35
  }
 }
