@@ -252,7 +252,7 @@ const V = {
     <div class="card"><h2>CONTACTO PARA ANUNCIANTES</h2><p class="muted" style="margin-top:0">A dónde lleva "¡ANUNCIÁ ACÁ!". Ahora: <b style="word-break:break-all">${esc(r.contacto)}</b></p>
       <form id="adCto"><input id="adCU" type="text" autocapitalize="none" placeholder="https://wa.me/595981187259" value="${esc(r.contacto)}" style="margin-bottom:8px"><button class="btn" style="width:100%">Guardar contacto</button><div class="msg" id="adCMsg"></div></form></div>`;
   },
-  async chat() { // reportes del chat libre de la ciudad (servidor en vivo /live/mod)
+  async chat() { // reportes del chat (solo frases desde el 22/12) de la ciudad (servidor en vivo /live/mod)
     const lv = async (m, p, body) => { const r = await fetch('/live/mod/' + p, { method: m, headers: { authorization: 'Bearer ' + (SES.get() || ''), 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); const j = await r.json().catch(() => ({})); if (r.status === 403) { const e = new Error('Sin acceso'); e.auth = 403; throw e; } if (!r.ok || j.error) throw new Error(j.error || 'Error ' + r.status); return j; };
     window.__chatLv = lv;
     const r = await lv('GET', 'reportes?estado=' + (window.__chatEst || 'abiertos'));

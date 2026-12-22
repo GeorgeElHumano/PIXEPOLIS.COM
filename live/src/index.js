@@ -145,7 +145,7 @@ const reclamado = async (db, h) => !!(await db.prepare('SELECT 1 FROM reclamos W
 export async function novedades(db, h, desde) {
   const lib = (await db.prepare('SELECT de, sticker, regalo, abierto, t, msg, msg_oculto FROM libro WHERE handle=? AND t>? ORDER BY t DESC LIMIT 60').bind(h, desde).all()).results;
   const lk = (await db.prepare('SELECT de, t FROM lote_likes WHERE handle=? AND t>? ORDER BY t DESC LIMIT 60').bind(h, desde).all()).results;
-  const lista = lib.map(r => ({ tipo: r.regalo !== null ? 'regalo' : r.msg && !r.msg_oculto ? 'mensaje' : r.sticker !== null ? 'sticker' : 'visita', de: r.de, s: r.sticker, g: r.regalo !== null && r.abierto ? r.regalo : null, abierto: !!r.abierto, t: r.t })).concat(lk.map(r => ({ tipo: 'like', de: r.de, t: r.t }))).sort((a, b) => b.t - a.t);
+  const lista = lib.map(r => ({ tipo: r.regalo !== null ? 'regalo' : TEXTO_LIBRE && r.msg && !r.msg_oculto ? 'mensaje' : r.sticker !== null ? 'sticker' : 'visita', de: r.de, s: r.sticker, g: r.regalo !== null && r.abierto ? r.regalo : null, abierto: !!r.abierto, t: r.t })).concat(lk.map(r => ({ tipo: 'like', de: r.de, t: r.t }))).sort((a, b) => b.t - a.t);
   return { visitas: lib.length, stickers: lib.filter(r => r.sticker !== null).length, regalos: lib.filter(r => r.regalo !== null).length, likes: lk.length, lista };
 }
 // texto del resumen (una sola notificación por día y por persona; null = no hay nada que contar)
@@ -185,6 +185,8 @@ async function cobrar(db, h, k) {
   return { ok: true, coins: b.coins, ...(await misEstado(db, h)) };
 }
 
+// 22/12/2026: chat cerrado por pedido de Tebex. Nadie manda ni ve texto libre, a ninguna edad: solo frases armadas y stickers. NO volver a poner en true sin verificar la identidad de los mayores con una empresa externa.
+const TEXTO_LIBRE = false;
 export default {
   // toda respuesta pasa por acá: los @ de menores (y de quien no dijo su edad) salen como "Pixelito 12345". La moderación ve los @ de verdad
   async fetch(req, env) {
@@ -220,7 +222,7 @@ export default {
         if (!(await reclamado(db, h))) return json({ error: 'reclamo' }, 403);
         if (h !== (env.ADMIN || '@georgeelhumano')) { const ah = Date.now(); await db.prepare('INSERT INTO ciudad_entradas(handle, dia, n, primera, ultima) VALUES(?1,?2,1,?3,?3) ON CONFLICT(handle, dia) DO UPDATE SET n = n + 1, ultima = ?3').bind(h, diaPy(ah), ah).run().catch(() => {}); } // entradas para el panel (George no cuenta)
         const mios = (await db.prepare('SELECT handle FROM lote_likes WHERE de=?').bind(h).all()).results.map(r => r.handle);
-        return json({ yo: h, adulto, misLikes: mios, cuenta: await cuentaDe(db, h), ...(await ciudad(env, db)) });
+        return json({ yo: h, adulto, libre: TEXTO_LIBRE && adulto, misLikes: mios, cuenta: await cuentaDe(db, h), ...(await ciudad(env, db)) });
       }
       if (p[0] === 'mascota' && !p[1] && req.method === 'GET') { const h = await yo(); if (!h) return noEntra(); return json({ m: await petDe(db, h), cuid: await cuidadoDe(db, h) }); }
       if (p[0] === 'lote' && req.method === 'GET' && esHandle(p[1])) {
@@ -231,9 +233,9 @@ export default {
       if (p[0] === 'libro' && req.method === 'GET' && esHandle(p[1])) {
         const yoH = await yo(), filas = (await db.prepare('SELECT de, sticker, regalo, abierto, t, msg, msg_oculto FROM libro WHERE handle=? AND dia=? ORDER BY t DESC LIMIT 60').bind(p[1], diaPy()).all()).results;
         // mensajes de los últimos 30 días (los que el dueño ocultó no se ven, salvo el propio autor)
-        const msgs = (await db.prepare('SELECT de, msg, msg_t t, dia, msg_oculto FROM libro WHERE handle=? AND msg IS NOT NULL AND msg_t>? ORDER BY msg_t DESC LIMIT 50').bind(p[1], Date.now() - 30 * 864e5).all()).results.filter(r => adulto && (!r.msg_oculto || r.de === yoH)); // texto libre: solo entre mayores de 18
+        const msgs = (await db.prepare('SELECT de, msg, msg_t t, dia, msg_oculto FROM libro WHERE handle=? AND msg IS NOT NULL AND msg_t>? ORDER BY msg_t DESC LIMIT 50').bind(p[1], Date.now() - 30 * 864e5).all()).results.filter(r => TEXTO_LIBRE && adulto && (!r.msg_oculto || r.de === yoH)); // texto libre: solo entre mayores de 18
         // los regalitos sin abrir son sorpresa: solo los ve el dueño
-        return json({ handle: p[1], visitas: filas.length, lista: filas.map(f => ({ de: f.de, s: f.sticker, g: f.regalo == null ? null : (yoH === p[1] || f.abierto || f.de === yoH) ? f.regalo : -1, abierto: !!f.abierto, t: f.t, m: adulto && f.msg && (!f.msg_oculto || f.de === yoH) ? f.msg : null })),
+        return json({ handle: p[1], visitas: filas.length, lista: filas.map(f => ({ de: f.de, s: f.sticker, g: f.regalo == null ? null : (yoH === p[1] || f.abierto || f.de === yoH) ? f.regalo : -1, abierto: !!f.abierto, t: f.t, m: TEXTO_LIBRE && adulto && f.msg && (!f.msg_oculto || f.de === yoH) ? f.msg : null })),
           mensajes: msgs.map(r => ({ de: r.de, m: r.msg, t: r.t, oculto: !!r.msg_oculto })) });
       }
       if (p[0] === 'estado') return json({ abierto, invitados: String(env.PRUEBA || '').split(',').map(x => x.trim()).filter(Boolean).length });
@@ -279,7 +281,7 @@ export default {
       }
       const h = await yo(); if (!h) return noEntra();
       if (p[0] === 'chat') { // chat libre: reglas aceptadas, estado y reportes
-        if (p[1] === 'estado') return json({ libre: adulto, reglas: !!(await db.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(h).first()), silencio: await silencioDe(db, h), max: CHAT_MAX });
+        if (p[1] === 'estado') return json({ libre: TEXTO_LIBRE && adulto, reglas: !!(await db.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(h).first()), silencio: await silencioDe(db, h), max: CHAT_MAX });
         if (p[1] === 'reglas' && req.method === 'POST') { await db.prepare('INSERT OR IGNORE INTO chat_reglas(handle, t) VALUES(?,?)').bind(h, Date.now()).run(); return json({ ok: true }); }
         if (p[1] === 'reportar' && req.method === 'POST') {
           if (!esHandle(body.h) || body.h === h) return json({ error: 'h' }, 400);
@@ -365,6 +367,7 @@ export default {
       }
       if (p[0] === 'libro' && p[1] === 'msg' && req.method === 'POST') { // mensaje personalizado al firmar un lote ajeno (uno por día y por lote, con el mismo filtro y las mismas reglas del chat)
         if (!esHandle(body.h) || body.h === h || !(await reclamado(db, body.h))) return json({ error: 'lote' }, 400);
+        if (!TEXTO_LIBRE) return json({ error: 'cerrado' }, 403);
         if (!adulto || (await edadDe(db, body.h)) !== 'adulto') return json({ error: 'menor' }, 403); // mensajes escritos: solo entre mayores de 18
         if (!(await db.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(h).first())) return json({ error: 'reglas' }, 403);
         const sil = await silencioDe(db, h); if (sil) return json({ error: 'silencio', hasta: sil }, 403);
@@ -412,7 +415,7 @@ export class Lote {
   todos() { return this.state.getWebSockets().map(ws => [ws, ws.deserializeAttachment()]).filter(([, a]) => a); }
   // el @ de un menor viaja como su alias para todos menos para él; el texto libre ('x') solo le llega a mayores de 18
   avisar(msg, menos) { const gente = this.todos(), al = new Map(gente.map(([, a]) => [a.h, a.al])); 
-    for (const [ws, a] of gente) { if (ws === menos || (msg.t === 'x' && !a.ad)) continue; const v = h => h && h !== a.h && al.get(h) ? al.get(h) : h; try { ws.send(JSON.stringify({ ...msg, h: v(msg.h), ...(msg.hit !== undefined ? { hit: v(msg.hit) } : {}) })); } catch (e) {} } }
+    for (const [ws, a] of gente) { if (ws === menos || (msg.t === 'x' && !(TEXTO_LIBRE && a.ad))) continue; const v = h => h && h !== a.h && al.get(h) ? al.get(h) : h; try { ws.send(JSON.stringify({ ...msg, h: v(msg.h), ...(msg.hit !== undefined ? { hit: v(msg.hit) } : {}) })); } catch (e) {} } }
   async fetch(req) {
     const h = req.headers.get('x-px-handle'), gente = this.todos();
     for (const [ws, a] of gente) if (a.h === h) { ws.serializeAttachment(null); try { ws.close(4001, 'otra pestaña'); } catch (e) {} } // un pixelito por persona
@@ -455,6 +458,7 @@ export class Lote {
       if (!a.sal && this.todos().length > 1) { a.sal = 1; ws.serializeAttachment(a); await base(this.env); await avance(this.env.DB, a.h, 'saludo', 'hoy'); } // saludar cuenta si hay alguien más
     } else if (m.t === 'x' && typeof m.s === 'string') { // chat libre: el texto se revisa acá; si pasa, le llega a todos (también a quien lo mandó, tal como quedó)
       const no = (r, extra) => { try { ws.send(JSON.stringify({ t: 'xno', r, ...extra })); } catch (e) {} };
+      if (!TEXTO_LIBRE) return no('cerrado');
       if (now - (a.tx || 0) < 2000) return no('rapido'); a.tx = now;
       if (!a.ad) return no('menor'); // texto libre: solo mayores de 18
       const db = this.env.DB; await base(this.env);

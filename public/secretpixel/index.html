@@ -369,7 +369,7 @@ body.decora #lat, body.decora #bTienda, body.decora #bMasc { display:none !impor
 (async () => {
 let __C; try { let t = ''; try { t = localStorage.getItem('pxSesion') || ''; } catch (e) {} const r = await fetch('/live/ciudad?t=' + encodeURIComponent(t), { cache: 'no-store' }); __C = await r.json(); if (!r.ok || __C.error || !__C.jug || !__C.jug.some(j => j.h === __C.yo)) throw __C; }
 catch (e) { if (e && e.error === 'edad') { location.replace('/?mi=1&edad=1'); return; } location.replace('/secretpixel/entrar.html#' + ((e && e.error) || 'red')); return; }
-window.PX_YO = __C.yo; window.PX_LIBRE = __C.adulto !== false; // texto libre: solo mayores de 18 (lo decide el servidor)
+window.PX_YO = __C.yo; window.PX_LIBRE = __C.libre === true; // texto libre: cerrado para todos desde el 22/12/2026 (lo decide el servidor)
  window.PX_VIVO = true; window.PX_LIKES = __C.misLikes || []; window.PX_CUENTA = __C.cuenta || { coins: 0, armario: [], regalo: '', inv: {} };
 const DATA = { islas: __C.islas, total: __C.total, dest: __C.dest || [] };
 const JUG = __C.jug;
@@ -3033,22 +3033,22 @@ function globo(s, px, py, k) { // el globito de texto sobre un pixelito
   c.fillStyle = INK; c.beginPath(); c.roundRect(x - 2, y - 2, w + 4, h + 4, 9); c.fill(); c.beginPath(); c.moveTo(px - 6, y + h); c.lineTo(px + 6, y + h); c.lineTo(px, y + h + 9); c.fill();
   c.fillStyle = '#FFFFFF'; c.beginPath(); c.roundRect(x, y, w, h, 7); c.fill(); c.beginPath(); c.moveTo(px - 3.5, y + h - 1); c.lineTo(px + 3.5, y + h - 1); c.lineTo(px, y + h + 5); c.fill();
   c.fillStyle = INK; lin.forEach((l, i) => c.fillText(l, x + w / 2, y + 6 + sz / 2 + i * (sz + 3))); }
-const CHAT_NO = { menor: 'Los mensajes escritos son solo entre mayores de 18. Usá las frases rápidas 🙂', rapido: 'Esperá 2 segundos entre mensajes', reglas: 'Primero aceptá las reglas del chat', silencio: 'Tu chat está pausado por reportes. Lo revisamos y te avisamos.', largo: 'Muy largo: hasta 80 letras', vacio: 'Escribí algo', raro: 'Ese mensaje tiene letras o símbolos que no se pueden usar', numeros: 'No se pueden mandar números largos (teléfonos o códigos)', link: 'No se pueden mandar links, mails ni @', afuera: 'Acá no se pasan redes, números ni datos para hablar afuera del juego 🙂', datos: 'Por seguridad, no se piden ni se dan datos personales (edad, dónde vivís, fotos)', feo: 'Ese mensaje no pasó el filtro: sin insultos ni cosas feas', spam: 'Eso parece spam' };
+const CHAT_NO = { cerrado: 'Ahora se habla solo con frases: elegí una 🙂', menor: 'Ahora se habla solo con frases: elegí una 🙂', rapido: 'Esperá 2 segundos entre mensajes', reglas: 'Primero aceptá las reglas del chat', silencio: 'Tu chat está pausado por reportes. Lo revisamos y te avisamos.', largo: 'Muy largo: hasta 80 letras', vacio: 'Escribí algo', raro: 'Ese mensaje tiene letras o símbolos que no se pueden usar', numeros: 'No se pueden mandar números largos (teléfonos o códigos)', link: 'No se pueden mandar links, mails ni @', afuera: 'Acá no se pasan redes, números ni datos para hablar afuera del juego 🙂', datos: 'Por seguridad, no se piden ni se dan datos personales (edad, dónde vivís, fotos)', feo: 'Ese mensaje no pasó el filtro: sin insultos ni cosas feas', spam: 'Eso parece spam' };
 let CHST = null; // estado del chat libre en el servidor: { reglas, silencio }
 async function chatEstado() { if (!VIVO) return { reglas: store.get('chatReglas', false), silencio: 0 }; if (!CHST) { const r = await vivo('chat/estado'); if (!r.error) CHST = r; } return CHST || { reglas: false, silencio: 0 }; }
 function chatReglas(luego) {
-  modal(`<h2>REGLAS DEL CHAT</h2><p class="mut">Pixépolis es para pasarla bien. Antes de escribir:</p><ul class="reglas">
+  modal(`<h2>REGLAS DEL CHAT</h2><p class="mut">Pixépolis es para pasarla bien. Se habla solo con frases armadas, stickers y gestos.</p><ul class="reglas">
     <li>🤝 <b>Respeto.</b> Nada de insultos, burlas ni discriminación.</li><li>🚫 <b>Nada sexual</b> ni violento.</li>
-    <li>🔒 <b>Tus datos son tuyos.</b> No pidas ni des edad, dónde vivís, teléfono, redes, fotos ni contraseñas.</li>
+    <li>🔒 <b>Tus datos son tuyos.</b> No los pongas en el nombre de tu lote ni de tu mascota.</li>
     <li>🙅 <b>Nadie de Pixépolis te va a pedir tu contraseña.</b></li><li>⚑ Si alguien te molesta, <b>reportalo</b> y silencialo: tocá ⚑ o 🔇 al lado de su mensaje.</li>
-    <li>🧒 <b>Menores de 18:</b> solo frases armadas y con el @ oculto.</li>
-    <li>👀 Los mensajes se guardan 7 días y se revisan si hay reportes. Quien no cumple queda sin chat.</li></ul><p class="mut"><a href="/normas/" target="_blank" rel="noopener">Reglas completas y guía para familias</a></p>
-    <button class="big y" id="chAcepto">Acepto</button><button class="big" data-x>Ahora no</button>`);
+    <li>🧒 <b>Menores de 18:</b> su @ no se muestra a los demás.</li>
+    <li>👀 Revisamos los reportes todos los días. Quien no cumple queda sin chat.</li></ul><p class="mut"><a href="/normas/" target="_blank" rel="noopener">Reglas completas y guía para familias</a></p>
+    <button class="big y" id="chAcepto">Entendido</button>`);
   $('chAcepto').onclick = async () => { store.set('chatReglas', true); if (VIVO) { const r = await vivo('chat/reglas', 'POST', {}); if (r.error) return toast('No se pudo guardar, probá de nuevo'); CHST = { ...(CHST || {}), reglas: true }; } luego ? luego() : chat(); };
 }
 function chatReportar(h, salaRep) {
   const M = [['insultos', 'Insultos o burlas'], ['sexual', 'Cosas sexuales'], ['datos', 'Me pidió datos, fotos o hablar afuera'], ['acoso', 'Me molesta o me sigue'], ['spam', 'Spam'], ['otro', 'Otra cosa']];
-  modal(`<h2>REPORTAR A ${escH(h)}</h2><p class="mut">¿Qué pasó? Se guarda lo último que se dijo para revisarlo. ${escH(h)} no se entera de que lo reportaste.</p><div class="lista">${M.map(([k, t]) => `<button data-m="${k}">${t}</button>`).join('')}</div><button class="big" id="chVolver">Volver</button>`);
+  modal(`<h2>REPORTAR A ${escH(h)}</h2><p class="mut">¿Qué pasó? Lo revisamos nosotros. ${escH(h)} no se entera de que lo reportaste.</p><div class="lista">${M.map(([k, t]) => `<button data-m="${k}">${t}</button>`).join('')}</div><button class="big" id="chVolver">Volver</button>`);
   $('chVolver').onclick = () => salaRep ? $('modal').hidden = true : chat();
   $('mbox').querySelectorAll('[data-m]').forEach(b => b.onclick = async () => {
     const r = VIVO ? await vivo('chat/reportar', 'POST', { h, motivo: b.dataset.m, sala: salaRep || NET.sala || '' }) : {};
@@ -3059,7 +3059,7 @@ function chat(cat, borrador) {
   const cats = [...new Set(FRASES.map(q => q[0]))]; cat = cat || cats[0];
   const log = CHATLOG.slice(-8).map(m => `<li><span><b>${escH(m.h === yo.h ? 'Vos' : m.h)}</b><small>${escH(m.s)}</small></span>${m.h !== yo.h ? `<button class="mini" data-rep="${escH(m.h)}" aria-label="Reportar">⚑</button><button class="mini" data-mute="${escH(m.h)}" aria-label="Silenciar">${MUTE.has(m.h) ? '🔈' : '🔇'}</button>` : ''}</li>`).join('');
   modal(`<h2>CHAT</h2>${log ? `<ul class="arm chatlog" id="chLog">${log}</ul>` : '<p class="mut">Todavía nadie dijo nada acá. ¡Saludá!</p>'}
-    ${window.PX_LIBRE === false ? '<div hidden id="chCont"></div><p class="mut">Elegí una frase:</p>' : `<div class="escribir"><input id="chTxt" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Escribí un mensaje…" value="${escH(borrador || '')}"><button class="y" id="chMandar">Enviar</button></div><div class="chcont" id="chCont"></div>
+    ${window.PX_LIBRE !== true ? '<div hidden id="chCont"></div><p class="mut">Elegí una frase:</p>' : `<div class="escribir"><input id="chTxt" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Escribí un mensaje…" value="${escH(borrador || '')}"><button class="y" id="chMandar">Enviar</button></div><div class="chcont" id="chCont"></div>
     <p class="mut">Lo que escribís lo ven solo mayores de 18. O elegí una frase rápida, que la ven todos:</p>`}<div class="chips iz">${cats.map(k => `<button data-cat="${k}" class="${k === cat ? 'y' : ''}">${k}</button>`).join('')}</div>
     <div class="lista frases">${FRASES.map((q, i) => q[0] === cat ? `<button data-f="${i}">${escH(q[1].replace('___', '…'))}${q[2] ? ' <em>elegir</em>' : ''}</button>` : '').join('')}</div>
     <div class="lista"><button class="sw" id="chOff" role="switch" aria-checked="${chatOff ? 'false' : 'true'}"><span><b>Ver lo que dicen los demás</b><small>Si lo apagás, no ves sus mensajes</small></span><em>${chatOff ? 'No' : 'Sí'}</em></button><button id="chVerReglas">📜 Reglas del chat</button></div><button class="big" data-x>Cerrar</button>`);
@@ -3675,7 +3675,7 @@ function libro(j) {
   if (!mio && (m.f[j.h] !== undefined || m.r[j.h] !== undefined)) filas = fila(yo.h + ' (vos)', m.f[j.h] ?? -1, m.r[j.h] ?? -1, 'recién') + filas;
   const firmar = mio ? '' : m.f[j.h] !== undefined ? '<p class="mut">Ya firmaste hoy. Mañana podés dejar otro sticker.</p>' : `<h3>Dejá tu sticker</h3><div class="stks">${STK.map((s, k) => `<button data-s="${k}" aria-label="Sticker ${s}">${s}</button>`).join('')}</div>`;
   m.msg = m.msg || {}; const yaMsg = m.msg[j.h];
-  const escribir = mio || window.PX_LIBRE === false || !j.h.startsWith('@') ? '' : yaMsg ? `<p class="mut">Tu mensaje de hoy: “${escH(yaMsg)}”</p>` : `<h3>Dejale un mensaje</h3><div class="escribir"><input id="lbTxt" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="Escribí algo lindo para ${escH(j.h)}…"><button class="y" id="lbMandar">Firmar</button></div><p class="chcont mut" style="text-align:left">Uno por día. Lo ve el dueño y quien visite su lote. Mismas reglas del chat.</p>`;
+  const escribir = mio || window.PX_LIBRE !== true || !j.h.startsWith('@') ? '' : yaMsg ? `<p class="mut">Tu mensaje de hoy: “${escH(yaMsg)}”</p>` : `<h3>Dejale un mensaje</h3><div class="escribir"><input id="lbTxt" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="Escribí algo lindo para ${escH(j.h)}…"><button class="y" id="lbMandar">Firmar</button></div><p class="chcont mut" style="text-align:left">Uno por día. Lo ve el dueño y quien visite su lote. Mismas reglas del chat.</p>`;
   const msgs = (VIVO ? (j._msgs || []) : []).filter(x => !x.oculto || mio || x.de === yo.h);
   const cuandoM = t => { const h = Math.round((Date.now() - t) / 3600e3); return h < 1 ? 'recién' : h < 24 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`; };
   const listaMsgs = msgs.length ? `<h3>💌 Mensajes</h3><ul class="arm libro chatlog">${msgs.map((x, k) => `<li${x.oculto ? ' style="opacity:.5"' : ''}><span><b>${escH(x.de === yo.h ? 'Vos' : x.de)}</b><small>“${escH(x.m)}” · ${cuandoM(x.t)}${x.oculto ? ' · oculto' : ''}</small></span>${x.de !== yo.h ? `<button class="mini" data-rmsg="${k}" aria-label="Reportar">⚑</button>` : ''}${mio ? `<button class="mini" data-omsg="${k}" aria-label="${x.oculto ? 'Mostrar' : 'Ocultar'}">${x.oculto ? '👁️' : '🙈'}</button>` : ''}</li>`).join('')}</ul>` : '';
