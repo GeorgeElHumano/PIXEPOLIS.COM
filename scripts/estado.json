@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 35,
+ "day": 36,
  "groups": [
   {
    "d": 0,
@@ -6628,6 +6628,51 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 36,
+   "a": "aliens",
+   "label": "gatos alienígenas",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@_hexekiah_",
+     "out": false
+    },
+    {
+     "n": "@d34d__b0dy",
+     "out": false
+    },
+    {
+     "n": "@lzzz_212gg",
+     "out": false
+    },
+    {
+     "n": "@haza1_83",
+     "out": false
+    },
+    {
+     "n": "@marijoomanguito",
+     "out": false
+    },
+    {
+     "n": "@xndr.bby",
+     "out": false
+    },
+    {
+     "n": "@angelde1128",
+     "out": false
+    },
+    {
+     "n": "@__agus__.0",
+     "out": false
+    },
+    {
+     "n": "@wh0is_l1ll0",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -7042,6 +7087,18 @@
    },
    "act": "reggae",
    "destacado": "@loa.lobo_"
+  },
+  {
+   "day": 36,
+   "new": 9,
+   "unfollows": 13,
+   "winner": {
+    "user": "@reb_wca",
+    "text": "que nos invadan gatos alienígenas",
+    "likes": 4
+   },
+   "act": "aliens",
+   "destacado": "@ggmeiiiii93"
   }
  ],
  "sorteos": [
@@ -7148,10 +7205,14 @@
   {
    "day": 35,
    "user": "@loa.lobo_"
+  },
+  {
+   "day": 36,
+   "user": "@ggmeiiiii93"
   }
  ],
  "destacado": {
-  "user": "@loa.lobo_",
-  "desde": 35
+  "user": "@ggmeiiiii93",
+  "desde": 36
  }
 }
