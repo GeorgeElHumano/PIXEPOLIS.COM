@@ -15,7 +15,7 @@
    POST /regalo/abrir    {t,de}   abrir un regalito que me dejaron
    GET  /misiones?t=TOKEN         regalo y misiones de hoy
    POST /misiones/evento {t,tipo} avisar "usé un objeto" / "puse un adorno"
-   POST /misiones/cobrar {t,k}    cobrar una misión cumplida (tope: 15 Pixel Coins por día)
+   POST /misiones/cobrar {t,k}    cobrar una misión cumplida (tope: TOPE_DIA, hoy 135 Pixel Coins por día)
    GET  /ciudad?t=TOKEN           todo para abrir la app: días, seguidores y cada pixelito reclamado con su lote
    POST /adorno          {t,id}   comprar un adorno de pago con Pixel Coins
    POST /baile           {t,id}   comprar un baile (id 4..15) con Pixel Coins

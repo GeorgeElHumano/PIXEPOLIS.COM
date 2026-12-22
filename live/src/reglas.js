@@ -39,10 +39,10 @@ export const STICKERS = 8;        // el libro de visitas se firma con un sticker
 export const REGALITOS = 3;       // flor, globo, osito: no valen coins
 export const MAX_EN_LOTE = 20;    // pixelitos a la vez en un lote
 export const MAX_EN_PLAZA = 40;   // pixelitos a la vez en la Plaza Central
-export const TOPE_DIA = 17;       // Pixel Coins por día entre regalo y misiones
-// [clave, meta, coins] · cada una da entre 2 y 5 y todas juntas suman TOPE_DIA
-export const MIS = [['reg', 1, 3], ['visita', 3, 3], ['like', 2, 3], ['usar', 5, 2], ['saludo', 1, 2], ['deco', 1, 2], ['acierto', 3, 2]]; // acierto (06/12): pegale con un globito/bola de nieve/confeti a 3 vecinos distintos
-if (MIS.reduce((s, m) => s + m[2], 0) !== TOPE_DIA || MIS.some(m => m[2] < 2 || m[2] > 5)) throw new Error('misiones mal armadas');
+export const TOPE_DIA = 135;      // Pixel Coins por día entre regalo y misiones
+// [clave, meta, coins] · cada una da entre 10 y 30 (22/12/2026, pedido de George) y todas juntas suman TOPE_DIA
+export const MIS = [['reg', 1, 10], ['visita', 3, 30], ['like', 2, 20], ['usar', 5, 20], ['saludo', 1, 10], ['deco', 1, 15], ['acierto', 3, 30]]; // acierto (06/12): pegale con un globito/bola de nieve/confeti a 3 vecinos distintos
+if (MIS.reduce((s, m) => s + m[2], 0) !== TOPE_DIA || MIS.some(m => m[2] < 10 || m[2] > 30)) throw new Error('misiones mal armadas');
 
 // Nivel de lote: puntos que te dan los demás. No da coins; desbloquea cosas para lucir.
 export const NIVELES = [0, 10, 30, 70, 150, 300], PTS = { visita: 1, sticker: 1, regalo: 2, like: 3 };

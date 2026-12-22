@@ -2878,9 +2878,9 @@ function pintarLuz() { $('bLuz').textContent = modoLuz === 'auto' ? '🌗' : mod
 $('bLuz').onclick = () => { modoLuz = modoLuz === 'auto' ? 'noche' : modoLuz === 'noche' ? 'dia' : 'auto'; store.set('luz', modoLuz); pintarLuz(); toast(modoLuz === 'auto' ? 'Día y noche automáticos 🌗' : modoLuz === 'noche' ? 'Siempre de noche 🌙' : 'Siempre de día ☀️'); };
 pintarLuz();
 
-/* ---------- regalo diario y misiones: 2 a 5 Pixel Coins cada una, tope de 15 por día ---------- */
-const TOPE_DIA = 17;
-const MIS = [['reg', '🎁 Regalo de hoy', 1, 3], ['visita', '🚶 Visitá 3 lotes de vecinos', 3, 3], ['like', '❤️ Dejá 2 corazones', 2, 3], ['usar', '🎮 Usá 5 objetos', 5, 2], ['saludo', '👋 Saludá con un emote', 1, 2], ['deco', '🏗️ Poné 1 adorno en tu lote', 1, 2], ['acierto', '🎈 Pegale a 3 vecinos con un globito', 3, 2]];
+/* ---------- regalo diario y misiones: 10 a 30 Pixel Coins cada una, tope de 135 por día (igual que live/src/reglas.js) ---------- */
+const TOPE_DIA = 135;
+const MIS = [['reg', '🎁 Regalo de hoy', 1, 10], ['visita', '🚶 Visitá 3 lotes de vecinos', 3, 30], ['like', '❤️ Dejá 2 corazones', 2, 20], ['usar', '🎮 Usá 5 objetos', 5, 20], ['saludo', '👋 Saludá con un emote', 1, 10], ['deco', '🏗️ Poné 1 adorno en tu lote', 1, 15], ['acierto', '🎈 Pegale a 3 vecinos con un globito', 3, 30]];
 const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 let M = store.get('mis', null);
 function misHoy() { if (!M || M.d !== hoy()) { M = { d: hoy(), n: { reg: 1 }, v: [], l: [], cob: {} }; store.set('mis', M); } return M; }
