@@ -27,6 +27,7 @@
 //   IG_TOKEN         token del usuario del sistema pixepolis-bot (publicar Reels, insights, seguidores)
 //   IG_DM_TOKEN      token de Instagram Login de @somoslospixelitos (bot de DM: RECLAMAR, BORRAR)
 
+import { EDAD_SCHEMA, edadDe, edadGuardar, edadBorrar, tapar } from '../../lib/edad.js';
 import { ALERT_TYPES, alertSchema, alert, once, vapid, pyDay, pyDayStart, PX_TYPES, pxSchema, difundir, avisarA } from '../../lib/alerts.js';
 
 const LINK_HOURS = 24;
@@ -106,7 +107,7 @@ const SCHEMA = [
 let ready = false;
 async function init(db) {
   if (ready) return;
-  await db.batch(SCHEMA.map(q => db.prepare(q)));
+  await db.batch([...SCHEMA, ...EDAD_SCHEMA].map(q => db.prepare(q)));
   ready = true;
 }
 
@@ -422,7 +423,7 @@ async function mine(db, D, env, handle) {
   const c = await db.prepare('SELECT ord, look, t FROM reclamos WHERE handle=?').bind(handle).first();
   const cu = await db.prepare('SELECT 1 FROM cuentas WHERE handle=?').bind(handle).first();
   if (c) { const L = JSON.parse(c.look); if (L.regaloOk && !L.regalo) await acreditar(db, handle, REGALO_COINS, 'regalo', 'Regalo de fundador', 'regalo-' + handle); }
-  return { pixelito: p, claim: c ? { ord: c.ord, t: c.t, look: JSON.parse(c.look) } : null, tieneClave: !!cu, ...(await bolsillo(db, handle)), pagos: pagosModo(env, handle), islas: islasCon(D), stats: await stats(db, D, env) };
+  return { pixelito: p, claim: c ? { ord: c.ord, t: c.t, look: JSON.parse(c.look) } : null, tieneClave: !!cu, edad: await edadDe(db, handle), ...(await bolsillo(db, handle)), pagos: pagosModo(env, handle), islas: islasCon(D), stats: await stats(db, D, env) };
 }
 async function bolsillo(db, handle) {
   const b = await db.prepare('SELECT coins FROM billetera WHERE handle=?').bind(handle).first();
@@ -622,7 +623,16 @@ export async function onRequest(ctx) {
     await init(db);
     const D = await loadData(ctx);
     // avisos push al admin: se mandan después de responder, así no demoran nada
+    const ojo = async (o, yo) => new Response(await tapar(db, JSON.stringify(o), yo), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } }); // los @ de menores (y de quien no dijo su edad) salen como "Pixelito 12345"
     const av = (type, title, body, opt) => ctx.waitUntil(alert(db, type, title, body, opt));
+
+    // Edad (22/12/2026): se dice una sola vez. Sin edad no se reclama, no se juega con récord y no se entra a la ciudad; menos de 13, cuenta cerrada; menos de 18, sin compras con dinero
+    if (path === 'edad' && M === 'POST') {
+      const b = await req.json().catch(() => ({})), h = await byToken(db, b.t);
+      if (!h) return fail(BAD_LINK, 404);
+      const r = await edadGuardar(db, h, b.nac); return json(r, r.error ? 400 : 200);
+    }
+    const sinEdad = e => json({ error: e === 'bloqueada' ? 'Esta cuenta está cerrada. Si es un error, un adulto puede escribir a ayuda@pixepolis.com.' : 'Primero decinos tu fecha de nacimiento.', edad: e }, 403);
 
     // Retrato de un pixelito reclamado (lo usa la rutina del Reel para el ganador del sorteo diario)
     // Todos los pixelitos reclamados con su look (para los juegos: así no se repiten siempre los mismos)
@@ -630,7 +640,7 @@ export async function onRequest(ctx) {
       const { results } = await db.prepare('SELECT handle, look FROM reclamos ORDER BY ord').all(), out = [];
       for (const r of results) { const b = D.P.get(r.handle); if (b && b.out) continue; let L = {}; try { L = JSON.parse(r.look) || {}; } catch (e) {}
         out.push({ handle: r.handle, L: { s: L.shirt || (b && b.shirt) || '#FF3D7F', pa: L.pants || (b && b.pants) || '#37474F', h: L.hair || (b && b.hair) || '#633806', k: L.skin || (b && b.skin) || '#FFD3A5', style: L.style, outfit: L.outfit, traje: L.ropa || {} }, acc: L.acc || '' }); }
-      return json({ pixelitos: out.slice(0, 2000) });
+      return ojo({ pixelitos: out.slice(0, 2000) }, null);
     }
     if (path === 'retrato' && M === 'GET') {
       const h = handleOf(url.searchParams.get('h') || '');
@@ -694,17 +704,18 @@ export async function onRequest(ctx) {
       const k = url.searchParams.get('juego') || '';
       if (!JUEGOS[k]) return fail('Ese juego no existe.', 404);
       const [h, s] = await db.batch([topHoy(db, k, pyDay()), topSiempre(db, k)]);
-      return json({ juego: k, hoy: h.results || [], siempre: s.results || [] });
+      return ojo({ juego: k, hoy: h.results || [], siempre: s.results || [] }, await byToken(db, url.searchParams.get('t')));
     }
     if (path === 'juegos' && M === 'GET') {
       const h = await byToken(db, url.searchParams.get('t'));
-      return json(await juegosInfo(db, D, h));
+      return ojo(await juegosInfo(db, D, h), h);
     }
     if (path === 'juegos' && M === 'POST') {
       const b = await req.json().catch(() => ({}));
       const h = await byToken(db, b.t);
       if (!h) return fail(BAD_LINK, 404);
       if (!await db.prepare('SELECT 1 FROM reclamos WHERE handle=?').bind(h).first()) return fail('Primero reclamá tu pixelito.', 403);
+      { const e = await edadDe(db, h); if (e !== 'adulto' && e !== 'menor') return sinEdad(e); }
       const g = JUEGOS[b.juego], v = Math.round(+b.valor);
       if (!g) return fail('Marca inválida.');
       const dia = pyDay();
@@ -712,7 +723,7 @@ export async function onRequest(ctx) {
       await db.prepare('INSERT INTO juegos_n(juego, dia, handle, n) VALUES(?,?,?,1) ON CONFLICT(juego, dia, handle) DO UPDATE SET n=n+1 WHERE juegos_n.n < 500').bind(b.juego, dia, h).run();
       if (!Number.isFinite(v) || v < g.min || v > g.top) return fail('Marca inválida.');
       await db.prepare(`INSERT INTO juegos(handle, juego, dia, valor, t) VALUES(?,?,?,?,?) ON CONFLICT(handle, juego, dia) DO UPDATE SET valor=excluded.valor, t=excluded.t WHERE excluded.valor ${g.max ? '>' : '<'} juegos.valor OR juegos.t < ?`).bind(h, b.juego, dia, v, now(), g.desde || 0).run();
-      return json(await juegosInfo(db, D, h));
+      return ojo(await juegosInfo(db, D, h), h);
     }
 
     if (path === 'yo' && M === 'GET') {
@@ -766,6 +777,7 @@ export async function onRequest(ctx) {
       const b = await req.json().catch(() => ({}));
       const h = await byToken(db, b.t);
       if (!h) return fail(BAD_LINK, 404);
+      { const e = await edadDe(db, h); if (e === 'menor') return json({ error: 'Las compras con dinero son solo para mayores de 18.', edad: e }, 403); if (e !== 'adulto') return sinEdad(e); }
       const pk = PACKS[b.sku]; if (!pk) return fail('Ese paquete no existe.');
       const modo = pagosModo(env, h);
       if (modo === 'pronto') return fail('La compra de Pixel Coins abre muy pronto.', 409);
@@ -783,6 +795,7 @@ export async function onRequest(ctx) {
       const b = await req.json().catch(() => ({}));
       const h = await byToken(db, b.t);
       if (!h) return fail(BAD_LINK, 404);
+      { const e = await edadDe(db, h); if (e !== 'adulto' && e !== 'menor') return sinEdad(e); }
       if (!TRAJES.includes(b.traje)) return fail('Ese traje no existe.');
       const pedidas = [...new Set(String(b.piezas || '').replace(/[^ctpf]/g, ''))];
       if (!pedidas.length) return fail('Elegí al menos una pieza.');
@@ -868,6 +881,7 @@ export async function onRequest(ctx) {
       const b = await req.json().catch(() => ({}));
       const h = await byToken(db, b.t);
       if (!h) return fail(BAD_LINK, 404);
+      { const e = await edadDe(db, h); if (e !== 'adulto' && e !== 'menor') return sinEdad(e); }
       const p = await pixelito(db, D, h);
       if (!p) return fail('No encontramos tu pixelito.', 404);
       if (p.out) return fail('Tu pixelito se fue en cohete. Volvé a seguirnos para recuperarlo.', 409);
@@ -1065,6 +1079,8 @@ export async function onRequest(ctx) {
       if (sub === 'push/off' && M === 'POST') { const b = await req.json().catch(() => ({})); await db.prepare('DELETE FROM pushsub WHERE ep=?').bind(String(b.ep || '')).run(); return json({ ok: true }); }
       if (sub === 'push/prefs' && M === 'POST') { const b = await req.json().catch(() => ({})); await db.prepare('UPDATE pushsub SET prefs=? WHERE ep=?').bind(JSON.stringify(b.prefs || {}), String(b.ep || '')).run(); return json({ ok: true }); }
       // Cuenta de prueba (para revisiones como la de Xsolla): crea un pixelito "nuevo" y devuelve un link de 24 h para crear la contraseña
+      // edad mal cargada: después de comprobarlo con la persona (o su madre, padre o tutor), se borra y la app la pide de nuevo
+      if (sub === 'edad' && M === 'POST') { const b = await req.json().catch(() => ({})), h = handleOf(b.h || ''); if (!HANDLE_RE.test(h)) return fail('Usuario no válido.'); return json({ ok: true, borrada: !!(await edadBorrar(db, h)) }); }
       if (sub === 'cuenta-prueba' && M === 'POST') {
         const b = await req.json().catch(() => ({})); const h = handleOf(b.handle || '');
         if (!HANDLE_RE.test(h)) return fail('Usuario no válido (solo letras, números, punto y guion bajo).');

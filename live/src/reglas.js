@@ -54,7 +54,10 @@ export const diaPy = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { time
 export const esHandle = h => typeof h === 'string' && /^@[a-z0-9._]{1,30}$/.test(h);
 
 const LARGAS = ['puta', 'puto', 'mierda', 'verga', 'concha', 'culiao', 'vagina', 'sexo', 'sexy', 'porno', 'nazi', 'hitler', 'droga', 'cocaina', 'marihuana', 'fuck', 'shit', 'bitch', 'dick', 'cock', 'pussy', 'idiota', 'imbecil', 'estupid', 'pelotud', 'boludo', 'forro', 'tarado', 'mogolic', 'retrasad', 'maric', 'trolo', 'cagar', 'cagad', 'poronga', 'mamada', 'pajer', 'zorra', 'violar', 'violad', 'matar', 'asesin', 'suicid', 'nderakore', 'tembo', 'kurepi', 'cogid', 'coger', 'chupala', 'chupame', 'culo'];
-const CORTAS = ['pene', 'penes', 'pija', 'pijas', 'faso', 'orto', 'teta', 'tetas', 'ass', 'gil', 'hdp', 'ctm', 'ptm', 'kys', 'paja', 'caca', 'pis', 'pito', 'tavy', 'kuli', 'xxx', 'wtf', 'sex', 'nalga', 'perra', 'fea', 'feo', 'gordo', 'gorda'];
+const CORTAS = ['tits', 'cum', 'hoe', 'nudez', 'pene', 'penes', 'pija', 'pijas', 'faso', 'orto', 'teta', 'tetas', 'ass', 'gil', 'hdp', 'ctm', 'ptm', 'kys', 'paja', 'caca', 'pis', 'pito', 'tavy', 'kuli', 'xxx', 'wtf', 'sex', 'nalga', 'perra', 'fea', 'feo', 'gordo', 'gorda'];
+// 22/12/2026: refuerzo del filtro (redes partidas en dos palabras, inglés y portugués)
+const REDES = ['instagram', 'whatsapp', 'whatsap', 'guasap', 'wasap', 'telegram', 'discord', 'snapchat', 'tiktok', 'facebook', 'messenger', 'onlyfans', 'twitter', 'roblox', 'youtube', 'twitch'];
+const MAS_MALAS = ['porn', 'pvta', 'pvto', 'putit', 'caralh', 'foda', 'foder', 'fodid', 'buceta', 'porra', 'merda', 'viado', 'asshole', 'dildo', 'boob', 'horny', 'penis', 'sexting', 'masturb', 'orgasm', 'desnuda', 'encuera'];
 export function nombreOk(raw) { // el mismo filtro de la app
   const s = String(raw || '').replace(/\s+/g, ' ').trim();
   if (s.length < 3 || s.length > 22 || !/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]+$/.test(s)) return null;
@@ -62,6 +65,7 @@ export function nombreOk(raw) { // el mismo filtro de la app
   const base = s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't'), junto = base.replace(/[^a-z]/g, '');
   if (/(.)\1\1/.test(junto) || /[bcdfghjklmnpqrstvwxz]{5,}/.test(junto) || (base.match(/[aeiouy]/g) || []).length < 2) return null;
   if (LARGAS.some(m => junto.includes(m)) || base.split(/[^a-z]+/).some(p => CORTAS.includes(p))) return null;
+  if (REDES.some(m => junto.includes(m)) || base.split(/[^a-z]+/).some(p => ['insta', 'ig', 'wsp', 'wpp', 'dm', 'snap', 'dc', 'cel', 'tel'].includes(p)) || MAS_MALAS.some(m => base.split(/[^a-z]+/).some(p => p.startsWith(m)))) return null; // tampoco redes ni contactos (22/12)
   return s.split(' ').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
 }
 
@@ -102,9 +106,13 @@ export const precioDe = id => (CAT[id] && CAT[id][0] > 0 && !NIVREQ[id] && id !=
    Bloquea: insultos y cosas feas (aunque estén con puntos, espacios, números o letras repetidas), links, mails, @, teléfonos
    y cualquier intento de pasar a hablar afuera del juego o de pedir datos personales (lo más importante si hay chicos). */
 export const CHAT_MAX = 80;
-const AFUERA = ['instagram', 'insta', 'ig', 'whatsapp', 'whatsap', 'wsp', 'wpp', 'wasap', 'guasap', 'telegram', 'discord', 'snapchat', 'snap', 'tiktok', 'facebook', 'face', 'messenger', 'kik', 'skype', 'twitter', 'onlyfans', 'privado', 'priv', 'dm', 'md', 'numero', 'telefono', 'celular', 'cel', 'tel', 'direccion', 'gmail', 'hotmail', 'mail', 'email', 'correo', 'link', 'url', 'www', 'http', 'https', 'com'];
-const DATOS = [/donde\s+viv/, /de\s+donde\s+sos/, /que\s+edad/, /cuantos\s+anos/, /tu\s+edad/, /how\s+old/, /where\s+do\s+you\s+live/, /pasame\s+tu/, /pasa\s+tu/, /dame\s+tu/, /manda(me)?\s+(una\s+)?foto/, /foto\s+tuya/, /tu\s+foto/, /tu\s+cara/, /send\s+pic/, /a\s+que\s+colegio/, /que\s+colegio/, /tu\s+escuela/, /tu\s+colegio/, /vivis\s+sol/, /estas\s+sol[oa]/, /tus\s+papas/, /no\s+le\s+digas/, /es\s+un\s+secreto/, /nuestro\s+secreto/, /tengo\s+\w+\s+anos/, /mi\s+edad/, /vivo\s+en/, /encontrarnos/, /vernos\s+en/, /juntarnos/];
-const MALAS = LARGAS.concat(['sexual', 'desnud', 'nude', 'nudes', 'pack', 'garch', 'chingad', 'pendej', 'cabron', 'mamon', 'verg', 'culer', 'joto', 'negr', 'sudac', 'judi', 'kill', 'rape', 'nigg', 'fag', 'whore', 'slut', 'cunt', 'bastard', 'motherf', 'retard', 'suicid', 'matate', 'matarte', 'cortarte', 'morite']);
+const AFUERA = ['instagram', 'insta', 'ig', 'whatsapp', 'whatsap', 'wsp', 'wpp', 'wasap', 'guasap', 'telegram', 'discord', 'snapchat', 'snap', 'tiktok', 'facebook', 'face', 'messenger', 'kik', 'skype', 'twitter', 'onlyfans', 'privado', 'priv', 'dm', 'md', 'numero', 'telefono', 'celular', 'cel', 'tel', 'direccion', 'gmail', 'hotmail', 'mail', 'email', 'correo', 'link', 'url', 'www', 'http', 'https', 'com', 'dc', 'roblox', 'twitch', 'youtube', 'steam', 'psn', 'xbox', 'threads', 'arroba', 'user', 'username', 'usuario', 'nick', 'phone', 'number', 'whats', 'zap', 'zapzap'];
+const DATOS = [/donde\s+viv/, /de\s+donde\s+sos/, /que\s+edad/, /cuantos\s+anos/, /tu\s+edad/, /how\s+old/, /where\s+do\s+you\s+live/, /pasame\s+tu/, /pasa\s+tu/, /dame\s+tu/, /manda(me)?\s+(una\s+)?foto/, /foto\s+tuya/, /tu\s+foto/, /tu\s+cara/, /send\s+pic/, /a\s+que\s+colegio/, /que\s+colegio/, /tu\s+escuela/, /tu\s+colegio/, /vivis\s+sol/, /estas\s+sol[oa]/, /tus\s+papas/, /no\s+le\s+digas/, /es\s+un\s+secreto/, /nuestro\s+secreto/, /tengo\s+\w+\s+anos/, /mi\s+edad/, /vivo\s+en/, /encontrarnos/, /vernos\s+en/, /juntarnos/,
+  /(manda|mandame|pasa|pasame|envia|enviame|send|send\s+me|show\s+me|manda\s+me)\s+(una\s+|un\s+|tu\s+|a\s+|ur\s+|your\s+|uma\s+|sua\s+)?(foto|fotito|selfie|pic|picture|photo|video)/, /(your|ur)\s+(age|pic|photo|adress|address|school|face)/, /what\s+school/, /where\s+(are\s+)?(you|u)\s+(live|from)/, /are\s+you\s+alone/,
+  /quantos\s+anos/, /onde\s+(voce|vc)\s+mora/, /de\s+onde\s+(voce|vc)/, /(ser|sos|be)\s+(mi|my|minha|meu)\s+(novi|girlfriend|boyfriend|gf|bf|namorad)/, /(quer|queres|quieres|want)\s+.*(novi[oa]|namorad|girlfriend|boyfriend)/,
+  /(agrega|agregame|seguime|sigueme|buscame|escribime|escribeme|hablame|add|follow|text|dm)\s+(me|en|por|al)\b/, /\b(agregame|seguime|sigueme|buscame|escribime|escribeme)\b/, /tengo\s+(once|doce|trece|catorce|quince|dieci\w+)/, /\bi\s*(m|am)\s+\w+\s+years/, /cual\s+es\s+tu\s+(nombre|edad|numero)/, /tu\s+(nombre|numero)\s+(real|verdadero)/];
+const NUMS = new Set(['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'um', 'dois', 'quatro', 'sete', 'oito', 'nove']);
+const MALAS = LARGAS.concat(MAS_MALAS, ['sexual', 'desnud', 'nude', 'nudes', 'pack', 'garch', 'chingad', 'pendej', 'cabron', 'mamon', 'verg', 'culer', 'joto', 'negr', 'sudac', 'judi', 'kill', 'rape', 'nigg', 'fag', 'whore', 'slut', 'cunt', 'bastard', 'motherf', 'retard', 'suicid', 'matate', 'matarte', 'cortarte', 'morite']);
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/0/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[4@]/g, 'a').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/8/g, 'b').replace(/9/g, 'g');
 const sinRep = s => s.replace(/(.)\1+/g, '$1'); // puuuuta → puta
 export function chatOk(raw) {
@@ -120,6 +128,8 @@ export function chatOk(raw) {
   const sueltas = []; let run = ''; for (const p of pal) { if (p.length === 1) run += p; else { if (run.length > 2) sueltas.push(run, sinRep(run)); run = ''; } } if (run.length > 2) sueltas.push(run, sinRep(run));
   const todas = [...new Set([...pal, ...palR, ...sueltas])];
   if (todas.some(p => AFUERA.includes(p))) return { r: 'afuera' };
+  for (const l of [pal, palR]) for (let i = 1; i < l.length; i++) if (REDES.includes(l[i - 1] + l[i]) || REDES.includes(l[i - 1] + l[i] + (l[i + 1] || ''))) return { r: 'afuera' }; // "tik tok", "tele gram"
+  if (pal.filter(p => NUMS.has(p)).length + (s.match(/\d/g) || []).length >= 5 || pal.filter(p => NUMS.has(p)).length >= 4) return { r: 'numeros' }; // teléfonos dictados con palabras
   const plano = palR.join(' ');
   if (DATOS.some(re => re.test(plano) || re.test(pal.join(' ')))) return { r: 'datos' };
   if (todas.some(p => MALAS.some(m => p.startsWith(m)) || CORTAS.includes(p))) return { r: 'feo' };

@@ -5,6 +5,6 @@
 <body><main><p id="m" role="status"></p><a href="/?mi=1">Ir a pixepolis.com</a></main>
 <script>
 // A esta página manda la ciudad cuando el servidor no deja entrar. El permiso lo decide el servidor (/live/ciudad), no esta página.
-var M = { cerrado: 'Pixépolis Club abre al llegar a los 1.000 seguidores. Si te invitaron a probar, entrá primero con tu cuenta en pixepolis.com y volvé a esta dirección.', reclamo: 'Necesitás tener tu pixelito reclamado para entrar.', red: 'No se pudo conectar. Probá de nuevo en un rato.' };
+var M = { cerrado: 'Pixépolis Club abre al llegar a los 1.000 seguidores. Si te invitaron a probar, entrá primero con tu cuenta en pixepolis.com y volvé a esta dirección.', bloqueada: 'Esta cuenta está cerrada. Si es un error, un adulto puede escribir a ayuda@pixepolis.com.', reclamo: 'Necesitás tener tu pixelito reclamado para entrar.', red: 'No se pudo conectar. Probá de nuevo en un rato.' };
 document.getElementById('m').textContent = M[location.hash.slice(1)] || M.cerrado;
 </script></body></html>

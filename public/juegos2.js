@@ -137,7 +137,7 @@
   async function pintarTops() {
     const k = actual, el = topsEl; if (!k || !el || P_.DEMO || !LISTA[k]) return;
     try {
-      const r = await (await fetch('/api/juegos/top?juego=' + encodeURIComponent(k), { cache: 'no-store' })).json(); if (r.error || el !== topsEl) return;
+      const r = await (await fetch('/api/juegos/top?juego=' + encodeURIComponent(k) + (P_.token ? '&t=' + encodeURIComponent(P_.token) : ''), { cache: 'no-store' })).json(); if (r.error || el !== topsEl) return;
       const yoH = P_.me && P_.me.pixelito && P_.me.pixelito.handle, f = LISTA[k][3], e = P_.esc || (x => String(x).replace(/[&<>"]/g, ''));
       const lista = a => '<ol class="jtop5">' + a.map(x => `<li${x.handle === yoH ? ' class="yo"' : ''}><span>${e(x.handle)}</span><b>${e(f(x.valor))}</b></li>`).join('') + '</ol>';
       const tit = t => `<div style="font:10px 'Press Start 2P',monospace;color:#FF3D7F;margin:2px 0 4px">${t}</div>`;

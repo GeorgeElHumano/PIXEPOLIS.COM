@@ -265,6 +265,9 @@ const V = {
         if (ac === 'bloquear' && !b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Tocá otra vez: sin chat para siempre'; return; }
         b.disabled = true; try { await lv('POST', 'accion', { id: +id, accion: ac, horas: +horas || 24 }); toast('Listo'); show('chat', true); } catch (e) { b.disabled = false; toast(e.message); } });
       document.querySelectorAll('[data-quitar]').forEach(b => b.onclick = async () => { try { await lv('POST', 'silencio', { h: b.dataset.quitar, horas: 0 }); toast('Chat devuelto'); show('chat', true); } catch (e) { toast(e.message); } });
+      const fm = f => async () => { const h = '@' + $('fmH').value.trim().toLowerCase().replace(/^@/, ''); if (!/^@[a-z0-9._]{1,30}$/.test(h)) return toast('Escribí un @ válido'); try { toast(await f(h)); show('chat', true); } catch (e) { toast(e.message); } };
+      $('fmSin').onclick = fm(async h => { await lv('POST', 'silencio', { h, horas: -1, motivo: 'pedido de la familia' }); return h + ' quedó sin chat'; });
+      $('fmEd').onclick = fm(async h => (await api('POST', 'edad', { h })).borrada ? 'Listo: se le pide de nuevo al entrar' : h + ' no tenía edad cargada');
       document.querySelectorAll('[data-est]').forEach(b => b.onclick = () => { window.__chatEst = b.dataset.est; show('chat'); });
     }, 0);
     const tarjeta = x => `<div class="card" style="${x.estado === 'george' ? 'border-color:#FF3D7F' : ''}">
@@ -279,6 +282,7 @@ const V = {
       <p class="muted">Claude revisa los reportes una vez por día: resuelve lo simple (spam, insultos leves) con silencios cortos y te deja <b>⚠️ PARA VOS</b> lo grave. Solo vos podés sacarle el chat a alguien para siempre. 3 reportes de personas distintas en 24 h pausan el chat de esa persona hasta que se revise.</p>
       <div style="display:flex;gap:8px"><button class="btn ${est === 'abiertos' ? 'main' : ''}" data-est="abiertos">Abiertos</button><button class="btn ${est === 'todos' ? 'main' : ''}" data-est="todos">Todos (7 días)</button></div></div>
       ${r.reportes.length ? r.reportes.map(tarjeta).join('') : '<div class="card"><div class="empty">No hay reportes. 🎉</div></div>'}
+      <div class="card"><h2>FAMILIAS Y EDAD</h2><p class="muted" style="margin-top:0">Para los pedidos que llegan a ayuda@pixepolis.com. Comprobá antes que la cuenta sea de quien escribe.</p><input id="fmH" type="text" autocapitalize="none" placeholder="@usuario" aria-label="Usuario" style="margin-bottom:8px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="fmSin">Quitarle el chat</button><button class="btn" id="fmEd">Pedir la edad de nuevo</button></div></div>
       <div class="card"><h2>SIN CHAT AHORA · ${n(r.silencios.length)}</h2>${r.silencios.length ? `<table>${r.silencios.map(x => `<tr><td><b>${esc(x.handle)}</b><br><span class="muted">${esc(x.motivo || '')} · ${x.por === 'auto' ? 'automático' : x.por === 'claude' ? 'Claude' : 'vos'}</span></td><td>${x.hasta > 4e12 ? 'para siempre' : 'hasta ' + hora(x.hasta)}</td><td class="n"><button class="btn" data-quitar="${esc(x.handle)}">Devolver</button></td></tr>`).join('')}</table>` : '<div class="empty">Nadie.</div>'}</div>`;
   },
   async ciudad() {

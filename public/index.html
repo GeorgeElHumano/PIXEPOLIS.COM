@@ -462,7 +462,7 @@
       <div class="packs" id="packs"></div>
       <p class="note" style="margin-top:6px" id="packNote">Pixel Coins: muy pronto. Los paquetes grandes traen coins de regalo.</p>
       <p class="note">Lo que compres se ve en la web y en el video diario de Los Pixelitos. Las Pixel Coins son la moneda del juego y solo se usan dentro de Pixépolis.</p>
-      <p class="note"><b>Si sos menor de edad, pedile a un adulto antes de comprar.</b></p>
+      <p class="note"><b>Las compras con dinero son solo para mayores de 18.</b></p>
     </div>
     <div class="card" id="stepIsla" data-sec="isla">
       <h2 id="islaTitle">PASO 2 · TU ISLA</h2>
@@ -524,7 +524,7 @@
     </div>
   </section>
 
-  <footer>@somoslospixelitos · <a href="https://instagram.com/somoslospixelitos" target="_blank" rel="noopener">Instagram</a> · <a href="/terminos/">Términos</a> · <a href="/privacidad/">Privacidad</a></footer>
+  <footer>@somoslospixelitos · <a href="https://instagram.com/somoslospixelitos" target="_blank" rel="noopener">Instagram</a> · <a href="/terminos/">Términos</a> · <a href="/privacidad/">Privacidad</a> · <a href="/normas/">Reglas y familias</a></footer>
 </main>
 <div class="dock" id="dock" hidden><div class="in">
   <button class="btn big main" id="claimBtn">¡RECLAMAR MI PIXELITO!</button>
@@ -1435,6 +1435,7 @@ const realApi = {
   reclamar: (t, look, sigo) => fetch('/api/reclamar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t, look, sigo }) }).then(J),
   clave: (t, clave) => fetch('/api/clave', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t, clave }) }).then(J),
   entrar: (usuario, clave) => fetch('/api/entrar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ usuario, clave }) }).then(J),
+  edad: (t, nac) => fetch('/api/edad', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t, nac }) }).then(J),
   pack: (t, sku) => fetch('/api/pack', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t, sku }) }).then(J),
   comprar: (t, traje, piezas) => fetch('/api/comprar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t, traje, piezas }) }).then(J),
   salir: t => fetch('/api/salir', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t }) }).then(J),
@@ -1490,9 +1491,9 @@ let token = null, me = null, look = { ...LOOK0 }, homeIslas = [];
 /* ---------- desde la apertura (1.000 seguidores) pixepolis.com ES la ciudad ----------
    Quien ya tiene su pixelito reclamado y la sesión iniciada entra directo a /ciudad/. Los demás ven esta página para reclamarlo.
    Desde la ciudad se vuelve acá (Mi pixelito, ropa, tienda) con /?mi=1, que no redirige. */
-let ciudadOk = !['mi', 't', 'pago', 'retrato', 'inicio'].some(k => qs.has(k));
+let ciudadOk = qs.has('edad') || !['mi', 't', 'pago', 'retrato', 'inicio'].some(k => qs.has(k));
 function aLaCiudad(s) {
-  if (!ciudadOk || !s.abierta || !me || !me.claim || viaLink || typeof DEMO !== 'undefined' && DEMO) return; ciudadOk = false;
+  if (!ciudadOk || !s.abierta || !me || !me.claim || me.edad === 'falta' || me.edad === 'bloqueada' || viaLink || typeof DEMO !== 'undefined' && DEMO) return; ciudadOk = false;
   try { if (Date.now() - (+sessionStorage.getItem('pxCiu') || 0) < 30e3) return; sessionStorage.setItem('pxCiu', Date.now()); } catch (e) {} // nunca dos veces seguidas: si la ciudad falla, te quedás acá
   location.replace('/ciudad/');
 }
@@ -1517,6 +1518,9 @@ async function route(t, deLink) {
   }
   setUrl(deLink ? t : null); me = r; look = { ...LOOK0, ...(r.claim ? r.claim.look : {}) };
   $('claimMsg').textContent = '';
+  if (!DEMO && r.edad === 'bloqueada') return edadCerrada();
+  if (!DEMO && r.edad === 'falta') await edadPedir();
+  if (me.edad === 'bloqueada') return edadCerrada();
   renderMine(true); show('vMine'); refreshCount();
   if (qs.get('pago') === 'ok') { pagoVuelta(r.coins || 0); return; }
   if (deLink && !DEMO && (!r.tieneClave || qs.get('clave') === '1')) pwOpen(!!r.tieneClave);
@@ -1680,8 +1684,8 @@ function renderShop() {
   $('coinBar2').innerHTML = $('coinBar').innerHTML = `<span>${coin}<b>${fmt(me.coins || 0)}</b> <small>Pixel Coins</small></span><small>${me.pagos === 'pronto' ? 'Compra de coins: muy pronto' : me.pagos === 'prueba' ? 'MODO PRUEBA · no se cobra' : 'Pago seguro con ' + PAGA()}</small>`;
   coinIcon($('coinIco'));
   $('shopTit').textContent = 'TIENDA';
-  $('packNote').innerHTML = (me.pagos === 'pronto' ? 'Paquetes de Pixel Coins: muy pronto. Los paquetes grandes traen coins de regalo.' : 'Los paquetes grandes traen coins de regalo. Las coins no se pueden cambiar por dinero.') + ' <a href="/terminos/" target="_blank" rel="noopener">Términos y reembolsos</a>.';
-  $('packs').innerHTML = PACKS.map(([sku, n, usd, bonus]) => `<button type="button" class="${me.pagos === 'pronto' ? 'pronto' : ''}" data-pack="${sku}"><b>${fmt(n)}</b><span>$${usd}</span>${bonus ? `<em>${bonus}</em>` : ''}</button>`).join('');
+  $('packNote').innerHTML = me.edad === 'menor' ? 'Ganá Pixel Coins gratis con las misiones de la ciudad. Las compras con dinero son solo para mayores de 18.' : (me.pagos === 'pronto' ? 'Paquetes de Pixel Coins: muy pronto. Los paquetes grandes traen coins de regalo.' : 'Los paquetes grandes traen coins de regalo. Las coins no se pueden cambiar por dinero.') + ' <a href="/terminos/" target="_blank" rel="noopener">Términos y reembolsos</a>.';
+  $('packs').innerHTML = me.edad === 'menor' ? '' : PACKS.map(([sku, n, usd, bonus]) => `<button type="button" class="${me.pagos === 'pronto' ? 'pronto' : ''}" data-pack="${sku}"><b>${fmt(n)}</b><span>$${usd}</span>${bonus ? `<em>${bonus}</em>` : ''}</button>`).join('');
   $('pzBox').innerHTML = z;
   // regalo de fundador: 300 Pixel Coins a los primeros 1.000 en reclamar (alcanzan para un traje o 3 piezas sueltas)
   let h = '';
@@ -1798,8 +1802,9 @@ async function tebexVentana(ident) {
 function comprarPack(sku) {
   const p = PACKS.find(x => x[0] === sku); if (!p) return;
   const dibujo = c => { c.save(); c.scale(5, 5); c.translate(1.5, 1.5); coinIcon({ getContext: () => c }); c.restore(); };
+  if (me.edad === 'menor') { abrirCompra(dibujo, `${fmt(p[1])} COINS`, 'Las compras con dinero son solo para mayores de 18. Igual podés ganar Pixel Coins gratis con las misiones de la ciudad.', 'OK', async () => true); return; }
   if (me.pagos === 'pronto') { abrirCompra(dibujo, `${fmt(p[1])} COINS`, 'La compra de Pixel Coins abre muy pronto.', 'OK', async () => true); return; }
-  const txt = `Vas a pagar <b>$${p[2]}</b> por <b>${fmt(p[1])} Pixel Coins</b>${p[3] ? ` (${p[3]} de regalo)` : ''}.<br>` + (me.pagos === 'prueba' ? '<b>Modo prueba:</b> no se cobra nada.' : 'El pago se hace en la página segura de ' + PAGA() + ' con tarjeta u otros medios. Al confirmarse, las coins aparecen en tu cuenta.') + '<br><small>Si sos menor de edad, pedile a un adulto. Al comprar aceptás los <a href="/terminos/" target="_blank" rel="noopener">Términos y condiciones</a> (incluye <a href="/terminos/#reembolsos" target="_blank" rel="noopener">reembolsos</a>).</small>';
+  const txt = `Vas a pagar <b>$${p[2]}</b> por <b>${fmt(p[1])} Pixel Coins</b>${p[3] ? ` (${p[3]} de regalo)` : ''}.<br>` + (me.pagos === 'prueba' ? '<b>Modo prueba:</b> no se cobra nada.' : 'El pago se hace en la página segura de ' + PAGA() + ' con tarjeta u otros medios. Al confirmarse, las coins aparecen en tu cuenta.') + '<br><small>Compras solo para mayores de 18. Al comprar aceptás los <a href="/terminos/" target="_blank" rel="noopener">Términos y condiciones</a> (incluye <a href="/terminos/#reembolsos" target="_blank" rel="noopener">reembolsos</a>).</small>';
   abrirCompra(dibujo, `${fmt(p[1])} COINS`, txt, me.pagos === 'prueba' ? 'COMPRAR (PRUEBA)' : 'IR A PAGAR', async () => {
     const r = await API.pack(token, sku).catch(() => ({ error: 'No pudimos conectar. Probá de nuevo.' }));
     if (r.error) { $('buyMsg').textContent = r.error; return false; }
@@ -1819,6 +1824,28 @@ function changed() {
 $('toIsla').onclick = () => irTab('isla');
 $('isPrev').onclick = () => $('islas').scrollBy({ left: -$('islas').clientWidth * .75, behavior: 'smooth' });
 $('isNext').onclick = () => $('islas').scrollBy({ left: $('islas').clientWidth * .75, behavior: 'smooth' });
+/* 22/12/2026: fecha de nacimiento, una sola vez. No se dice qué cambia según la edad para que nadie elija la fecha que le conviene; el detalle está en /normas/ */
+function edadCerrada() { SES.set(null); me = null; setUrl(null); showErr('CUENTA CERRADA', 'No podés usar Pixépolis Club con esta cuenta. Si es un error, tu mamá, papá o tutor puede escribir a ayuda@pixepolis.com.'); }
+function edadPedir() {
+  return new Promise(listo => {
+    const o = document.createElement('div'), M = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], A = new Date().getFullYear();
+    o.id = 'edadOv'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'edTit');
+    const S = 'style="width:100%;min-height:48px;font-size:16px;border:3px solid #14121F;border-radius:10px;background:#fff;color:#14121F;padding:6px"', op = (v, t) => `<option value="${v}">${t}</option>`;
+    o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(20,18,31,.88);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto';
+    o.innerHTML = `<form style="background:#FFE14D;border:4px solid #14121F;box-shadow:6px 6px 0 #14121F;border-radius:12px;padding:20px 16px;max-width:380px;width:100%;box-sizing:border-box;text-align:center;color:#14121F"><p id="edTit" style="font:14px/1.7 'Press Start 2P',monospace;margin:0 0 12px;color:#C2185B">¿CUÁNDO NACISTE?</p><p style="margin:0 0 14px;font-weight:600;line-height:1.5">Lo pedimos una sola vez, para cuidar a todos. Poné tu fecha de verdad: después no la podés cambiar.</p>
+      <div style="display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:8px;text-align:left"><label>Día<select id="edD" required ${S}>${op('', '—')}${Array.from({ length: 31 }, (_, i) => op(i + 1, i + 1)).join('')}</select></label><label>Mes<select id="edM" required ${S}>${op('', '—')}${M.map((m, i) => op(i + 1, m)).join('')}</select></label><label>Año<select id="edA" required ${S}>${op('', '—')}${Array.from({ length: 101 }, (_, i) => op(A - i, A - i)).join('')}</select></label></div>
+      <p id="edMsg" role="alert" style="min-height:22px;margin:10px 0 4px;font-weight:700;color:#B00020"></p><button id="edOk" style="display:block;width:100%;background:#FF3D7F;color:#fff;font-weight:700;font-size:16px;border:3px solid #14121F;border-radius:10px;padding:14px;min-height:48px">Continuar</button><p style="margin:12px 0 0;font-size:13px;line-height:1.5"><a href="/normas/" target="_blank" rel="noopener" style="color:#14121F">Reglas y guía para familias</a> · <a href="/privacidad/" target="_blank" rel="noopener" style="color:#14121F">Privacidad</a></p></form>`;
+    document.body.appendChild(o); $('edD').focus(); let seguro = '';
+    o.querySelector('form').onsubmit = async e => {
+      e.preventDefault(); const p = n => String(n).padStart(2, '0'), d = +$('edD').value, m = +$('edM').value, a = +$('edA').value, nac = `${a}-${p(m)}-${p(d)}`, f = new Date(Date.UTC(a, m - 1, d));
+      if (f.getUTCDate() !== d) { $('edMsg').textContent = 'Esa fecha no existe. Revisala.'; return; }
+      if (seguro !== nac) { seguro = nac; $('edMsg').textContent = `¿Naciste el ${d} de ${M[m - 1]} de ${a}?`; $('edOk').textContent = 'Sí, es correcto'; return; }
+      $('edOk').disabled = true; const r = await API.edad(token, nac).catch(() => ({ error: 'No pudimos conectar. Probá de nuevo.' })); $('edOk').disabled = false;
+      if (r.error) { $('edMsg').textContent = r.error; return; } me.edad = r.edad; o.remove(); listo();
+    };
+    o.querySelectorAll('select').forEach(x => x.onchange = () => { seguro = ''; $('edMsg').textContent = ''; $('edOk').textContent = 'Continuar'; });
+  });
+}
 /* 19/12/2026: paso obligatorio de seguirnos para las cuentas de las que Instagram no dice si nos siguen */
 function pedirSeguir() {
   let o = $('segOv');

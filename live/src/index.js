@@ -26,6 +26,8 @@
    GET /online?donde=…            avisar dónde estoy y ver quién está en línea y dónde · POST /online/salir al cerrar
    (cada GET /ciudad anota una entrada en ciudad_entradas: el panel /admin → 🏙️ Ciudad muestra cuánta gente entra) */
 import { AF, AD, EMOS, BAILES, STICKERS, REGALITOS, MAX_EN_LOTE, MAX_EN_PLAZA, PTS, nivelDe, TOPE_DIA, MIS, diaPy, esHandle, nombreOk, decoOk, terrOk, precioDe, chatOk, CHAT_MAX, petPrecio, petNombre, petAhora, PET_SUMA, mascotaOk } from './reglas.js';
+import { EDAD_SCHEMA, edadDe, resolver, oculto, tapar, destapar, delata } from '../../lib/edad.js'; // edad, @ ocultos y reglas para menores (22/12/2026)
+import { alert } from '../../lib/alerts.js';
 import FRASES from './frases.json'; // chat de frases: por cada frase, cuántas opciones tiene su hueco (0 = sin hueco)
 
 const SCHEMA = [
@@ -49,6 +51,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS chat_rep(id INTEGER PRIMARY KEY AUTOINCREMENT, de TEXT NOT NULL, contra TEXT NOT NULL, sala TEXT, motivo TEXT, ctx TEXT, t INTEGER NOT NULL, estado TEXT NOT NULL DEFAULT 'nuevo', accion TEXT, nota TEXT, por TEXT, rev INTEGER)`,
   `CREATE TABLE IF NOT EXISTS chat_sil(handle TEXT PRIMARY KEY, hasta INTEGER NOT NULL, motivo TEXT, por TEXT, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS mision_refs(handle TEXT NOT NULL, dia TEXT NOT NULL, k TEXT NOT NULL, ref TEXT NOT NULL, PRIMARY KEY(handle, dia, k, ref))`,
+  ...EDAD_SCHEMA,
 ];
 let listo = false, abiertaT = 0, abiertaV = false;
 // la ciudad se abre sola: el sitio anota 'px:abierta' cuando los seguidores llegan a 1.000 (misma base). Se vuelve a mirar cada minuto hasta que abre.
@@ -83,13 +86,15 @@ async function ciudad(env, db) {
   const lik = new Map((await db.prepare('SELECT handle, COUNT(*) n FROM lote_likes GROUP BY handle').all()).results.map(r => [r.handle, r.n]));
   const masc = new Map((await db.prepare('SELECT handle, m FROM mascotas').all()).results.map(r => { try { return [r.handle, JSON.parse(r.m)]; } catch (e) { return [r.handle, null]; } }));
   const jug = [];
+  const cerradas = new Set((await db.prepare('SELECT handle FROM edades WHERE bloq = 1').all()).results.map(r => r.handle)); // cuentas de menores de 13: no aparecen
   for (const r of rec) {
-    const b = baseDe.get(r.handle); if (b && b[8]) continue; // dejó de seguir: su pixelito está apagado
+    if (cerradas.has(r.handle)) continue; const b = baseDe.get(r.handle); if (b && b[8]) continue; // dejó de seguir: su pixelito está apagado
     let L = {}; try { L = JSON.parse(r.look) || {}; } catch (e) {}
     const l = lotes.get(r.handle), q = lib.get(r.handle) || {}, likes = lik.get(r.handle) || 0, pts = (q.v || 0) * PTS.visita + (q.s || 0) * PTS.sticker + (q.g || 0) * PTS.regalo + likes * PTS.like;
     let lote = null; if (l) { try { lote = { nombre: l.nombre, afuera: JSON.parse(l.afuera), adentro: JSON.parse(l.adentro), candado: !!l.candado }; } catch (e) {} }
     jug.push({ h: r.handle, o: r.ord, f: !!L.regaloOk, L: { s: L.shirt || (b && b[4]) || '#FF3D7F', pa: L.pants || (b && b[7]) || '#37474F', h: L.hair || (b && b[5]) || '#633806', k: L.skin || (b && b[6]) || '#FFD3A5', style: L.style, outfit: L.outfit, traje: L.ropa || {} }, acc: L.acc || '', isla: L.isla == null ? null : L.isla, likes, pts, lote, m: masc.get(r.handle) || null });
   }
+  await resolver(db, jug.map(j => j.h)); for (const j of jug) if (j.lote && oculto(j.h) && delata(j.lote.nombre, j.h)) j.lote.nombre = null; // @ oculto: el nombre del lote no puede decirlo
   CIU_T = Date.now(); return CIU = { islas: data.islas || [], total, dest: (data.islas || []).filter(i => i.dest).map(i => ({ day: i.day, user: i.dest })), jug };
 }
 /* ---------- chat libre: silencios y reportes ---------- */
@@ -104,6 +109,8 @@ async function reportar(db, de, contra, sala, motivo) {
   const sal = (await db.prepare('SELECT handle h, txt s, ok, t FROM chat_log WHERE sala=? AND t>? ORDER BY t DESC LIMIT 25').bind(sala || '', t - 10 * 60e3).all()).results.reverse();
   const suyo = (await db.prepare('SELECT handle h, sala, txt s, ok, t FROM chat_log WHERE handle=? AND t>? ORDER BY t DESC LIMIT 15').bind(contra, t - 3600e3).all()).results.reverse();
   await db.prepare('INSERT INTO chat_rep(de, contra, sala, motivo, ctx, t) VALUES(?,?,?,?,?,?)').bind(de, contra, sala || '', motivo, JSON.stringify({ sala: sal, suyo }), t).run();
+  // lo grave le llega a George al momento, sin esperar la revisión diaria
+  if (['sexual', 'datos', 'acoso'].includes(motivo)) await alert(db, 'problema', '⚠️ Reporte grave en el chat', `Contra ${contra} (${motivo}). Revisalo ahora en el panel.`, { url: '/admin/#chat', key: 'rep-' + contra, every: 3600e3 });
   // 3 personas distintas lo reportan en 24 h (sin revisar) → silencio automático de 24 h hasta que se revise
   const n = (await db.prepare("SELECT COUNT(DISTINCT de) n FROM chat_rep WHERE contra=? AND estado='nuevo' AND t>?").bind(contra, t - 864e5).first()).n;
   if (n >= 3 && !(await silencioDe(db, contra))) await db.prepare('INSERT INTO chat_sil(handle, hasta, motivo, por, t) VALUES(?,?,?,?,?) ON CONFLICT(handle) DO UPDATE SET hasta=excluded.hasta, motivo=excluded.motivo, por=excluded.por, t=excluded.t').bind(contra, t + 864e5, '3 reportes en 24 h', 'auto', t).run();
@@ -179,19 +186,28 @@ async function cobrar(db, h, k) {
 }
 
 export default {
+  // toda respuesta pasa por acá: los @ de menores (y de quien no dijo su edad) salen como "Pixelito 12345". La moderación ve los @ de verdad
   async fetch(req, env) {
+    const c = { yo: null, mod: false }, r = await this.manejar(req, env, c);
+    if (r.status === 101 || c.mod) return r;
+    try { return new Response(await tapar(env.DB, await r.text(), c.yo), { status: r.status, headers: r.headers }); } catch (e) { return json({ error: 'servidor' }, 500); }
+  },
+  async manejar(req, env, c) {
     const u = new URL(req.url), p = u.pathname.split('/').filter(Boolean).map(decodeURIComponent), db = await base(env);
     if (p[0] === 'live') p.shift(); // publicado vive en pixepolis.com/live/* (igual que NOX)
     // hasta la apertura (ABIERTO=1) solo entran el admin y los invitados a probar (PRUEBA="@a,@b")
     const abierto = env.ABIERTO === '1' || await abiertaSola(db); // ABIERTO=1 a mano, o la apertura automática que anota el sitio al llegar a los 1.000 seguidores
     const pasa = h => !!env.DEV || abierto || [env.ADMIN || '@georgeelhumano', ...String(env.PRUEBA || '').split(',')].map(x => x.trim().toLowerCase()).filter(Boolean).includes(h);
     const body = req.method === 'GET' ? {} : await req.json().catch(() => ({}));
-    const yo = async () => { const h = await quien(env, body.t || u.searchParams.get('t'), body.dev || u.searchParams.get('dev')); return h && pasa(h) ? h : null; };
     try {
+      // quién sos y tu edad: sin edad (o con menos de 13) no se entra a nada
+      const H = await quien(env, typeof body.t === 'string' ? body.t : u.searchParams.get('t'), body.dev || u.searchParams.get('dev')), edad = H ? await edadDe(db, H) : null, adulto = edad === 'adulto'; c.yo = H;
+      const yo = async () => H && pasa(H) && (adulto || edad === 'menor') ? H : null, noEntra = () => json({ error: H && pasa(H) ? (edad === 'bloqueada' ? 'bloqueada' : 'edad') : 'sesion' }, H ? 403 : 401);
+      if (p[0] !== 'mod') { if (p[1]) p[1] = await destapar(db, p[1]); for (const k of ['h', 'de', 'sala', 'donde']) if (body[k]) body[k] = await destapar(db, body[k]); }
       const esDia = /^dia-\d{1,4}$/.test(p[1] || ''); // 'dia-N' = el lote de un día de los Reels
       if (p[0] === 'ws' && (esHandle(p[1]) || p[1] === 'plaza' || esDia)) { // 'plaza' = la Plaza Central, la sala de todos
         if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket' }, 426);
-        const h = await yo(); if (!h) return json({ error: 'sesion' }, 401);
+        const h = await yo(); if (!h) return noEntra();
         const publico = p[1] === 'plaza' || esDia;
         if (!publico && !(await reclamado(db, p[1]))) return json({ error: 'lote' }, 404);
         if (!publico && h !== p[1]) { await avance(db, h, 'visita', p[1]); await db.prepare('INSERT OR IGNORE INTO libro(handle, de, dia, t) VALUES(?,?,?,?)').bind(p[1], h, diaPy(), Date.now()).run(); } // la visita queda anotada en el libro
@@ -200,30 +216,30 @@ export default {
         return env.LOTE.get(env.LOTE.idFromName(p[1])).fetch(r);
       }
       if (p[0] === 'ciudad' && req.method === 'GET') { // lo que la app pide al abrir. También es la puerta: sin permiso no hay ciudad
-        const h = await yo(); if (!h) return json({ error: 'cerrado' }, 401);
+        const h = await yo(); if (!h) return H && pasa(H) ? noEntra() : json({ error: 'cerrado' }, 401);
         if (!(await reclamado(db, h))) return json({ error: 'reclamo' }, 403);
         if (h !== (env.ADMIN || '@georgeelhumano')) { const ah = Date.now(); await db.prepare('INSERT INTO ciudad_entradas(handle, dia, n, primera, ultima) VALUES(?1,?2,1,?3,?3) ON CONFLICT(handle, dia) DO UPDATE SET n = n + 1, ultima = ?3').bind(h, diaPy(ah), ah).run().catch(() => {}); } // entradas para el panel (George no cuenta)
         const mios = (await db.prepare('SELECT handle FROM lote_likes WHERE de=?').bind(h).all()).results.map(r => r.handle);
-        return json({ yo: h, misLikes: mios, cuenta: await cuentaDe(db, h), ...(await ciudad(env, db)) });
+        return json({ yo: h, adulto, misLikes: mios, cuenta: await cuentaDe(db, h), ...(await ciudad(env, db)) });
       }
-      if (p[0] === 'mascota' && !p[1] && req.method === 'GET') { const h = await yo(); if (!h) return json({ error: 'sesion' }, 401); return json({ m: await petDe(db, h), cuid: await cuidadoDe(db, h) }); }
+      if (p[0] === 'mascota' && !p[1] && req.method === 'GET') { const h = await yo(); if (!h) return noEntra(); return json({ m: await petDe(db, h), cuid: await cuidadoDe(db, h) }); }
       if (p[0] === 'lote' && req.method === 'GET' && esHandle(p[1])) {
         const l = await db.prepare('SELECT nombre, afuera, adentro, arriba, candado, terr FROM lotes WHERE handle=?').bind(p[1]).first(), n = await db.prepare('SELECT COUNT(*) n FROM lote_likes WHERE handle=?').bind(p[1]).first();
-        const pts = await puntos(db, p[1]);
-        return json({ handle: p[1], puntos: pts, nivel: nivelDe(pts), nombre: l?.nombre || null, afuera: l ? JSON.parse(l.afuera) : null, adentro: l ? JSON.parse(l.adentro) : null, candado: l ? !!l.candado : true, arriba: !l ? null : (l.candado && (await yo()) !== p[1]) ? null : JSON.parse(l.arriba || '[]'), terr: l?.terr ? JSON.parse(l.terr) : null, likes: n.n });
+        const pts = await puntos(db, p[1]); if (l && p[1] !== H) { await resolver(db, [p[1]]); if (oculto(p[1]) && delata(l.nombre, p[1])) l.nombre = null; }
+        return json({ puntos: pts, nivel: nivelDe(pts), nombre: l?.nombre || null, afuera: l ? JSON.parse(l.afuera) : null, adentro: l ? JSON.parse(l.adentro) : null, candado: l ? !!l.candado : true, arriba: !l ? null : (l.candado && (await yo()) !== p[1]) ? null : JSON.parse(l.arriba || '[]'), terr: l?.terr ? JSON.parse(l.terr) : null, likes: n.n });
       }
       if (p[0] === 'libro' && req.method === 'GET' && esHandle(p[1])) {
         const yoH = await yo(), filas = (await db.prepare('SELECT de, sticker, regalo, abierto, t, msg, msg_oculto FROM libro WHERE handle=? AND dia=? ORDER BY t DESC LIMIT 60').bind(p[1], diaPy()).all()).results;
         // mensajes de los últimos 30 días (los que el dueño ocultó no se ven, salvo el propio autor)
-        const msgs = (await db.prepare('SELECT de, msg, msg_t t, dia, msg_oculto FROM libro WHERE handle=? AND msg IS NOT NULL AND msg_t>? ORDER BY msg_t DESC LIMIT 50').bind(p[1], Date.now() - 30 * 864e5).all()).results.filter(r => !r.msg_oculto || r.de === yoH);
+        const msgs = (await db.prepare('SELECT de, msg, msg_t t, dia, msg_oculto FROM libro WHERE handle=? AND msg IS NOT NULL AND msg_t>? ORDER BY msg_t DESC LIMIT 50').bind(p[1], Date.now() - 30 * 864e5).all()).results.filter(r => adulto && (!r.msg_oculto || r.de === yoH)); // texto libre: solo entre mayores de 18
         // los regalitos sin abrir son sorpresa: solo los ve el dueño
-        return json({ handle: p[1], visitas: filas.length, lista: filas.map(f => ({ de: f.de, s: f.sticker, g: f.regalo == null ? null : (yoH === p[1] || f.abierto || f.de === yoH) ? f.regalo : -1, abierto: !!f.abierto, t: f.t, m: f.msg && (!f.msg_oculto || f.de === yoH) ? f.msg : null })),
+        return json({ handle: p[1], visitas: filas.length, lista: filas.map(f => ({ de: f.de, s: f.sticker, g: f.regalo == null ? null : (yoH === p[1] || f.abierto || f.de === yoH) ? f.regalo : -1, abierto: !!f.abierto, t: f.t, m: adulto && f.msg && (!f.msg_oculto || f.de === yoH) ? f.msg : null })),
           mensajes: msgs.map(r => ({ de: r.de, m: r.msg, t: r.t, oculto: !!r.msg_oculto })) });
       }
       if (p[0] === 'estado') return json({ abierto, invitados: String(env.PRUEBA || '').split(',').map(x => x.trim()).filter(Boolean).length });
       if (p[0] === 'ranking') return json({ top: (await db.prepare('SELECT k.handle, COUNT(*) likes, l.nombre FROM lote_likes k LEFT JOIN lotes l ON l.handle = k.handle GROUP BY k.handle ORDER BY likes DESC, k.handle LIMIT 10').all()).results });
       /* ---------- moderación del chat: panel /admin (sesión de George) o la revisión diaria de Claude (clave MOD_KEY) ---------- */
-      if (p[0] === 'mod') {
+      if (p[0] === 'mod') { c.mod = true;
         const clave = req.headers.get('x-mod-key') || '', porClave = !!env.MOD_KEY && env.MOD_KEY.length >= 24 && clave === env.MOD_KEY;
         const quienMod = porClave ? 'claude' : ((await quien(env, body.t || u.searchParams.get('t') || (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''))) === (env.ADMIN || '@georgeelhumano') ? 'george' : null);
         if (!quienMod) return json({ error: 'admin' }, 403);
@@ -261,9 +277,9 @@ export default {
         }
         return json({ error: 'ruta' }, 404);
       }
-      const h = await yo(); if (!h) return json({ error: 'sesion' }, 401);
+      const h = await yo(); if (!h) return noEntra();
       if (p[0] === 'chat') { // chat libre: reglas aceptadas, estado y reportes
-        if (p[1] === 'estado') return json({ reglas: !!(await db.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(h).first()), silencio: await silencioDe(db, h), max: CHAT_MAX });
+        if (p[1] === 'estado') return json({ libre: adulto, reglas: !!(await db.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(h).first()), silencio: await silencioDe(db, h), max: CHAT_MAX });
         if (p[1] === 'reglas' && req.method === 'POST') { await db.prepare('INSERT OR IGNORE INTO chat_reglas(handle, t) VALUES(?,?)').bind(h, Date.now()).run(); return json({ ok: true }); }
         if (p[1] === 'reportar' && req.method === 'POST') {
           if (!esHandle(body.h) || body.h === h) return json({ error: 'h' }, 400);
@@ -275,7 +291,7 @@ export default {
       if (p[0] === 'online') { // EN LÍNEA: cada teléfono avisa dónde está (mapa, plaza, dia-N o el lote de alguien) y recibe quién más está y dónde
         const ahora = Date.now();
         if (p[1] === 'salir') { await db.prepare('DELETE FROM presencia WHERE handle=?').bind(h).run(); return json({ ok: true }); }
-        const d0 = String(u.searchParams.get('donde') || body.donde || 'mapa'), donde = d0 === 'mapa' || d0 === 'plaza' || /^dia-\d{1,4}$/.test(d0) || esHandle(d0) ? d0 : 'mapa';
+        const d0 = String(await destapar(db, u.searchParams.get('donde') || body.donde || 'mapa')), donde = d0 === 'mapa' || d0 === 'plaza' || /^dia-\d{1,4}$/.test(d0) || esHandle(d0) ? d0 : 'mapa';
         await db.prepare('INSERT INTO presencia(handle, donde, t) VALUES(?1,?2,?3) ON CONFLICT(handle) DO UPDATE SET donde = ?2, t = ?3').bind(h, donde, ahora).run();
         const r = (await db.prepare('SELECT handle h, donde d FROM presencia WHERE t >= ? ORDER BY t DESC LIMIT 400').bind(ahora - 75000).all()).results;
         return json({ n: r.length, gente: r });
@@ -283,7 +299,7 @@ export default {
       if (p[0] === 'lote' && req.method === 'PUT') {
         if (!(await reclamado(db, h))) return json({ error: 'reclamo' }, 403);
         const nivel = nivelDe(await puntos(db, h)), nombre = nombreOk(body.nombre), afuera = decoOk(body.afuera, AF, false, nivel, true), adentro = decoOk(body.adentro, AD, true, 1, true), arriba = decoOk(body.arriba || [], AD, true, 1, true), candado = body.candado === false ? 0 : 1, terr = body.terr == null ? null : terrOk(body.terr);
-        if (!nombre) return json({ error: 'nombre' }, 400); if (!afuera || !adentro || !arriba) return json({ error: 'adornos' }, 400); if (body.terr != null && !terr) return json({ error: 'terreno' }, 400);
+        if (!nombre || (!adulto && delata(nombre, h))) return json({ error: 'nombre' }, 400); if (!afuera || !adentro || !arriba) return json({ error: 'adornos' }, 400); if (body.terr != null && !terr) return json({ error: 'terreno' }, 400);
         if ((adentro.length || arriba.length) && !afuera.some(o => o.id === 'casa')) return json({ error: 'casa' }, 400);
         { // los adornos de pago: no se pueden poner más de los que se compraron
           const uso = {}; for (const o of [...afuera, ...adentro, ...arriba]) if (precioDe(o.id)) uso[o.id] = (uso[o.id] || 0) + 1;
@@ -312,7 +328,7 @@ export default {
         }
         if (p[1] === 'cuidar') { if (body.k !== 'com' && body.k !== 'jug') return json({ error: 'cuidado' }, 400); const c = await cuidar(db, h, body.k); return c ? json({ ok: true, cuid: c }) : json({ error: 'mascota' }, 400); }
         const antes = await petDe(db, h);
-        if (p[1] === 'nombre') { if (!antes) return json({ error: 'mascota' }, 400); if (await silencioDe(db, h)) return json({ error: 'silencio' }, 403); const q = petNombre(body.n); if (!q.n) return json({ error: 'nombre', r: q.r }, 400);
+        if (p[1] === 'nombre') { if (!antes) return json({ error: 'mascota' }, 400); if (await silencioDe(db, h)) return json({ error: 'silencio' }, 403); const q = petNombre(body.n); if (q.n && !adulto && delata(q.n, h)) return json({ error: 'nombre', r: 'datos' }, 400); if (!q.n) return json({ error: 'nombre', r: q.r }, 400);
           const m = { ...antes, n: q.n }; await db.prepare('UPDATE mascotas SET m=?, upd=? WHERE handle=?').bind(JSON.stringify(m), Date.now(), h).run(); return json({ ok: true, m }); }
         if (p[1]) return json({ error: 'ruta' }, 404);
         const m = mascotaOk(body.m, await petItems(db, h), antes), t = Date.now(); if (m === undefined) return json({ error: 'mascota' }, 400);
@@ -349,6 +365,7 @@ export default {
       }
       if (p[0] === 'libro' && p[1] === 'msg' && req.method === 'POST') { // mensaje personalizado al firmar un lote ajeno (uno por día y por lote, con el mismo filtro y las mismas reglas del chat)
         if (!esHandle(body.h) || body.h === h || !(await reclamado(db, body.h))) return json({ error: 'lote' }, 400);
+        if (!adulto || (await edadDe(db, body.h)) !== 'adulto') return json({ error: 'menor' }, 403); // mensajes escritos: solo entre mayores de 18
         if (!(await db.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(h).first())) return json({ error: 'reglas' }, 403);
         const sil = await silencioDe(db, h); if (sil) return json({ error: 'silencio', hasta: sil }, 403);
         const r = chatOk(body.m), dia = diaPy(), t = Date.now(), sala = 'libro-' + body.h;
@@ -393,7 +410,9 @@ export default {
 export class Lote {
   constructor(state, env) { this.state = state; this.env = env; }
   todos() { return this.state.getWebSockets().map(ws => [ws, ws.deserializeAttachment()]).filter(([, a]) => a); }
-  avisar(msg, menos) { const s = JSON.stringify(msg); for (const [ws] of this.todos()) if (ws !== menos) try { ws.send(s); } catch (e) {} }
+  // el @ de un menor viaja como su alias para todos menos para él; el texto libre ('x') solo le llega a mayores de 18
+  avisar(msg, menos) { const gente = this.todos(), al = new Map(gente.map(([, a]) => [a.h, a.al])); 
+    for (const [ws, a] of gente) { if (ws === menos || (msg.t === 'x' && !a.ad)) continue; const v = h => h && h !== a.h && al.get(h) ? al.get(h) : h; try { ws.send(JSON.stringify({ ...msg, h: v(msg.h), ...(msg.hit !== undefined ? { hit: v(msg.hit) } : {}) })); } catch (e) {} } }
   async fetch(req) {
     const h = req.headers.get('x-px-handle'), gente = this.todos();
     for (const [ws, a] of gente) if (a.h === h) { ws.serializeAttachment(null); try { ws.close(4001, 'otra pestaña'); } catch (e) {} } // un pixelito por persona
@@ -402,10 +421,10 @@ export class Lote {
     this.state.acceptWebSocket(servidor);
     let rg = 0, sil = 0; try { await base(this.env); rg = (await this.env.DB.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(h).first()) ? 1 : 0; sil = await silencioDe(this.env.DB, h); } catch (e) {}
     let bs = []; try { bs = (await this.env.DB.prepare('SELECT id FROM bailes WHERE handle=?').bind(h).all()).results.map(r => r.id); } catch (e) {}
-    const pm = await petDe(this.env.DB, h);
-    const yo = { h, pm, x: Math.floor(AF.cols / 2), y: AF.rows - 1, z: 0, t: 0, n: 0, sal: 0, d: -1, bs, tb: 0, sala: req.headers.get('x-px-lote') || '', rg, sil, sc: Date.now(), tx: 0 }; // rg: aceptó las reglas del chat · sil: silenciado hasta // z: 0 afuera, 1 planta baja, 2 habitación · d: baile · bs: bailes comprados
+    const pm = await petDe(this.env.DB, h), ad = (await edadDe(this.env.DB, h)) === 'adulto'; await resolver(this.env.DB, [h]);
+    const yo = { h, ad, al: ad ? null : oculto(h) || 'Pixelito', pm, x: Math.floor(AF.cols / 2), y: AF.rows - 1, z: 0, t: 0, n: 0, sal: 0, d: -1, bs, tb: 0, sala: req.headers.get('x-px-lote') || '', rg, sil, sc: Date.now(), tx: 0 }; // rg: aceptó las reglas del chat · sil: silenciado hasta // z: 0 afuera, 1 planta baja, 2 habitación · d: baile · bs: bailes comprados
     servidor.serializeAttachment(yo);
-    servidor.send(JSON.stringify({ t: 'hola', yo: h, otros: this.todos().filter(([ws]) => ws !== servidor).map(([, a]) => [a.h, a.x, a.y, a.z || 0, a.d ?? -1, a.pm || null, a.u || null]) }));
+    servidor.send(JSON.stringify({ t: 'hola', yo: h, otros: this.todos().filter(([ws]) => ws !== servidor).map(([, a]) => [a.al || a.h, a.x, a.y, a.z || 0, a.d ?? -1, a.pm || null, a.u || null]) }));
     this.avisar({ t: 'in', h, x: yo.x, y: yo.y, z: 0, m: pm }, servidor);
     return new Response(null, { status: 101, webSocket: cliente });
   }
@@ -437,6 +456,7 @@ export class Lote {
     } else if (m.t === 'x' && typeof m.s === 'string') { // chat libre: el texto se revisa acá; si pasa, le llega a todos (también a quien lo mandó, tal como quedó)
       const no = (r, extra) => { try { ws.send(JSON.stringify({ t: 'xno', r, ...extra })); } catch (e) {} };
       if (now - (a.tx || 0) < 2000) return no('rapido'); a.tx = now;
+      if (!a.ad) return no('menor'); // texto libre: solo mayores de 18
       const db = this.env.DB; await base(this.env);
       if (!a.rg) { a.rg = (await db.prepare('SELECT 1 FROM chat_reglas WHERE handle=?').bind(a.h).first()) ? 1 : 0; if (!a.rg) { ws.serializeAttachment(a); return no('reglas'); } }
       a.sil = await silencioDe(db, a.h); a.sc = now; // se mira siempre: un silencio (automático, de George o de Claude) corta al instante
@@ -450,10 +470,10 @@ export class Lote {
       }
       this.avisar({ t: 'x', h: a.h, s: r.s, z: a.z || 0 });
     } else if (m.t === 'c' && Number.isInteger(m.f) && m.f >= 0 && m.f < FRASES.length) { // chat: solo viajan el número de la frase y el de la opción; nunca texto
-      const n = FRASES[m.f], o = n ? (Number.isInteger(m.o) && m.o >= 0 && m.o < n ? m.o : -1) : 0; if (o < 0 || now - (a.c || 0) < 1200) return; // una frase cada 1,2 s como mucho
+      const n = FRASES[m.f], o = n ? (Number.isInteger(m.o) && m.o >= 0 && m.o < n ? m.o : -1) : 0; if (o < 0 || now - (a.c || 0) < 1200) return; if (a.sil > now) { try { ws.send(JSON.stringify({ t: 'xno', r: 'silencio', hasta: a.sil })); } catch (e) {} return; } /* chat pausado (también a pedido de los padres): tampoco frases */ // una frase cada 1,2 s como mucho
       a.c = now; ws.serializeAttachment(a); this.avisar({ t: 'c', h: a.h, f: m.f, o, z: a.z || 0 }, ws);
     }
   }
-  webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a) this.avisar({ t: 'out', h: a.h }, ws); }
+  webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a) this.avisar({ t: 'out', h: a.al || a.h }, ws); }
   webSocketError(ws) { this.webSocketClose(ws); }
 }
