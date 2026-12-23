@@ -222,7 +222,7 @@ export default {
         if (!(await reclamado(db, h))) return json({ error: 'reclamo' }, 403);
         if (h !== (env.ADMIN || '@georgeelhumano')) { const ah = Date.now(); await db.prepare('INSERT INTO ciudad_entradas(handle, dia, n, primera, ultima) VALUES(?1,?2,1,?3,?3) ON CONFLICT(handle, dia) DO UPDATE SET n = n + 1, ultima = ?3').bind(h, diaPy(ah), ah).run().catch(() => {}); } // entradas para el panel (George no cuenta)
         const mios = (await db.prepare('SELECT handle FROM lote_likes WHERE de=?').bind(h).all()).results.map(r => r.handle);
-        return json({ yo: h, adulto, libre: TEXTO_LIBRE && adulto, misLikes: mios, cuenta: await cuentaDe(db, h), ...(await ciudad(env, db)) });
+        return json({ yo: h, adulto, tienda: adulto && !!(await db.prepare("SELECT 1 FROM pushkv WHERE k='px:tienda'").first().catch(() => null)), libre: TEXTO_LIBRE && adulto, misLikes: mios, cuenta: await cuentaDe(db, h), ...(await ciudad(env, db)) });
       }
       if (p[0] === 'mascota' && !p[1] && req.method === 'GET') { const h = await yo(); if (!h) return noEntra(); return json({ m: await petDe(db, h), cuid: await cuidadoDe(db, h) }); }
       if (p[0] === 'lote' && req.method === 'GET' && esHandle(p[1])) {

@@ -27,7 +27,7 @@
 //   IG_TOKEN         token del usuario del sistema pixepolis-bot (publicar Reels, insights, seguidores)
 //   IG_DM_TOKEN      token de Instagram Login de @somoslospixelitos (bot de DM: RECLAMAR, BORRAR)
 
-import { EDAD_SCHEMA, edadDe, edadGuardar, edadBorrar, tapar } from '../../lib/edad.js';
+import { EDAD_SCHEMA, edadDe, edadGuardar, edadBorrar, tapar, adultos } from '../../lib/edad.js';
 import { ALERT_TYPES, alertSchema, alert, once, vapid, pyDay, pyDayStart, PX_TYPES, pxSchema, difundir, avisarA } from '../../lib/alerts.js';
 
 const LINK_HOURS = 24;
@@ -299,6 +299,14 @@ async function metaCheck(db, st, env) {
     else if (+st.day > +kv.v) {
       const up = await db.prepare("UPDATE pushkv SET v=?, t=? WHERE k='px:reeldia' AND CAST(v AS INTEGER)<? RETURNING k").bind(String(st.day), Date.now(), +st.day).first();
       if (up) await difundir(db, 'reel', `¡Salió el Reel del día ${st.day}! 🎬`, 'Mirá qué hicieron los pixelitos y quién ganó el sorteo.', { url: 'https://www.instagram.com/somoslospixelitos/' });
+    }
+    // Abrió la tienda de Pixel Coins (TEBEX_VIVO=1): una sola vez, aviso a los mayores de 18 y marca para el cartel de la ciudad
+    if (env.TEBEX_TOKEN && env.TEBEX_VIVO === '1') {
+      const abre = await db.prepare("INSERT OR IGNORE INTO pushkv(k,v,t) VALUES('px:tienda','1',?) RETURNING k").bind(Date.now()).first();
+      if (abre) {
+        const n = await difundir(db, 'novedades', '¡Abrió la tienda de Pixel Coins! 🪙', 'Ya podés comprar Pixel Coins para decorar tu casa y personalizar tu pixelito.', { key: 'tienda-coins', url: '/?mi=1&tab=tienda', solo: await adultos(db) });
+        await alert(db, 'meta', 'Abrió la tienda de Pixel Coins', `La compra está abierta para mayores de 18. El aviso les llegó a ${n} dispositivos.`, { key: 'tienda-coins', every: 3650 * 864e5 });
+      }
     }
     if (!st.enVivo) return;
     // Apertura de Pixépolis Club: al llegar a los 1.000 seguidores la ciudad se abre sola para todos (queda anotado y no se vuelve a cerrar aunque baje el número) y sale el aviso

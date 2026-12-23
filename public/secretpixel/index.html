@@ -1612,6 +1612,15 @@ function armario(j) {
   $('mbox').querySelector('h2').textContent = 'ARMARIO DE ' + j.h.toUpperCase();
   const k = $('armCv').getContext('2d'); k.imageSmoothingEnabled = false; drawHD(k, j.L, 100 - 8 * 7, 240 - 28 * 7, 7, { acc: j.acc });
 }
+// 23/12/2026: cartel de una sola vez cuando abre la tienda de Pixel Coins (el servidor solo lo manda a mayores de 18). Espera a que termine el tutorial y a que no haya otra ventana
+function cartelTienda() {
+  if (!VIVO || !__C.tienda || store.get('tiendaVista', false)) return;
+  if (!$('modal').hidden || !store.get('tut', 0) || document.querySelector('#tut:not([hidden])')) return void setTimeout(cartelTienda, 4000);
+  store.set('tiendaVista', true);
+  modal(`<h2>¡ABRIÓ LA TIENDA!</h2><p style="font-size:44px;line-height:1;margin:6px 0">🪙</p><p>Ya podés comprar <b>Pixel Coins</b> para decorar tu casa y personalizar tu pixelito.</p><button class="big y" id="irTienda">Ver la tienda</button><button class="big" data-x>Ahora no</button>`);
+  $('irTienda').onclick = () => { location.href = '/?mi=1&tab=tienda'; };
+}
+setTimeout(cartelTienda, 3500);
 function modal(html) { $('toast').classList.remove('on'); $('mbox').innerHTML = html; $('modal').hidden = false; $('mbox').querySelectorAll('[data-x]').forEach(b => b.onclick = () => $('modal').hidden = true); }
 $('modal').onclick = e => { if (e.target.id === 'modal') $('modal').hidden = true; };
 
