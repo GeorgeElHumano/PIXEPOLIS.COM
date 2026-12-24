@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 36,
+ "day": 37,
  "groups": [
   {
    "d": 0,
@@ -6673,6 +6673,19 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 37,
+   "a": "poderes",
+   "label": "superpoderes",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@fortenboher",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -7099,6 +7112,18 @@
    },
    "act": "aliens",
    "destacado": "@ggmeiiiii93"
+  },
+  {
+   "day": 37,
+   "new": 1,
+   "unfollows": 5,
+   "winner": {
+    "user": "@el_toxitoo",
+    "text": "Super saiyans día 4",
+    "likes": 3
+   },
+   "act": "poderes",
+   "destacado": "@v3russ_"
   }
  ],
  "sorteos": [
@@ -7209,10 +7234,14 @@
   {
    "day": 36,
    "user": "@ggmeiiiii93"
+  },
+  {
+   "day": 37,
+   "user": "@v3russ_"
   }
  ],
  "destacado": {
-  "user": "@ggmeiiiii93",
-  "desde": 36
+  "user": "@v3russ_",
+  "desde": 37
  }
 }
