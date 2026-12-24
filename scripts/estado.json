@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 37,
+ "day": 38,
  "groups": [
   {
    "d": 0,
@@ -6686,6 +6686,23 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 38,
+   "a": "recital",
+   "label": "recital",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@vmpiriito",
+     "out": false
+    },
+    {
+     "n": "@danilo_rotuno",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -7124,6 +7141,18 @@
    },
    "act": "poderes",
    "destacado": "@v3russ_"
+  },
+  {
+   "day": 38,
+   "new": 2,
+   "unfollows": 5,
+   "winner": {
+    "user": "@apocalypserian",
+    "text": "que haya un concierto de post hardcore",
+    "likes": 3
+   },
+   "act": "recital",
+   "destacado": "@danii_sndv"
   }
  ],
  "sorteos": [
@@ -7238,10 +7267,14 @@
   {
    "day": 37,
    "user": "@v3russ_"
+  },
+  {
+   "day": 38,
+   "user": "@danii_sndv"
   }
  ],
  "destacado": {
-  "user": "@v3russ_",
-  "desde": 37
+  "user": "@danii_sndv",
+  "desde": 38
  }
 }
