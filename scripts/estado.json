@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 38,
+ "day": 39,
  "groups": [
   {
    "d": 0,
@@ -6703,6 +6703,39 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 39,
+   "a": "gigante",
+   "label": "baile con Bolichón",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@pozolepozole216",
+     "out": false
+    },
+    {
+     "n": "@m.ignaciaa__c",
+     "out": false
+    },
+    {
+     "n": "@xhwnayq",
+     "out": false
+    },
+    {
+     "n": "@dead_is_contse2011",
+     "out": false
+    },
+    {
+     "n": "@vich013_9",
+     "out": false
+    },
+    {
+     "n": "@4ndr3n1gg4",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -7153,6 +7186,18 @@
    },
    "act": "recital",
    "destacado": "@danii_sndv"
+  },
+  {
+   "day": 39,
+   "new": 6,
+   "unfollows": 3,
+   "winner": {
+    "user": "@v3russ_",
+    "text": "que aparezca alguien a bailar conmigo",
+    "likes": 4
+   },
+   "act": "gigante",
+   "destacado": "@andyv4mp_"
   }
  ],
  "sorteos": [
@@ -7271,10 +7316,14 @@
   {
    "day": 38,
    "user": "@danii_sndv"
+  },
+  {
+   "day": 39,
+   "user": "@andyv4mp_"
   }
  ],
  "destacado": {
-  "user": "@danii_sndv",
-  "desde": 38
+  "user": "@andyv4mp_",
+  "desde": 39
  }
 }
