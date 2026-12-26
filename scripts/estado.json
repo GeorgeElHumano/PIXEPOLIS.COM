@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 39,
+ "day": 40,
  "groups": [
   {
    "d": 0,
@@ -6736,6 +6736,14 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 40,
+   "a": "aburridos",
+   "label": "nadie comentó",
+   "beach": true,
+   "referee": null,
+   "people": []
   }
  ],
  "history": [
@@ -7198,6 +7206,18 @@
    },
    "act": "gigante",
    "destacado": "@andyv4mp_"
+  },
+  {
+   "day": 40,
+   "new": 0,
+   "unfollows": 9,
+   "winner": {
+    "user": "",
+    "text": "Ayer no hubo comentarios",
+    "likes": 0
+   },
+   "act": "aburridos",
+   "destacado": "@danitzzza._"
   }
  ],
  "sorteos": [
@@ -7320,10 +7340,14 @@
   {
    "day": 39,
    "user": "@andyv4mp_"
+  },
+  {
+   "day": 40,
+   "user": "@danitzzza._"
   }
  ],
  "destacado": {
-  "user": "@andyv4mp_",
-  "desde": 39
+  "user": "@danitzzza._",
+  "desde": 40
  }
 }
