@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 40,
+ "day": 41,
  "groups": [
   {
    "d": 0,
@@ -6744,6 +6744,44 @@
    "beach": true,
    "referee": null,
    "people": []
+  },
+  {
+   "d": 41,
+   "a": "comics",
+   "label": "tienda de cómics",
+   "beach": true,
+   "referee": null,
+   "people": [
+    "@adr1xo____",
+    "@xx_ignacio_xx12",
+    "@dieguinbombin67",
+    "@leo_fan_de_missa_sinfonia",
+    "@antxzhc",
+    "@carita_de_gato82",
+    "@brath0e",
+    "@pugsiitto",
+    "@yulian_alee",
+    "@nose.xd6811",
+    "@dondeivii",
+    "@starsxy.3",
+    "@alex_gusss67_69",
+    "@cirrus_lol_",
+    "@anasofia_103",
+    "@cami_orosco07",
+    "@alexa.ndra3.__",
+    "@nat_illams",
+    "@lxcr_.gr",
+    "@k4r11x._",
+    "@silkvirts",
+    "@itachi_uchiha2114143",
+    "@eleabaalita",
+    "@ongezellig67",
+    "@guichi7258",
+    "@ed.n4th3x",
+    "@28.moraless",
+    "@t3am__bunny__and_flower__",
+    "@upper_megadirijidi"
+   ]
   }
  ],
  "history": [
@@ -7218,6 +7256,18 @@
    },
    "act": "aburridos",
    "destacado": "@danitzzza._"
+  },
+  {
+   "day": 41,
+   "new": 29,
+   "unfollows": 10,
+   "winner": {
+    "user": "@finx_lover320",
+    "text": "QUIERO QUE HAYA UNA TIENDA DE CÓMICS",
+    "likes": 18
+   },
+   "act": "comics",
+   "destacado": "@elpuma_337"
   }
  ],
  "sorteos": [
@@ -7344,10 +7394,14 @@
   {
    "day": 40,
    "user": "@danitzzza._"
+  },
+  {
+   "day": 41,
+   "user": "@elpuma_337"
   }
  ],
  "destacado": {
-  "user": "@danitzzza._",
-  "desde": 40
+  "user": "@elpuma_337",
+  "desde": 41
  }
 }
