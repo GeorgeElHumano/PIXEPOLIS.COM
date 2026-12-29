@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 42,
+ "day": 43,
  "groups": [
   {
    "d": 0,
@@ -6890,6 +6890,14 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 43,
+   "a": "kpop",
+   "label": "grupo de K-pop",
+   "beach": true,
+   "referee": null,
+   "people": []
   }
  ],
  "history": [
@@ -7388,6 +7396,18 @@
    },
    "act": "tostatron",
    "destacado": "@rachita.png"
+  },
+  {
+   "day": 43,
+   "new": 0,
+   "unfollows": 2,
+   "winner": {
+    "user": "@christopherlolsito",
+    "text": "Bangchan",
+    "likes": 4
+   },
+   "act": "kpop",
+   "destacado": "@la_valak_montez"
   }
  ],
  "sorteos": [
@@ -7522,10 +7542,14 @@
   {
    "day": 42,
    "user": "@rachita.png"
+  },
+  {
+   "day": 43,
+   "user": "@la_valak_montez"
   }
  ],
  "destacado": {
-  "user": "@rachita.png",
-  "desde": 42
+  "user": "@la_valak_montez",
+  "desde": 43
  }
 }
