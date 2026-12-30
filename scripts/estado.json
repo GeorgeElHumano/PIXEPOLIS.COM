@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 43,
+ "day": 44,
  "groups": [
   {
    "d": 0,
@@ -6898,6 +6898,23 @@
    "beach": true,
    "referee": null,
    "people": []
+  },
+  {
+   "d": 44,
+   "a": "alcaldia",
+   "label": "la alcaldesa",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@atenas_jk97",
+     "out": false
+    },
+    {
+     "n": "@flores6.k",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -7408,6 +7425,18 @@
    },
    "act": "kpop",
    "destacado": "@la_valak_montez"
+  },
+  {
+   "day": 44,
+   "new": 2,
+   "unfollows": 4,
+   "winner": {
+    "user": "@who_iscarlett",
+    "text": "¿Puedo ser la alcaldesa de la ciudad, por favor?",
+    "likes": 7
+   },
+   "act": "alcaldia",
+   "destacado": "@hdz._.nmbl"
   }
  ],
  "sorteos": [
@@ -7546,10 +7575,14 @@
   {
    "day": 43,
    "user": "@la_valak_montez"
+  },
+  {
+   "day": 44,
+   "user": "@hdz._.nmbl"
   }
  ],
  "destacado": {
-  "user": "@la_valak_montez",
-  "desde": 43
+  "user": "@hdz._.nmbl",
+  "desde": 44
  }
 }
