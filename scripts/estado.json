@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 44,
+ "day": 45,
  "groups": [
   {
    "d": 0,
@@ -6915,6 +6915,43 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 45,
+   "a": "oficina",
+   "label": "el cuadro más importante",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@alexander_pk17",
+     "out": false
+    },
+    {
+     "n": "@yuli_bruuhvz",
+     "out": false
+    },
+    {
+     "n": "@_ambita_g",
+     "out": false
+    },
+    {
+     "n": "@alex_xander162",
+     "out": false
+    },
+    {
+     "n": "@luli_lopezzz_",
+     "out": false
+    },
+    {
+     "n": "@jeremynosequemasponer",
+     "out": false
+    },
+    {
+     "n": "@f4ndeb3tillo._.561",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -7437,6 +7474,18 @@
    },
    "act": "alcaldia",
    "destacado": "@hdz._.nmbl"
+  },
+  {
+   "day": 45,
+   "new": 7,
+   "unfollows": 3,
+   "winner": {
+    "user": "@fpan.whu_67",
+    "text": "Que la alcaldesa tenga un cuadro de mi estatua en su oficina",
+    "likes": 10
+   },
+   "act": "oficina",
+   "destacado": "@kimunnnn__"
   }
  ],
  "sorteos": [
@@ -7579,10 +7628,14 @@
   {
    "day": 44,
    "user": "@hdz._.nmbl"
+  },
+  {
+   "day": 45,
+   "user": "@kimunnnn__"
   }
  ],
  "destacado": {
-  "user": "@hdz._.nmbl",
-  "desde": 44
+  "user": "@kimunnnn__",
+  "desde": 45
  }
 }
