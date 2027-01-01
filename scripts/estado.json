@@ -1,6 +1,6 @@
 {
  "account": "@somoslospixelitos",
- "day": 45,
+ "day": 46,
  "groups": [
   {
    "d": 0,
@@ -6952,6 +6952,23 @@
      "out": false
     }
    ]
+  },
+  {
+   "d": 46,
+   "a": "rio",
+   "label": "fiesta en el río",
+   "beach": true,
+   "referee": null,
+   "people": [
+    {
+     "n": "@g.rzc0",
+     "out": false
+    },
+    {
+     "n": "@_edituchi_",
+     "out": false
+    }
+   ]
   }
  ],
  "history": [
@@ -7486,6 +7503,18 @@
    },
    "act": "oficina",
    "destacado": "@kimunnnn__"
+  },
+  {
+   "day": 46,
+   "new": 2,
+   "unfollows": 4,
+   "winner": {
+    "user": "@aroxjdap17",
+    "text": "Ahora haz lo del río, una fiesta en el río con sopa de pescado para todos :3",
+    "likes": 3
+   },
+   "act": "rio",
+   "destacado": "@silkvirts"
   }
  ],
  "sorteos": [
@@ -7632,10 +7661,14 @@
   {
    "day": 45,
    "user": "@kimunnnn__"
+  },
+  {
+   "day": 46,
+   "user": "@silkvirts"
   }
  ],
  "destacado": {
-  "user": "@kimunnnn__",
-  "desde": 45
+  "user": "@silkvirts",
+  "desde": 46
  }
 }
